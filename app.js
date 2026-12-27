@@ -182,18 +182,18 @@
   });
   let gameMinutes = 8 * 60, speed = 2, paused = false, selected = null, last = performance.now(), acc = 0, toastTimer, lastNeedDecayAt = 8 * 60;
   // The shuttle waits to the LEFT of the vehicle gate.
-  const bus = { x: 12.7, y: 39.35, state: 'waiting', departAt: 18 * 60, returnAt: 18 * 60 + 12 };
+  const bus = { x: 12.7, y: 35.78, state: 'waiting', departAt: 18 * 60, returnAt: 18 * 60 + 12 };
   const gates = { right: { open: 0, target: 0 }, left: { open: 0, target: 0 } };
   const walkers = [];
   const entrance = { open: 0 };
   const car = { active: false, x: 0, y: 0, wp: 0, waitUntil: 0, next: 9000, color: '#b9503f', vertical: false };
   const carRoute = [
-    { x: 38, y: 40.6 }, { x: 26.5, y: 40.6 },
-    { x: 26.5, y: 37.9, gate: 'right' }, { x: 26.5, y: 36.6 },
-    { x: 19, y: 36.4 }, { x: 13.6, y: 34.25, stop: true },
-    { x: 8.5, y: 36.4 }, { x: 6.5, y: 37.2 },
-    { x: 6.5, y: 38.3, gate: 'left' }, { x: 6.5, y: 40.6 },
-    { x: 2, y: 40.6 }, { x: -4, y: 40.6 }
+    { x: 38, y: 36.95 }, { x: 26.5, y: 36.95 },
+    { x: 26.5, y: 35.75, gate: 'right' }, { x: 26.5, y: 34.7 },
+    { x: 19, y: 34.45 }, { x: 13.6, y: 33.55, stop: true },
+    { x: 8.5, y: 34.45 }, { x: 6.5, y: 34.8 },
+    { x: 6.5, y: 35.75, gate: 'left' }, { x: 6.5, y: 36.95 },
+    { x: 2, y: 36.95 }, { x: -4, y: 36.95 }
   ];
   const rand = (a, b) => a + Math.random() * (b - a), clamp = (n, a, b) => Math.max(a, Math.min(b, n)), px = n => Math.round(n);
 
@@ -1268,7 +1268,7 @@
   // Ön bahçe, rampa, otopark, yol ve kapılar (iki modda da aynı yerleşik çizim)
   function exteriorArt() {
     // iç rampa / otopark şeridi (x25..28)
-    for (let ty = 2; ty < 32; ty++) for (let tx = 25; tx < 28; tx++) {
+    for (let ty = 2; ty < 36; ty++) for (let tx = 25; tx < 28; tx++) {
       const x = tx * TILE, y = ty * TILE;
       box(x, y, TILE, TILE, ['#62686b', '#6d7273', '#656b6d'][(tx + ty) % 3]);
       box(x, y + 30, TILE, 2, '#858a89');
@@ -1278,20 +1278,17 @@
     box(0, 32 * TILE, W, 7 * TILE, '#5b5f63');
     box(0, 32 * TILE, W, 1 * TILE, '#62666b');
     box(12.2 * TILE, 32 * TILE + 6, 2.9 * TILE, 1.3 * TILE, '#b9c0bd');
-    box(12.4 * TILE, 33.6 * TILE, 2.4 * TILE, 2, '#d9dfdc');
-    box(8.2 * TILE, 36.4 * TILE, 10.4 * TILE, 2, '#e6e3d8');
-    txt('İNDİR-BİNDİR', 13.4 * TILE, 37.6 * TILE, '#d8dcd9', 5, 'center');
-    box(16.3 * TILE, 35.1 * TILE, 8.5 * TILE, 2, '#e6e3d8');
-    box(16.3 * TILE, 36.5 * TILE, 8.5 * TILE, 2, '#e6e3d8');
-    for (let i = 0; i <= 4; i++) box((16.3 + i * 2.125) * TILE, 35.1 * TILE, 2, 1.4 * TILE, '#e6e3d8');
-    box(25 * TILE, 33 * TILE, 3 * TILE, 6 * TILE, '#4c4f53');
-    box(25 * TILE + 2, 33 * TILE, 2, 6 * TILE, '#d9c982');
-    box(3 * TILE, 37.1 * TILE, 22 * TILE, 1.3 * TILE, '#4c4f53');
-    box(3 * TILE, 37.1 * TILE, 22 * TILE, 2, '#6f7377');
-    for (let x = 4; x < 24; x += 2.6) box(x * TILE, 37.65 * TILE, 0.8 * TILE, 3, '#d9c982');
-    box(11.3 * TILE, 38.9 * TILE, 4.4 * TILE, 1.5 * TILE, '#5f6467');
-    txt('SERVİS', 13.5 * TILE, 40 * TILE, '#e8dfc0', 6, 'center');
-    const wallY = 38 * TILE;
+    box(12.4 * TILE, 33.05 * TILE, 2.4 * TILE, 2, '#d9dfdc');
+    // indir-bindir cebi (otopark alani sikistirildi)
+    box(8.2 * TILE, 34.25 * TILE, 10.4 * TILE, 2, '#e6e3d8');
+    txt('İNDİR-BİNDİR', 13.4 * TILE, 34.92 * TILE, '#d8dcd9', 5, 'center');
+    box(16.3 * TILE, 33.05 * TILE, 8.5 * TILE, 2, '#e6e3d8');
+    box(16.3 * TILE, 34.9 * TILE, 8.5 * TILE, 2, '#e6e3d8');
+    for (let i = 0; i <= 4; i++) box((16.3 + i * 2.125) * TILE, 33.05 * TILE, 2, 1.87 * TILE, '#e6e3d8');
+    box(3 * TILE, 35.0 * TILE, 22 * TILE, 2, '#6f7377');
+    box(25 * TILE, 32 * TILE, 3 * TILE, 3.2 * TILE, '#4c4f53');
+    box(25 * TILE + 2, 32 * TILE, 2, 3.2 * TILE, '#d9c982');
+    const wallY = 35.15 * TILE;
     // bariyer kapılarının üstünde duvar YOK (kapı boşlukları açık)
     for (const [wx0, wx1] of [[1 * TILE, 5 * TILE], [8 * TILE, 25 * TILE], [28 * TILE, 30 * TILE]]) {
       box(wx0, wallY, wx1 - wx0, 10, '#2b3342');
@@ -1303,14 +1300,15 @@
     box(5 * TILE, wallY - 3, 3 * TILE, 16, '#4c4f53');
     drawGate(25.15, wallY + 2, gates.right.open);
     drawGate(4.85, wallY + 2, gates.left.open);
-    box(0, 39 * TILE, W, TILE, '#c8c5b8');
-    for (let x = 0; x < W; x += 32) box(x, 39 * TILE, 1, TILE, '#b3b0a3');
-    box(0, 40 * TILE, W, 2 * TILE, '#424c54');
-    box(0, 40 * TILE, W, 2, '#222936');
-    for (let x = 2; x < COLS - 2; x += 4) box(x * TILE + 4, 40 * TILE + 42, 64, 3, '#d6c77f');
-    txt('ANA CADDE · SERVİS BEKLEME', W / 2, H - 12, '#d8dee2', 7, 'center');
-    box(11.5 * TILE, 38.35 * TILE, 4 * TILE, 10, '#3f4a5a');
-    box(11.7 * TILE, 38.35 * TILE, 3.6 * TILE, 6, '#7f8ea0');
+    box(0, 35.45 * TILE, W, 0.68 * TILE, '#c8c5b8');
+    for (let x = 0; x < W; x += 32) box(x, 35.45 * TILE, 1, 0.68 * TILE, '#b3b0a3');
+    box(0, 36.13 * TILE, W, 1.75 * TILE, '#424c54');
+    box(0, 36.13 * TILE, W, 2, '#222936');
+    for (let x = 2; x < COLS - 2; x += 4) box(x * TILE + 4, 36.13 * TILE + 34, 64, 3, '#d6c77f');
+    txt('ANA CADDE · SERVİS BEKLEME', W / 2, 37.62 * TILE, '#d8dee2', 7, 'center');
+    txt('SERVİS', 10.7 * TILE, 37.05 * TILE, '#e8dfc0', 6, 'center');
+    box(11.5 * TILE, 35.95 * TILE, 4 * TILE, 10, '#3f4a5a');
+    box(11.7 * TILE, 35.95 * TILE, 3.6 * TILE, 6, '#7f8ea0');
   }
   // ---- özel düzen zeminleri (Kantan tarzı, map.f kodları) ----
   const MAP_FLOOR_STYLES = {
@@ -1699,7 +1697,7 @@
   }
   const parked = [['#5b7fa8', 16.6], ['#6fa06a', 18.7], ['#c9b06a', 20.8], ['#b9503f', 22.9]];
   function vehicles() {
-    for (const [color, tx] of parked) drawCar(tx * TILE, 35.3 * TILE, false, color);
+    for (const [color, tx] of parked) drawCar(tx * TILE, 33.25 * TILE, false, color);
     if (car.active) {
       const w = car.vertical ? 25 : 48, h = car.vertical ? 48 : 25;
       drawCar(car.x - w / 2, car.y - h / 2, car.vertical, car.color);
@@ -1829,7 +1827,27 @@
       txt('SERVİS', x + 60, y + 26, '#fff0d4', 6, 'center');
     }
   }
-  function clockText() { return `${String(Math.floor(gameMinutes / 60) % 24).padStart(2, '0')}:${String(gameMinutes % 60).padStart(2, '0')}`; }
+  // Saat HER ZAMAN gercek Istanbul saatidir; asla sifirlanmaz / oyun hizindan etkilenmez.
+  const TZ = 'Europe/Istanbul';
+  const tzClock = new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+  const tzDay = new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, weekday: 'long' });
+  const tzDate = new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, day: 'numeric', month: 'long' });
+  const tzYear = new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, year: 'numeric' });
+  let clockCache = { key: -1, time: '--:--', day: '', date: '' };
+  function istanbulClock() {
+    const key = Math.floor(Date.now() / 5000);
+    if (clockCache.key !== key) {
+      const d = new Date();
+      clockCache = {
+        key,
+        time: tzClock.format(d).replace('.', ':'),
+        day: tzDay.format(d).toLocaleUpperCase('tr-TR'),
+        date: tzDate.format(d).toLocaleUpperCase('tr-TR') + ' ' + tzYear.format(d)
+      };
+    }
+    return clockCache;
+  }
+  function clockText() { return istanbulClock().time; }
   function render() {
     applyCam();
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#5b5f63'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
@@ -1839,10 +1857,9 @@
     const k = canvas.width / 1000;
     ctx.save(); ctx.scale(k, k);
     // sol üst: hastane adı + simge
-    box(12, 10, 330, 38, '#171b29ee'); box(14, 12, 326, 34, '#2f3f43');
-    box(20, 18, 22, 22, '#1f8a70'); txt('+', 31, 33, '#f3fbf8', 16, 'center');
-    txt('MT BEYİN HASTANESİ', 50, 28, '#f2eee0', 10);
-    txt('CANLI SİMÜLASYON  ' + clockText(), 50, 40, '#9fd8c8', 7);
+    box(12, 10, 176, 30, '#171b29ee'); box(14, 12, 172, 26, '#2f3f43');
+    box(20, 16, 16, 16, '#1f8a70'); txt('+', 28, 28, '#f3fbf8', 12, 'center');
+    txt('CANLI SİMÜLASYON  ' + clockText(), 42, 28, '#9fd8c8', 7);
     ctx.restore();
   }
   // ---------- simulation ----------
@@ -1884,7 +1901,7 @@
     const tx = r.x + rand(0.6, r.w - 0.6), ty = r.y + rand(0.5, r.h - 0.4);
     p.dir = 'down'; p.moving = false;
     if (fresh) {
-      p.x = 13.5 * TILE + rand(-18, 18); p.y = 35.2 * TILE + rand(0, 14);
+      p.x = 13.5 * TILE + rand(-18, 18); p.y = 34.05 * TILE + rand(0, 8);
       routeNow(p, [{ x: 13.5 * TILE, y: 33.2 * TILE }, { x: 13.5 * TILE, y: 31.4 * TILE }, { x: 14.6 * TILE, y: 30.4 * TILE }, { x: tx * TILE, y: ty * TILE }]);
     } else { p.x = tx * TILE; p.y = ty * TILE; p.path = []; }
     p.nextDecision = performance.now() + rand(3000, 9000); p.chatBusy = false; p.walkMul = 1;
@@ -1904,7 +1921,7 @@
       const a = planAccess('waiting');
       pts.push({ x: a.inside.x, y: a.inside.y }, { x: a.outside.x, y: a.outside.y });
     }
-    pts.push({ x: 13.5 * TILE, y: 31.6 * TILE }, { x: 13.5 * TILE, y: 33.6 * TILE }, { x: 13.5 * TILE, y: 35.2 * TILE });
+    pts.push({ x: 13.5 * TILE, y: 31.6 * TILE }, { x: 13.5 * TILE, y: 33.4 * TILE }, { x: 13.5 * TILE, y: 34.05 * TILE });
     return pts;
   }
   function rotatePatients() {
@@ -1934,11 +1951,11 @@
       { x: d.outside.x, y: d.outside.y },
       { x: d.hallPt.x, y: d.outside.y },
       { x: 13.5 * TILE, y: 31.4 * TILE },
-      { x: 13.5 * TILE, y: 34.2 * TILE },
-      { x: 7.2 * TILE, y: 37.3 * TILE },
-      { x: 6.5 * TILE, y: 38.4 * TILE },
-      { x: 6.5 * TILE, y: 39.5 * TILE },
-      { x: 12.7 * TILE, y: 39.45 * TILE }
+      { x: 13.5 * TILE, y: 33.7 * TILE },
+      { x: 7.2 * TILE, y: 34.55 * TILE },
+      { x: 6.5 * TILE, y: 35.45 * TILE },
+      { x: 6.5 * TILE, y: 36.65 * TILE },
+      { x: 12.7 * TILE, y: 36.72 * TILE }
     ]);
     toast(`${s.name} vardiyasını bitirdi, servise yöneldi.`);
     playEffect(pickSound(soundBank.door), 0.09);
@@ -2093,11 +2110,13 @@
     else box(w.x - 5, w.y - 14, 10, 14, w.color);
   }
   function updateEntrance(dt) {
-    const near = staff.some(s => ((s.leaving && !s.boarded) || s.poolExit || (!s.pooled && /^hasta/.test(s.id) && s.moving && s.y > 30.5 * TILE && s.y < 34.5 * TILE && Math.abs(s.x - 13.5 * TILE) < 60)) && !s.pooled && Math.hypot(s.x - 13.5 * TILE, s.y - 32.6 * TILE) < 60);
+    const near = staff.some(s => ((s.leaving && !s.boarded) || s.poolExit || (!s.pooled && /^hasta/.test(s.id) && s.moving && s.y > 30.5 * TILE && s.y < 34.4 * TILE && Math.abs(s.x - 13.5 * TILE) < 60)) && !s.pooled && Math.hypot(s.x - 13.5 * TILE, s.y - 32.6 * TILE) < 60);
     entrance.open = clamp(entrance.open + (near ? 1 : -1) * dt * speed / 350, 0, 1);
   }
   function updateUI() {
-    el('clock').textContent = clockText();
+    const ic = istanbulClock(); el('clock').textContent = ic.time;
+    const cday = el('clock-day'); if (cday) cday.textContent = ic.day;
+    const dpill = el('date-pill'); if (dpill) dpill.textContent = ic.day + ' · ' + ic.date;
     const insideList = staff.filter(s => !s.pooled);
     const staffTotal = el('staff-total'); if (staffTotal) staffTotal.textContent = insideList.length;
     const aboard = insideList.filter(s => s.boarded).length, leaving = insideList.filter(s => s.leaving && !s.boarded).length, working = insideList.length - aboard - leaving;

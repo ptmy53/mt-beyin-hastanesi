@@ -5,19 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#edf3f2" />
   <title>MT Beyin Hastanesi — Simülasyon</title>
-  <link rel="stylesheet" href="style.css?v=1798336617448" />
+  <link rel="stylesheet" href="style.css?v=1798337034423" />
 </head>
 <body>
   <main class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="MT Beyin Hastanesi ana sayfa">
-        <span class="brand-mark"><i></i><b></b></span>
-        <span><strong>MT BEYİN HASTANESİ</strong><small>HASTANE SİMÜLASYONU</small></span>
+      <a class="brand-logo-link" href="#" aria-label="Ana sayfa">
+        <img class="brand-logo" src="assets/mt-logo.jpg" alt="MT Beyin Hastanesi" />
       </a>
       <div class="topbar-right">
-        <a class="editor-link" href="editor.html" title="Haritayı, eşyaları ve karakterleri düzenle">✎ Düzenleyici</a>
         <span class="live"><i></i> SİMÜLASYON CANLI</span>
-        <span class="date-pill">PAZARTESİ · 14 EKİM</span>
+        <span class="date-pill" id="date-pill"></span>
       </div>
     </header>
 
@@ -26,19 +24,20 @@
         <div class="scene-heading">
           <div>
             <p class="eyebrow">KAMPÜS GÖRÜNÜMÜ <span>·</span> TEK KAT</p>
-            <h1>Günlük vardiya</h1>
           </div>
-          <div class="clock-card"><span id="clock">17:20</span><small>PAZARTESİ</small></div>
+          <div class="clock-card"><span id="clock">--:--</span><small id="clock-day"></small></div>
         </div>
 
-        <div class="canvas-frame" id="canvas-frame">
-          <canvas id="world" aria-label="Tek katlı hastane, personel ve servis aracının simülasyon haritası"></canvas>
+        <div class="map-bar">
+          <div class="map-caption"><span class="pulse-dot"></span> KAMPÜS AÇIK <span class="caption-divider">|</span> TEK KATLI TEDAVİ MERKEZİ</div>
           <div class="map-legend">
             <span><i class="legend-person"></i> Personel</span>
             <span><i class="legend-bus"></i> Personel servisi</span>
             <span><i class="legend-exit"></i> Ana çıkış</span>
           </div>
-          <div class="map-caption"><span class="pulse-dot"></span> KAMPÜS AÇIK <span class="caption-divider">|</span> TEK KATLI TEDAVİ MERKEZİ</div>
+        </div>
+        <div class="canvas-frame" id="canvas-frame">
+          <canvas id="world" aria-label="Tek katlı hastane, personel ve servis aracının simülasyon haritası"></canvas>
         </div>
 
         <div class="control-row">
@@ -60,6 +59,13 @@
       </div>
 
       <aside class="side-column">
+        <section class="panel staff-panel">
+          <div class="panel-head"><div><p class="eyebrow">VARDİYA EKİBİ</p><h2>Personel <span id="staff-total">8</span></h2></div><button class="more-btn" id="sort-staff" title="Listeyi sırala">⋯</button></div>
+          <div class="staff-summary"><span><i class="summary-dot on-duty"></i><b id="working-count">8</b> görevde</span><span><i class="summary-dot leaving"></i><b id="leaving-count">0</b> servise gidiyor</span></div>
+          <div class="staff-list" id="staff-list"></div>
+        </section>
+
+
         <section class="panel shuttle-panel">
           <div class="panel-head"><div><p class="eyebrow">ULAŞIM</p><h2>Personel servisi</h2></div><span class="vehicle-icon">↗</span></div>
           <div class="bus-card">
@@ -73,16 +79,10 @@
           <button class="route-btn" id="gemini-live-btn" title="Karakterler karşılıklı konuşsun (Gemini API opsiyonel, mikrofon yok)"><span>Canlı Diyalog</span><b>●</b></button>
         </section>
 
-        <section class="panel staff-panel">
-          <div class="panel-head"><div><p class="eyebrow">VARDİYA EKİBİ</p><h2>Personel <span id="staff-total">8</span></h2></div><button class="more-btn" id="sort-staff" title="Listeyi sırala">⋯</button></div>
-          <div class="staff-summary"><span><i class="summary-dot on-duty"></i><b id="working-count">8</b> görevde</span><span><i class="summary-dot leaving"></i><b id="leaving-count">0</b> servise gidiyor</span></div>
-          <div class="staff-list" id="staff-list"></div>
-        </section>
-
         <section class="note-card"><span class="note-icon">✦</span><p><b>Vardiya notu</b><br />Çalışanlar ana girişten çıkıp servis durağına yürüyor. Haritadaki personeli seçerek durumunu görebilirsin.</p></section>
       </aside>
     </section>
-    <footer class="footer"><span>MT BEYİN HASTANESİ <i>·</i> ÖZGÜN SİMÜLASYON PROTOTİPİ</span><span>Haritadaki personeli seç <b>↗</b></span></footer>
+    <footer class="footer"><span>ÖZGÜN SİMÜLASYON PROTOTİPİ</span><span>Haritadaki personeli seç <b>↗</b></span></footer>
   </main>
   <div class="toast" id="toast" role="status"></div>
   <script src="assets/office/meta.js?v=1798107550426"></script>
@@ -90,6 +90,6 @@
   <script src="layout.js"></script>
   <script src="hastane_diyaloglari/dialogue_manifest.js"></script>
   <script src="gemini-live.js"></script>
-  <script src="app.js?v=1798336617448"></script>
+  <script src="app.js?v=1798336987770"></script>
 </body>
 </html>
