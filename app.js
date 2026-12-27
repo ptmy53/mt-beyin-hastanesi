@@ -252,6 +252,8 @@
   const busImgs = BUS_IMG_SRC.map(src => { const im = new Image(); im.onload = () => { im.ready = true; }; im.src = src; return im; });
   // Sokak lambası (assets/yeni/Bus Station) — cadde kenarına konur
   const vehLamp = new Image(); vehLamp.onload = () => { vehLamp.ready = true; }; vehLamp.src = 'assets/yeni/Bus Station/Bus Station/Street lamp2.png';
+  // Xmas_Decorations.png: bahçeye küçük ağaçlar koymak için
+  const xmasDecor = new Image(); xmasDecor.onload = () => { xmasDecor.ready = true; }; xmasDecor.src = 'assets/yeni/Xmas/Xmas/Xmas_Decorations.png';
   const vehCars = new Image(); vehCars.onload = () => { vehCars.ready = true; }; vehCars.src = 'assets/oyun/veh_cars.png';
   load('sprite:julia', 'assets/office/sprites/Julia-Idle.png');
   load('sprite:redIdle', 'assets/office/characters/office_worker_red_idle.png');
@@ -1670,8 +1672,7 @@
       { s: 'water_dispenser', dx: 0.3, dy: 2.2 }, { s: 'clock', dx: 4.4, dy: 0.12 }
     ]);
     rf(rooms.bahce, [
-      { s: 'plant_big', dx: 0.4, dy: 0.3 }, { s: 'plant_big', dx: 2.0, dy: 0.3 }, { s: 'plant_big', dx: 4.0, dy: 0.3 }, { s: 'plant_big', dx: 6.0, dy: 0.3 }, { s: 'plant_big', dx: 8.1, dy: 0.3 },
-      { s: 'plant_small', dx: 1.2, dy: 0.4 }, { s: 'plant_small', dx: 3.0, dy: 0.4 }, { s: 'plant_small', dx: 5.0, dy: 0.4 }, { s: 'plant_small', dx: 7.0, dy: 0.4 }, { s: 'plant_small', dx: 9.0, dy: 0.4 },
+      // Bahçedeki süs bitkileri kaldırıldı; yerlerine extraSprites() içinde Xmas_Decorations.png'deki KÜÇÜK çam ağaçları dikilir.
       { s: 'sofa', dx: 4.4, dy: 2.0 }, { s: 'coffee_table', dx: 6.1, dy: 2.1 }, { s: 'sofa', dx: 7.3, dy: 2.0 }
     ]);
     rf(rooms.consult, [
@@ -1833,7 +1834,27 @@
     ]);
     // (Sol taraftaki dikey yol/koridor üzerindeki eşyalar kaldırıldı; yerine aşağıda 5 sıra park halinde araç konuldu.)
   }
-  function extraSprites() {}
+  // Xmas_Decorations.png içindeki KÜÇÜK ağaç kırpmaları: [sx, sy, sw, sh]
+  const BAHCE_TREES = [
+    [309, 120, 25, 52], // duz yesil kucuk cam
+    [342, 114, 30, 58], // yildizli, isikli kucuk cam
+    [377, 114, 30, 58], // yildizli, isikli kucuk cam
+    [36, 330, 27, 52],  // sirimli, yildizli kucuk cam (saksili)
+    [71, 330, 27, 52]   // sirimli, yildizli kucuk cam (saksili)
+  ];
+  function extraSprites() {
+    if (CUSTOM || !xmasDecor.ready || !rooms.bahce) return;
+    const r = rooms.bahce;
+    // Bahçenin üst sırasına eşit aralıklarla küçük çam ağaçları (çeşitli türler)
+    const spots = [
+      { tx: 0.35, ty: 0.16, c: 2 }, { tx: 1.65, ty: 0.10, c: 1 }, { tx: 3.05, ty: 0.22, c: 0 }, { tx: 4.45, ty: 0.14, c: 3 },
+      { tx: 5.85, ty: 0.20, c: 2 }, { tx: 7.2, ty: 0.10, c: 0 }, { tx: 8.6, ty: 0.18, c: 4 }, { tx: 9.85, ty: 0.12, c: 1 }
+    ];
+    for (const sp of spots) {
+      const c = BAHCE_TREES[sp.c];
+      ctx.drawImage(xmasDecor, c[0], c[1], c[2], c[3], Math.round((r.x + sp.tx) * TILE), Math.round((r.y + sp.ty) * TILE), c[2], c[3]);
+    }
+  }
   // Özel düzende kayıtlı eşyalar (editör sırası = çizim sırası). Desteklenen türler:
   // sprite (objects/sprites), extra (extra + içecek sprite'ları), seq (animasyon), prop (atlas), custom (yüklenen görsel).
   function drawLayoutItems() {
@@ -1858,12 +1879,11 @@
       if (seenLbl.has(lblKey)) continue;
       seenLbl.add(lblKey);
       // Oda adi: daha buyuk (9px) beyaz yazi + koyu yari saydam zemin (net okunur)
-      const size = 9, subSize = 6;
+      // Odaların altındaki küçük açıklama yazıları (r.sub) kaldırıldı: sadece büyük oda adı gösterilir.
+      const size = 9;
       ctx.font = 'bold ' + size + 'px monospace';
       const tw = ctx.measureText(r.name).width;
-      let sw = 0;
-      if (r.sub) { ctx.font = 'bold ' + subSize + 'px monospace'; sw = ctx.measureText(r.sub).width; }
-      const bw = Math.max(tw, sw) + 12, bh = r.sub ? 27 : 18;
+      const bw = tw + 12, bh = 18;
       const bx = Math.round(r.x * TILE + 4), by = Math.round((r.y + r.h) * TILE - bh - 4);
       ctx.save();
       ctx.fillStyle = 'rgba(9,14,22,0.86)';
@@ -1875,7 +1895,6 @@
       ctx.font = 'bold ' + size + 'px monospace';
       ctx.fillStyle = '#05090f'; ctx.fillText(r.name, bx + 7, by + 15);
       ctx.fillStyle = '#ffffff'; ctx.fillText(r.name, bx + 6, by + 14);
-      if (r.sub) { ctx.font = 'bold ' + subSize + 'px monospace'; ctx.fillStyle = '#dbe4ee'; ctx.fillText(r.sub, bx + 6, by + 23); }
       ctx.restore();
     }
     if (CUSTOM) return;
@@ -1937,7 +1956,7 @@
     }
   }
   // Sokak lambaları: ANA CADDE kenarında (yaya kaldırımı hizası) eşit aralıklarla; otobüs durağı ve kapı boşlukları boş bırakılır.
-  const streetLampXs = [268, 345, 575, 640, 705, 765]; // otobüs durağı, kapı boşlukları ve otopark girişi şeridi dışında
+  const streetLampXs = [268, 345, 575, 640]; // sağdaki 2 lamba kaldırıldı (önceden: 268,345,575,640,705,765)
   function streetLamps() {
     if (!vehLamp.ready) return;
     const lw = 45, lh = 93, baseY = Math.round(36.13 * TILE); // lamba tabanı kaldırım/cadde sınırında
