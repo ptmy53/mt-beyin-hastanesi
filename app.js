@@ -773,8 +773,14 @@
     const isPatient = /^hasta/.test(s.id);
     if (!isPatient) {
       if (s.chatBusy) { s.nextDecision = now + 500; return; }
-      // Personel: SADECE kendi odasının içinde, yavaşça sürekli hareket eder (odadan çıkmaz)
-      const r = rooms[s.room]; if (!r) return;
+      // MOLA personeli: yerinde oturur; ancak 30 dakikalık görev değişimiyle kalkar.
+      if (s.duty === 'mola') { s.nextDecision = now + 5000; return; }
+      // GEZİCİ personel: bütün odalara sürekli girip çıkar.
+      if (s.duty === 'rover') { roverStep(s, now); return; }
+      // ODA personeli: HER ZAMAN görevli olduğu odanın İÇİNDE yavaşça dolaşır.
+      const home = s.dutyRoom || s.room; const r = rooms[home]; if (!r) return;
+      if (s.atRoom !== home) { sendToDutyRoom(s, home, now); return; }
+      s.walkMul = 0.42;
       const padX = Math.min(0.55, r.w * 0.22), padY = Math.min(0.5, r.h * 0.24);
       const tx = rand(r.x + padX, r.x + r.w - padX), ty = rand(r.y + padY, r.y + r.h - padY);
       routeNow(s, [{ x: tx * TILE, y: ty * TILE }]);
@@ -803,6 +809,19 @@
   }
   function arriveRoutine(s, now) {
     s.atRoom = s.destRoom;
+    if (s.pending === 'duty') {
+      // Görevli olduğu odaya vardı: hemen odanın içinde dolanmaya başlar.
+      s.pending = null; s.doing = null; s.moving = false; s.walkMul = 0.42;
+      s.state = rooms[s.room] ? rooms[s.room].name : s.state;
+      s.nextDecision = now + 150; return;
+    }
+    if (s.pending === 'mola') {
+      // Mola koltuğuna oturdu: görev değişimine kadar burada oturur.
+      s.pending = null; s.doing = 'mola'; s.actUntil = Infinity; s.moving = false; s.walkMul = 0.42;
+      s.bubble = { text: 'Molada...', until: now + 5000 };
+      s.state = rooms[BREAK_ROOM] ? rooms[BREAK_ROOM].name : s.state;
+      s.nextDecision = now + 1e9; return;
+    }
     s.doing = s.pending; s.pending = null;
     s.actUntil = now + (s.doing === 'work' ? rand(22000, 38000) : s.doing === 'coffee' ? rand(10000, 16000) : s.doing === 'phone' ? rand(14000, 22000) : s.doing==='sleep' ? 20000 : rand(16000, 28000));
     if(s.doing==='sleep'){ s.sleepUntilMin = gameMinutes + 10; s.actUntil = now + 10*60*1000; s.bubble={text:'Uyuyor... (10 dk)', until: now+10000}; }
@@ -1662,13 +1681,26 @@
       const lblKey = r.name + '@' + Math.round(r.x * 16) + ',' + Math.round(r.y * 16);
       if (seenLbl.has(lblKey)) continue;
       seenLbl.add(lblKey);
-      const x = r.x * TILE + 5, y = (r.y + r.h) * TILE - 7;
-      txt(r.name, x + 1, y + 1, '#1b2230', 7);
-      txt(r.name, x, y, '#f4f6f8', 7);
-      if (r.sub) {
-        txt(r.sub, x + 1, y + 9, '#1b2230', 5);
-        txt(r.sub, x, y + 8, '#e8edf1', 5);
-      }
+      // Oda adi: daha buyuk (9px) beyaz yazi + koyu yari saydam zemin (net okunur)
+      const size = 9, subSize = 6;
+      ctx.font = 'bold ' + size + 'px monospace';
+      const tw = ctx.measureText(r.name).width;
+      let sw = 0;
+      if (r.sub) { ctx.font = 'bold ' + subSize + 'px monospace'; sw = ctx.measureText(r.sub).width; }
+      const bw = Math.max(tw, sw) + 12, bh = r.sub ? 27 : 18;
+      const bx = Math.round(r.x * TILE + 4), by = Math.round((r.y + r.h) * TILE - bh - 4);
+      ctx.save();
+      ctx.fillStyle = 'rgba(9,14,22,0.86)';
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill(); }
+      else ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1;
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, bw - 1, bh - 1, 5); ctx.stroke(); }
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.font = 'bold ' + size + 'px monospace';
+      ctx.fillStyle = '#05090f'; ctx.fillText(r.name, bx + 7, by + 15);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(r.name, bx + 6, by + 14);
+      if (r.sub) { ctx.font = 'bold ' + subSize + 'px monospace'; ctx.fillStyle = '#dbe4ee'; ctx.fillText(r.sub, bx + 6, by + 23); }
+      ctx.restore();
     }
     if (CUSTOM) return;
     txt('OTOPARK GİRİŞİ', 26.5 * TILE, 14 * TILE, '#e1e1e6', 6, 'center');
@@ -1874,6 +1906,34 @@
   });
   // ---- İçerideki aktif kadro: HER ZAMAN 20 personel + 10 hasta = 30 kişi ----
   // Her odada en az 4 personel sabit (odası içinde hareket eder; sadece kahve/yemek için çıkar).
+  // ==========================================================================
+  //  ODA GÖREV DÜZENİ  (ÖNEMLİ — ASLA UNUTMA!)
+  //  --------------------------------------------------------------------------
+  //  1) 5 ana odada (PSİKİYATRİ, NÖROLOJİ, MUAYENE ODASI 02, DANIŞMA, VEZNE)
+  //     HER ZAMAN 3'er personel görevlidir; bu 3 kişi odanın İÇİNDE yavaşça
+  //     sürekli dolaşır (odadan kafalarına göre çıkmazlar).
+  //  2) HER 30 OYUN DAKİKASINDA oda kadroları değişir: her odadan 1 kişi çıkar,
+  //     döngüdeki sıradaki odaya girer; yerine önceki odadan 1 kişi gelir.
+  //     Böylece odalara sürekli personel girip çıkar ve 3 kişi sayısı korunur.
+  //  3) MOLA ODASI'nda HER ZAMAN en az 1, en fazla 5 personel oturur (düzen: 3).
+  //     30 dakikada bir 2 mola personeli ile 2 gezici personel yer değiştirir;
+  //     mola hiç boş kalmaz ve hiçbir zaman 5 kişiyi geçmez.
+  //  4) 2 GEZİCİ personel bütün odalara sürekli girip çıkar, içeride dolanır.
+  //  5) Kahve/yemek/uyku ihtiyacı gelince kantine gider, sonra görevli olduğu
+  //     odaya geri döner.
+  // ==========================================================================
+  const STAFF_ROOMS = ['psychiatry', 'neurology', 'muayene2', 'reception', 'cashier'];
+  const ROOM_QUOTA = 3;                 // her odada HER ZAMAN 3 personel
+  const BREAK_ROOM = 'mola';
+  const BREAK_MIN = 1, BREAK_MAX = 5;   // mola odasında aynı anda en az 1, en fazla 5 kişi
+  const ROVER_COUNT = 2;                // sürekli odalara girip çıkan gezici personel
+  const STAFF_ROTATE_MIN = 30;          // 30 oyun dakikasında bir kadro değişimi
+  const ROVER_ROOMS = ['consult', 'archive', 'admin', 'support', 'buffet', 'kantin', 'lounge', 'foyer', 'hall', 'waiting'];
+  const MOLA_SEATS = rooms.mola ? [
+    [rooms.mola.x + 1.15, rooms.mola.y + 1.50], [rooms.mola.x + 3.10, rooms.mola.y + 1.55],
+    [rooms.mola.x + 4.75, rooms.mola.y + 1.50], [rooms.mola.x + 2.20, rooms.mola.y + 2.55],
+    [rooms.mola.x + 5.60, rooms.mola.y + 2.50]
+  ] : [[18, 7], [20, 7], [22, 7], [19, 8], [23, 8]];
   const ACTIVE_ROOMS = {
     psychiatry: ['aylin','kaan','dok_1','dok_2'],
     neurology:  ['murat','emre','ipek','hems_1'],
@@ -1882,14 +1942,145 @@
     cashier:    ['merve','pers_2','pers_3','pers_4']
   };
   const activeWorkerIds = new Set();
-  staff.forEach(s => { s.pooled = true; s.shift = 99999; s.poolExit = false; s.chatBusy = false; s.walkMul = /^hasta/.test(s.id) ? 1 : 0.42; });
-  for (const [rk, ids] of Object.entries(ACTIVE_ROOMS)) for (const id of ids) {
-    const p = staff.find(x => x.id === id);
-    if (p) { p.room = rk; p.homeRoom = rk; p.pooled = false; activeWorkerIds.add(id);
-      // ilk konum eski odaya göre atanmıştı: yeni odasına taşı
-      p.atRoom = rk; [p.x, p.y] = roomPos(rk); p.dir = 'down'; p.path = []; p.state = rooms[rk].name;
-      p.nextDecision = performance.now() + rand(600, 3200); }
+  staff.forEach(s => { s.pooled = true; s.shift = 99999; s.poolExit = false; s.chatBusy = false; s.walkMul = /^hasta/.test(s.id) ? 1 : 0.42; s.duty = null; s.dutyRoom = null; s.molaSlot = -1; s.roverVisits = 0; });
+
+  // Odanın içinde duvara değmeyen (navigasyon ızgarasında serbest) rastgele nokta seçer.
+  function freePosInRoom(key) {
+    for (let i = 0; i < 16; i++) { const pt = roomPos(key); if (!buildNavMask() || navFree(pt[0], pt[1])) return pt; }
+    return roomPos(key);
   }
+  function clearStaffAction(s) {
+    if (s.seat) { releaseSeat(s.seat); s.seat = null; }
+    s.pending = null; s.doing = null; s.returning = false; s.needAction = null; s.sleepUntilMin = 0; s.bubble = null; s.path = []; s.chatBusy = false; s.moving = false;
+  }
+  // Personeli görevli olduğu odanın içine gönderir; varınca odada yavaşça dolanmaya başlar.
+  function sendToDutyRoom(s, rk, now) {
+    const r = rooms[rk]; if (!r) return;
+    clearStaffAction(s);
+    s.duty = 'room'; s.dutyRoom = rk; s.room = rk; s.destRoom = rk; s.molaSlot = -1; s.pinned = false;
+    s.walkMul = 0.42;
+    if (s.atRoom === rk) { s.nextDecision = now + 150; return; }
+    s.pending = 'duty';
+    const spot = [rand(r.x + 0.7, r.x + r.w - 0.7), rand(r.y + 0.8, r.y + r.h - 0.8)];
+    routeNow(s, pathToRoom(s.atRoom, rk, spot));
+  }
+  // Personeli mola odasındaki koltuğa oturtur (mola kapasitesi en fazla 5).
+  function sendToMola(s, slot, now) {
+    clearStaffAction(s);
+    s.duty = 'mola'; s.dutyRoom = BREAK_ROOM; s.room = BREAK_ROOM; s.destRoom = BREAK_ROOM; s.pinned = false;
+    s.molaSlot = slot; s.seat = MOLA_SEATS[slot] || MOLA_SEATS[0];
+    const seat = s.seat;
+    if (s.atRoom === BREAK_ROOM) {
+      s.x = seat[0] * TILE; s.y = seat[1] * TILE; s.doing = 'mola'; s.actUntil = Infinity; s.moving = false; s.nextDecision = now + 1e9;
+      s.bubble = { text: 'Molada...', until: now + 5000 }; return;
+    }
+    s.pending = 'mola';
+    routeNow(s, pathToRoom(s.atRoom, BREAK_ROOM, seat));
+  }
+  // Personeli gezici yapar: bütün odalara girip çıkar.
+  function sendToRover(s, now) {
+    clearStaffAction(s);
+    s.duty = 'rover'; s.dutyRoom = null; s.molaSlot = -1; s.roverVisits = 2;
+    s.room = s.atRoom || 'hall'; s.nextDecision = now + rand(100, 600);
+  }
+  function slotFree() {
+    const used = new Set(staff.filter(s => s.duty === 'mola' && s.molaSlot >= 0).map(s => s.molaSlot));
+    for (let i = 0; i < MOLA_SEATS.length; i++) if (!used.has(i)) return i;
+    return 0;
+  }
+  // Gezici personel: sırayla farklı odalara girer, içeride kısa süre dolanır, sonra başka odaya geçer.
+  function roverStep(s, now) {
+    const cur = s.atRoom;
+    if (cur && cur !== BREAK_ROOM && cur !== 'hall' && (s.roverVisits || 0) < 2 && rooms[cur]) {
+      const r = rooms[cur];
+      const padX = Math.min(0.6, r.w * 0.24), padY = Math.min(0.55, r.h * 0.26);
+      const tx = rand(r.x + padX, r.x + r.w - padX), ty = rand(r.y + padY, r.y + r.h - padY);
+      s.room = cur; s.dutyRoom = null; s.doing = null; s.pending = null; s.walkMul = 0.42;
+      routeNow(s, [{ x: tx * TILE, y: ty * TILE }]);
+      s.roverVisits = (s.roverVisits || 0) + 1;
+      s.nextDecision = now + 1400 + Math.random() * 1400;
+      return;
+    }
+    const choices = ROVER_ROOMS.filter(k => k !== cur && rooms[k]);
+    if (!choices.length) { s.nextDecision = now + 3000; return; }
+    const key = choices[Math.floor(Math.random() * choices.length)];
+    const r = rooms[key];
+    s.room = key; s.dutyRoom = null; s.doing = null; s.pending = 'duty'; s.destRoom = key; s.walkMul = 0.42;
+    const spot = [rand(r.x + 0.7, r.x + r.w - 0.7), rand(r.y + 0.8, r.y + r.h - 0.8)];
+    routeNow(s, pathToRoom(s.atRoom, key, spot));
+    s.roverVisits = 0;
+    s.nextDecision = now + 600;
+  }
+  let nextStaffRotateMin = 0, staffRotateCount = 0;
+  // HER 30 OYUN DAKIKASINDA ÇAĞRILIR: oda kadrolarını ve mola nöbetini değiştirir.
+  function rotateStaffDuties() {
+    const now = performance.now();
+    staffRotateCount++;
+    // --- 1) ODA DÖNGÜSÜ: her odadan 1 kişi çıkar, sıradaki odaya girer ---
+    // (Vezne'deki Merve sabit kalır; onun yanındaki 2 kişi döner. Her oda 1 verir, 1 alır -> hep 3 kişi.)
+    const movers = [];
+    STAFF_ROOMS.forEach((rk, i) => {
+      const occ = staff.filter(s => !s.pooled && s.duty === 'room' && s.dutyRoom === rk && !s.cashier && s.id !== 'merve');
+      if (!occ.length) { movers.push(null); return; }
+      movers.push(occ[(staffRotateCount + i) % occ.length]);
+    });
+    STAFF_ROOMS.forEach((rk, i) => {
+      const mover = movers[i]; if (!mover) return;
+      const dest = STAFF_ROOMS[(i + 1) % STAFF_ROOMS.length];
+      sendToDutyRoom(mover, dest, now);
+    });
+    // --- 2) MOLA DEĞİŞİMİ: 2 mola personeli ile 2 gezici yer değiştirir ---
+    const molaStaff = staff.filter(s => !s.pooled && s.duty === 'mola' && s.molaSlot >= 0);
+    const rovers = staff.filter(s => !s.pooled && s.duty === 'rover');
+    const n = Math.min(2, molaStaff.length, rovers.length);
+    for (let i = 0; i < n; i++) {
+      const sitter = molaStaff[i], rover = rovers[i];
+      const slot = sitter.molaSlot;
+      sendToMola(rover, slot, now);     // gezici oturur (mola hep dolu kalır)
+      sendToRover(sitter, now);         // mola personeli gezmeye çıkar
+    }
+    // --- 3) GÜVENLİK: mola sayısı her zaman 1..5 arasında ---
+    let molaCount = staff.filter(s => !s.pooled && !/^hasta/.test(s.id) && s.duty === 'mola').length;
+    if (molaCount < BREAK_MIN) {
+      const cand = staff.find(s => !s.pooled && s.duty === 'rover' && !/^hasta/.test(s.id));
+      if (cand) { sendToMola(cand, slotFree(), now); molaCount++; }
+    }
+    while (molaCount > BREAK_MAX) {
+      const extra = staff.find(s => !s.pooled && s.duty === 'mola' && !/^hasta/.test(s.id));
+      if (!extra) break;
+      sendToRover(extra, now); molaCount--;
+    }
+    nextStaffRotateMin = gameMinutes + STAFF_ROTATE_MIN;
+  }
+
+  // --- Başlangıç atamaları: 5 oda x 3 = 15 kişi + 3 mola + 2 gezici = 20 personel ---
+  const workerIds = [];
+  for (const rk of STAFF_ROOMS) { const ids = ACTIVE_ROOMS[rk] || []; for (let i = 0; i < ROOM_QUOTA && i < ids.length; i++) workerIds.push({ id: ids[i], room: rk }); }
+  for (const id of Object.values(ACTIVE_ROOMS).flat()) if (!workerIds.some(w => w.id === id)) workerIds.push({ id, room: null });
+  const flexList = workerIds.filter(w => !w.room).map(w => staff.find(x => x.id === w.id)).filter(Boolean);
+  const breakCount = Math.min(BREAK_MAX, Math.max(BREAK_MIN, flexList.length - ROVER_COUNT));
+  for (const w of workerIds) {
+    const p = staff.find(x => x.id === w.id); if (!p) continue;
+    activeWorkerIds.add(w.id); p.pooled = false; p.homeRoom = w.room || BREAK_ROOM;
+    if (w.room) {
+      p.duty = 'room'; p.dutyRoom = w.room; p.room = w.room; p.atRoom = w.room;
+      [p.x, p.y] = freePosInRoom(w.room); p.dir = 'down'; p.path = []; p.state = rooms[w.room].name;
+      p.nextDecision = performance.now() + rand(600, 3200);
+    }
+  }
+  flexList.forEach((p, i) => {
+    if (i < breakCount) {
+      p.duty = 'mola'; p.dutyRoom = BREAK_ROOM; p.room = BREAK_ROOM; p.atRoom = BREAK_ROOM;
+      p.molaSlot = i; p.seat = MOLA_SEATS[i] || MOLA_SEATS[0];
+      p.x = p.seat[0] * TILE; p.y = p.seat[1] * TILE; p.dir = 'down'; p.path = [];
+      p.doing = 'mola'; p.actUntil = Infinity; p.state = rooms[BREAK_ROOM].name; p.nextDecision = performance.now() + 1e9;
+    } else {
+      p.duty = 'rover'; p.dutyRoom = null; p.room = 'hall'; p.atRoom = 'hall'; p.molaSlot = -1;
+      [p.x, p.y] = freePosInRoom('hall'); p.dir = 'down'; p.path = []; p.state = rooms.hall.name;
+      p.nextDecision = performance.now() + rand(800, 2600); p.roverVisits = 2;
+    }
+  });
+  nextStaffRotateMin = gameMinutes + STAFF_ROTATE_MIN;
   const patientPool = staff.filter(s => /^hasta/.test(s.id));
   const activePatients = new Set();
   let patientCursor = 0;
@@ -2020,7 +2211,9 @@
   function stepPerson(s, dt) {
     s.animT += dt / 1000;
     if (!s.path.length) { s.moving = false; return; }
-    const target = s.path[0], dx = target.x - s.x, dy = target.y - s.y, d = Math.hypot(dx, dy), step = dt * 0.05 * (s.walkMul || 1);
+    const target = s.path[0], dx = target.x - s.x, dy = target.y - s.y, d = Math.hypot(dx, dy);
+    const wm = (s.duty && (s.pending || s.returning)) ? 0.9 : (s.walkMul || 1);
+    const step = dt * 0.05 * wm;
     s.moving = true;
     if (Math.abs(dx) > Math.abs(dy)) s.dir = dx > 0 ? 'right' : 'left'; else s.dir = dy > 0 ? 'down' : 'up';
     if (d <= step + 1) {
@@ -2160,6 +2353,7 @@
           });
         }
         if (gameMinutes >= nextPatientSwapMin) { nextPatientSwapMin += 30; rotatePatients(); }
+        if (gameMinutes >= nextStaffRotateMin) rotateStaffDuties();
       }
       staff.forEach(s => { if (s.pooled) return; updateNeeds(s, dt * speed); stepPerson(s, dt * speed); });
       const nowMs = performance.now();
