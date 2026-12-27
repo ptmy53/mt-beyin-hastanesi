@@ -2333,7 +2333,7 @@
   //   • MUAYENE 02     : 1 doktor (dok_1) + 1 hasta        (hemşire yok)
   //   • GÖRÜŞME ODASI  : 1 doktor (dok_2) + 2 hasta          (hemşire yok; elif yedek/commuter havuzunda)
   //   • MUHASEBE       : 2 danışman (okan, pers_2) — yalnız bu odada
-  //   • DESTEK BİRİMİ  : 3 personel (pers_1, pers_4, pers_5)
+  //   • BAŞHEKİM ODASI : 1 kişi — Başhekim Kürşat Türkoğlu (arada Merve ziyarete gelir); pers_1, pers_4, pers_5 PERSONEL / İDARİ odasında
   //   • PERSONEL/İDARİ : 5 idari personel (yon_1..yon_4 + Başhekim Kürşat Türkoğlu, rol 'admin'); Kürşat rotasyona girmez
   //   • VEZNE (cashier): 1 vezne görevlisi — Merve Yılmaz TÜRKOĞLU (merve) — rotasyona girmez, odasında kalır;
   //       odasında rastgele dolaşır/10 dk bekler, ~60-90 oyun dk'da bir kantin oturma alanına kahveye gidip döner
@@ -2362,8 +2362,9 @@
   const DUTY_ROLE = {
     aylin:'doctor', murat:'doctor', dok_1:'doctor', dok_2:'doctor',
     okan:'consultant', pers_2:'consultant',
-    pers_1:'support', pers_4:'support', pers_5:'support', kursat:'support', // Kursat Bashekim Odasi'nda (eski destek birimi)
-    yon_1:'admin', yon_2:'admin', yon_3:'admin', yon_4:'admin', // admin odasinda 4 idari personel (yon_5 yedek havuzda)
+    pers_1:'admin', pers_4:'admin', pers_5:'admin', // eski destek personeli artik PERSONEL / İDARİ odasinda (Bashekim Odasi'nda yalnizca Kursat kalir)
+    yon_1:'admin', yon_2:'admin', yon_3:'admin', yon_4:'admin', // admin odasinda 7 kisi: yon_1..4 + pers_1,pers_4,pers_5
+    kursat:'support', // Bashekim Odasi'nda TEK kisi: Bashekim Kursat Türkoğlu
     merve:'cashier'
   };
   // Rol -> oda slotları (hangi odada kaç kişi) — toplam 15 oda slotu (flex/mola/gezici yok)
@@ -2374,14 +2375,14 @@
     { room:'consult',    role:'doctor' },
     { room:'account',    role:'consultant' },
     { room:'account',    role:'consultant' },
-    { room:'support',    role:'support' },
-    { room:'support',    role:'support' },
-    { room:'support',    role:'support' },
-    { room:'support',    role:'support' }, // 4. kişi: Başhekim Kürşat Türkoğlu
+    { room:'support',    role:'support' }, // BAŞHEKİM ODASI: yalnızca Başhekim Kürşat Türkoğlu (arada Merve gelir)
     { room:'admin',      role:'admin' },
     { room:'admin',      role:'admin' },
     { room:'admin',      role:'admin' },
     { room:'admin',      role:'admin' },
+    { room:'admin',      role:'admin' },
+    { room:'admin',      role:'admin' },
+    { room:'admin',      role:'admin' }, // admin odasi 7 kisi (yon_1..4 + pers_1,pers_4,pers_5)
     { room:'cashier',    role:'cashier' }
   ];
   const ROLE_MEMBERS = {};
