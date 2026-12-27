@@ -74,7 +74,11 @@
     { id: 'hasta5', name: 'Fatma Demir', role: 'Hasta', initials: 'FD', color: '#d9a0b8', room: 'waiting', shift: 17 * 60, gender:'f', age:49, image:'assets/characters/hasta_2_walk.png' },
     { id: 'hasta1', name: 'Ahmet Hasta', role: 'Hasta', initials: 'AH', color: '#8fb6d8', room: 'waiting', shift: 17 * 60, gender:'m', age:52, image:'assets/characters/hasta_1.png' },
     { id: 'hasta2', name: 'Ayşe Hasta', role: 'Hasta', initials: 'AY', color: '#d8a6c8', room: 'waiting', shift: 17 * 60, gender:'f', age:46, image:'assets/characters/hasta_2.png' },
-    { id: 'hasta3', name: 'Mehmet Hasta', role: 'Hasta', initials: 'MH', color: '#a6c9d8', room: 'waiting', shift: 17 * 60, gender:'m', age:61, image:'assets/characters/hasta_3.png' }
+    { id: 'hasta3', name: 'Mehmet Hasta', role: 'Hasta', initials: 'MH', color: '#a6c9d8', room: 'waiting', shift: 17 * 60, gender:'m', age:61, image:'assets/characters/hasta_3.png' },
+    // Yeni erkek hasta karakterleri (erkekhasta1/2/3.gif -> 30 karelik yürüme sayfaları)
+    { id: 'hasta36', name: 'Ege Yaman', role: 'Hasta', initials: 'EY', color: '#e08a5a', room: 'waiting', shift: 17 * 60, gender:'m', age:34, image:'assets/characters/erkekhasta1_walk.png' },
+    { id: 'hasta37', name: 'Mert Tekin', role: 'Hasta', initials: 'MT', color: '#5f8fc4', room: 'waiting', shift: 17 * 60, gender:'m', age:41, image:'assets/characters/erkekhasta2_walk.png' },
+    { id: 'hasta38', name: 'Kerem Aslan', role: 'Hasta', initials: 'KA', color: '#4f9d7a', room: 'waiting', shift: 17 * 60, gender:'m', age:26, image:'assets/characters/erkekhasta3_walk.png' }
   ];
   // ---- Ek kadro: +10 doktor, +10 hemşire, +30 hasta, +20 personel, +5 güvenlik, +5 yönetici ----
   (function addCrowd(){
