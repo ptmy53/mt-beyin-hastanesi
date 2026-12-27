@@ -205,7 +205,7 @@
   for (const n of ['printer', 'coffee-maker', 'water-cooler', 'plant', 'planter', 'bookcase_low', 'books', 'cactus', 'Trash', 'sink', 'fan', 'desk_lamp', 'desk_phone', 'keyboard', 'mouse', 'mug_teal', 'PC1', 'PC2', 'stamping-table', 'writing-table', 'oak_desk', 'office-partitions-1', 'office-partitions-2']) load('sprite:' + n, `assets/office/sprites/${n}.png`);
 
   // Oyun alani: bina + on bahce + cadde (otobus ve otopark gorunur; cevrede yesillik yok)
-  const GX0 = 4 * TILE - 6, GY0 = 2 * TILE - 6, GX1 = 28 * TILE + 6, GY1 = H;
+  const GX0 = 2 * TILE - 8, GY0 = 2 * TILE - 6, GX1 = 30 * TILE + 8, GY1 = H;
   const VW = GX1 - GX0, VH = GY1 - GY0;
   let fit = { scale: 1 }, view = { scale: 1, ox: 0, oy: 0 }, cam = { zoom: 1, px: 0, py: 0 };
   function baseOffsets(s) {
@@ -1054,7 +1054,7 @@
   function ground() {
     // dış alan: düz zemin — çevrede yeşillik yok; sadece kat planı + yol görünür
     const MX0 = -256, MY0 = -256, MX1 = W + 256, MY1 = H + 256;
-    box(MX0, MY0, MX1 - MX0, MY1 - MY0, '#3a3f46');
+    box(MX0, MY0, MX1 - MX0, MY1 - MY0, '#4a4f57');
     // bina tabanı (duvar dışı koyu gölge)
     box(4 * TILE - 6, 2 * TILE - 6, 24 * TILE + 12, 30 * TILE + 12, '#343c4d');
     if (CUSTOM) {
@@ -1090,8 +1090,8 @@
     }
     for (let ty = 3; ty < 31; ty += 3) box(26 * TILE + 15, ty * TILE + 5, 3, 14, '#d9c982');
     // ---- ön bahçe: girişten itibaren kesintisiz gri zemin (otoparkla birleşik, yeşillik yok) ----
-    box(3 * TILE, 32 * TILE, 26 * TILE, 7 * TILE, '#5b5f63');
-    box(3 * TILE, 32 * TILE, 26 * TILE, 1 * TILE, '#62666b');
+    box(0, 32 * TILE, W, 7 * TILE, '#5b5f63');
+    box(0, 32 * TILE, W, 1 * TILE, '#62666b');
     box(12.2 * TILE, 32 * TILE + 6, 2.9 * TILE, 1.3 * TILE, '#b9c0bd');
     box(12.4 * TILE, 33.6 * TILE, 2.4 * TILE, 2, '#d9dfdc');
     box(8.2 * TILE, 36.4 * TILE, 10.4 * TILE, 2, '#e6e3d8');
@@ -1644,7 +1644,7 @@
   function clockText() { return `${String(Math.floor(gameMinutes / 60) % 24).padStart(2, '0')}:${String(gameMinutes % 60).padStart(2, '0')}`; }
   function render() {
     applyCam();
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#3a3f46'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#4a4f57'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
     ground(); drawFurniture(); extraSprites(); entranceDoors(); drawLabels();
     vehicles(); staff.forEach(drawPerson); busSprite();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
