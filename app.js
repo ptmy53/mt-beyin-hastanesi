@@ -890,7 +890,7 @@
     const gender = s.gender === 'f' ? 'f' : 'm';
     // Hazır diyalog wav dosyası varsa sırayla çal (bitince sonraki)
     if (line.audio) {
-      const p = playFileQueued(line.audio, 0.72);
+      const p = playFileQueued(line.audio, 0.9);
       return p.then(() => { activeSpeech = { who: null, until: 0 }; window.__speechBusyUntil = 0; return true; }).catch(() => { activeSpeech = { who: null, until: 0 }; window.__speechBusyUntil = 0; return true; });
     }
     // Gemini TTS dene; kota/bağlantı hatasında yerel wav fallback
@@ -899,11 +899,11 @@
       try {
         const p = window.__kngSpeak(line.text, s);
         usedGemini = true;
-        if (p && typeof p.catch === 'function') p.catch(() => { try { playFileQueued(`assets/office/voices/${gender}_${line.id}.wav`, 0.6); } catch {} });
+        if (p && typeof p.catch === 'function') p.catch(() => { try { playFileQueued(`assets/office/voices/${gender}_${line.id}.wav`, 0.82); } catch {} });
       } catch {}
     }
     if (!usedGemini) {
-      try { return playFileQueued(`assets/office/voices/${gender}_${line.id}.wav`, 0.6).then(()=>{ activeSpeech={who:null,until:0}; window.__speechBusyUntil=0; return true; }); } catch {}
+      try { return playFileQueued(`assets/office/voices/${gender}_${line.id}.wav`, 0.82).then(()=>{ activeSpeech={who:null,until:0}; window.__speechBusyUntil=0; return true; }); } catch {}
     }
     return Promise.resolve(true);
   }
@@ -2853,7 +2853,6 @@
   const mainAudioEl = new Audio();
   const bgAudioEl = new Audio();
   const ambientEl = new Audio();
-  // NOT: duvar saati sesi (duvar_saati.wav) kullanıcı isteğiyle oyundan tamamen kaldırıldı.
   [mainAudioEl, bgAudioEl, ambientEl].forEach(a => { try { a.preload = 'auto'; } catch (e) {} });
   ambientEl.loop = true;
   audio.ambient = ambientEl;
@@ -2909,7 +2908,7 @@
     if(!speechFree(now)) return;
     const name = allVoiceWavs[Math.floor(Math.random()*allVoiceWavs.length)];
     if(!name) return;
-    playMainFile('hastane_anonslari/' + name, 0.5, true);
+    playMainFile('hastane_anonslari/' + name, 0.78, true);
     nextVoiceWavAt = now + 10000 + Math.random()*15000;
   }
   // Efektler (playFile/playEffect) de ana kuyruga girer; varsayilan olarak oncelikli degildir.
@@ -2925,13 +2924,17 @@
   let mainBusy = false, mainCurrent = null, mainRunning = false, bgRunning = false, bgCurrentCleanup = null;
   function sleepMs(ms) { return new Promise(r => setTimeout(r, ms)); }
   function pendingMainJobs() { return mainQueue.priority.length + mainQueue.effects.length; }
+  // Dosya bazlı ek ses kısma çarpanı: klavye_tiklama.wav çok yüksek geldiği için İYİCE kısılır (hem arka plan hem efekt).
+  const FILE_VOL_FACTOR = { 'klavye_tiklama.wav': 0.22 };
+  function fileVolFactor(path) { const nm = String(path || '').split('/').pop(); return FILE_VOL_FACTOR[nm] || 1; }
   function enqueueMain(path, volume, priority, gapMs) {
     if (!audio.on || !path) return Promise.resolve(false);
     // Kuyruk uzunsa (bekleyen is > 6) yeni efektleri atla; anons/diyalog/konusma her zaman girer.
     if (!priority && pendingMainJobs() > 6) return Promise.resolve(false);
     return new Promise((resolve) => {
       const v = Number(volume), gap = Number(gapMs);
-      const job = { path, volume: isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.6, gap: isFinite(gap) && gap > 0 ? gap : 0, resolve };
+      const baseVol = isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.6;
+      const job = { path, volume: Math.max(0, Math.min(1, baseVol * fileVolFactor(path))), gap: isFinite(gap) && gap > 0 ? gap : 0, resolve };
       (priority ? mainQueue.priority : mainQueue.effects).push(job);
       pumpMainQueue();
     });
@@ -3046,7 +3049,7 @@
         if (r < 0.29) {
           // ~%29 anons: hastane_anonslari 13 dosyanın tamamı shuffle-bag ile sırayla (her biri tam çalar)
           const name = anonsBag.next();
-          if (name) { await playMainFile('hastane_anonslari/' + name, 0.62, true); if (audio.on) await sleepMs(500 + Math.random() * 700); }
+          if (name) { await playMainFile('hastane_anonslari/' + name, 0.82, true); if (audio.on) await sleepMs(500 + Math.random() * 700); }
         } else if (r < 0.87) {
           // ~%58 diyalog senaryosu: seçilen senaryonun TÜM wav dosyaları listedeki sırayla, aralarda 250-400 ms
           const files = nextScenario();
@@ -3057,19 +3060,19 @@
             const jobs = [];
             if (audio.on) for (let i = 0; i < files.length; i++) {
               const gap = i === 0 ? 0 : (250 + Math.random() * 150);
-              jobs.push(playMainFile(files[i], 0.58, true, gap)); // tek dosya başarısız olsa da kalan dosyalar atlanmaz
+              jobs.push(playMainFile(files[i], 0.9, true, gap)); // diyaloglar net duyulsun (biraz yükseltildi); tek dosya başarısız olsa da kalanlar atlanmaz
             }
             if (jobs.length) await Promise.all(jobs);
             if (audio.on && audio.started) await sleepMs(650 + Math.random() * 800);
           } else {
             // manifest henüz yüklenmediyse kısa seslerden devam et
             const name = voiceBag.next();
-            if (name) { await playMainFile('hastane_anonslari/' + name, 0.5, true); if (audio.on) await sleepMs(500 + Math.random() * 700); }
+            if (name) { await playMainFile('hastane_anonslari/' + name, 0.78, true); if (audio.on) await sleepMs(500 + Math.random() * 700); }
           }
         } else {
           // ~%13 hastane_anonslari/f_*.wav, m_*.wav (68 dosya) shuffle-bag ile sırayla
           const name = voiceBag.next();
-          if (name) { await playMainFile('hastane_anonslari/' + name, 0.5, true); if (audio.on) await sleepMs(500 + Math.random() * 800); }
+          if (name) { await playMainFile('hastane_anonslari/' + name, 0.78, true); if (audio.on) await sleepMs(500 + Math.random() * 800); }
         }
       } catch (e) {}
     }
@@ -3099,7 +3102,7 @@
       el.addEventListener('ended', fin);
       el.addEventListener('error', fin);
       el.addEventListener('loadedmetadata', onMeta);
-      const base = 0.016 + Math.random() * 0.016; // 0.016 - 0.032 çok kısık arka plan (daha da kısıldı)
+      const base = (0.006 + Math.random() * 0.006) * fileVolFactor(name); // 0.006 - 0.012 çok çok kısık arka plan (klavye_tiklama x0.22)
       try { el.pause(); } catch (e) {}
       el.src = 'assets/office/audio/' + name;
       el.loop = false; el.volume = base; el.muted = false;
@@ -3140,7 +3143,7 @@
   // Ortam dongusu: yalnizca office_ambience (duvar saati sesi kaldirildi), cok kisik sesle surekli calar.
   function ensureAmbientPlaying() {
     if (!audio.started || !audio.on) return;
-    const tracks = [[ambientEl, 'assets/office/audio/office_ambience.wav', 0.025]]; // duvar saati sesi kaldırıldı; ortam sesi daha kısık
+    const tracks = [[ambientEl, 'assets/office/audio/office_ambience.wav', 0.006]]; // ortam sesi çok kısık; duvar saati sesi tamamen kaldırıldı
     for (const [el, src, vol] of tracks) {
       try {
         if (el.dataset.kngSrc !== src) { el.dataset.kngSrc = src; el.src = src; el.loop = true; }
@@ -3547,7 +3550,7 @@
   window.addEventListener('resize', setup);
   setup();
   if (CUSTOM) { try { buildDoors(); } catch (err) { console.warn('Kapılar kurulamadı:', err); } }
-  window.__kng = { staff, rooms, gates, car, walkers, bus, cam, fit, layout: { custom: CUSTOM, source: LAYOUT_SRC, data: LAYOUT }, nav: { free: (x, y) => navFree(x, y), ready: () => !!buildNavMask(), NAV, findPath: (sx, sy, tx, ty) => navFindPath(sx, sy, tx, ty), route: (sx, sy, wps) => routeWaypoints(sx, sy, wps) }, clockText: () => clockText(), gameMinutes: () => gameMinutes, mainAudioEl, bgAudioEl, scenarioFilesList, audioDbg: () => ({ bg: bgAudioEl && bgAudioEl.src, main: mainAudioEl && mainAudioEl.src, bgRunning, mainRunning, mainChainBusy: !!(mainCurrent || mainBusy), mainBusy, mainCurrent: mainCurrent && mainCurrent.path, pendingMain: pendingMainJobs(), mainPaused: mainAudioEl.paused, bgPaused: bgAudioEl.paused, ambientPaused: ambientEl.paused, clockPaused: null /* duvar saati sesi kaldırıldı */, started: audio.started, unlocked: audio.unlocked, on: audio.on, scenarios: scenarioFilesList().length }) };
+  window.__kng = { staff, rooms, gates, car, walkers, bus, cam, fit, layout: { custom: CUSTOM, source: LAYOUT_SRC, data: LAYOUT }, nav: { free: (x, y) => navFree(x, y), ready: () => !!buildNavMask(), NAV, findPath: (sx, sy, tx, ty) => navFindPath(sx, sy, tx, ty), route: (sx, sy, wps) => routeWaypoints(sx, sy, wps) }, clockText: () => clockText(), gameMinutes: () => gameMinutes, mainAudioEl, bgAudioEl, scenarioFilesList, audioDbg: () => ({ bg: bgAudioEl && bgAudioEl.src, main: mainAudioEl && mainAudioEl.src, bgRunning, mainRunning, mainChainBusy: !!(mainCurrent || mainBusy), mainBusy, mainCurrent: mainCurrent && mainCurrent.path, pendingMain: pendingMainJobs(), mainPaused: mainAudioEl.paused, bgPaused: bgAudioEl.paused, ambientPaused: ambientEl.paused, clockPaused: null, started: audio.started, unlocked: audio.unlocked, on: audio.on, scenarios: scenarioFilesList().length }) };
   updateUI();
   if (CUSTOM) setTimeout(() => { try { toast(LAYOUT_SRC === 'preview' ? 'Editör önizlemesi uygulandı (tarayıcı kaydı).' : 'layout.js düzeni uygulandı.'); } catch (e) {} }, 900);
   requestAnimationFrame(tick);

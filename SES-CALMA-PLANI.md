@@ -1,6 +1,6 @@
 # SES ÇALMA PLANI — MT Beyin Hastanesi Simülasyonu
 
-> **Güncelleme:** Duvar saati sesi (`duvar_saati.wav`) oyundan tamamen kaldırıldı (artık çalınmıyor). Arka plan sesleri daha da kısıldı: ofis arka plan torbası ses seviyesi **0.016–0.032**, ortam döngüsü (`office_ambience.wav`) **0.025**. Ofis arka planı torbası artık **51** dosyadır (52 değil).
+> **Güncelleme (son):** Duvar saati sesi (`duvar_saati.wav`) hem oyundan hem klasörden TAMAMEN silindi (dosya yok; artık çalınmıyor). Arka plan sesleri iyice kısıldı: ofis arka plan torbası ses seviyesi **0.006–0.012**, ortam döngüsü (`office_ambience.wav`) **0.006**. `klavye_tiklama.wav` aşırı yüksek geldiği için dosya bazlı **×0.22** çarpanıyla ayrıca kısıldı (hem arka planda hem efektte). Diyaloglar yükseltildi: senaryo diyalogları **0.90**, anonslar **0.82**, f_/m_ sesleri **0.78**, konuşma balonu sesleri **0.90**. Ofis arka planı torbası **51** dosyadır.
 
 Bu dosya `HastaneSim/app.js` içindeki ses sistemiyle **birebir uyumlu** olacak şekilde, klasörlerdeki gerçek dosyalar ve `hastane_diyaloglari/manifest_files.json` okunarak üretilmiştir.
 
@@ -22,7 +22,7 @@ Kodda **dört ayrı shuffle-bag** vardır (`makeShuffleBag`): anons **13**, diya
 - **13 anons:** Bir anons tekrar çalmadan önce **13 anonsun TAMAMI** bir kez çalmış olur (13'lük torba; aynı ses torbada tekrar etmez).
 - **78 diyalog senaryosu:** Bir senaryo tekrar çalmadan önce **78 senaryonun TAMAMI** birer kez oynanmış olur (78'lik torba; 47 ve 48 de torbadadır). Seçilen senaryonun **435 wav'ın tamamı** kendi senaryosu içinde listedeki sırayla, atlanmadan çalar (senaryo başına dosyalar `files` sırasıyla, aralarda 250-400 ms).
 - **68 f_/m sesi:** Aynı ses tekrar etmeden önce **68 dosyanın TAMAMI** bir kez çalar (68'lik torba).
-- **51 ofis arka plan sesi:** Her zaman karışık; **51 dosyanın TAMAMI** bir turda bir kez, tam ve kesilmeden, kısık sesle (0.016-0.032 — çok kısık), arka arkaya/kesintisiz çalar (51'lik torba).
+- **51 ofis arka plan sesi:** Her zaman karışık; **51 dosyanın TAMAMI** bir turda bir kez, tam ve kesilmeden, çok çok kısık sesle (**0.006–0.012**; `klavye_tiklama.wav` ×0.22 → ~0.0013–0.0026), arka arkaya/kesintisiz çalar (51'lik torba).
 - **Karışım oranı korunur:** Ana sıra döngüsü her turda `r = Math.random()` ile kategori seçer: ~%29 anons, ~%58 diyalog senaryosu, ~%13 f_/m_ sesi; seçilen kategori **kendi torbasından sıradaki öğeyi** alır. Shuffle-bag kuralı bu seçim oranlarını değiştirmez.
 
 ## 2. Ses mimarisi
@@ -34,12 +34,12 @@ mainAudioEl  <-- mainQueue (FIFO)            bgAudioEl  <-- bgAudioLoop (shuffle
   └─ effects : playEffect / playFile (kuyruk > 6 ise atlanır)
 
 ORTAM DÖNGÜLERİ (kısık, sürekli)
-ambientEl (office_ambience.wav, loop, 0.025)   // duvar_saati.wav kaldırıldı
+ambientEl (office_ambience.wav, loop, 0.006)
 ```
 
 - **Tek ana sıra:** Tüm anonslar, diyalog senaryoları, f_/m_ sesleri, konuşma balonları (`speakLine` → `playFileQueued`) ve efektler (`playEffect`/`playFile` → `enqueueMain`, önceliksiz) **tek bir `mainAudioEl`** üzerinden sırayla çalar. Aynı anda iki ses asla üst üste binmez.
 - **Tek arka plan kanalı:** `bgAudioLoop` yalnızca `bgAudioEl` kullanır; her seferinde yeni `Audio` nesnesi açılmaz.
-- **Ortam döngüsü:** Yalnızca `ambientEl` (`office_ambience.wav`) sabit ve çok kısık sesle (0.025) döngüde çalar (`ensureAmbientPlaying`). Duvar saati sesi (`duvar_saati.wav`) oyundan tamamen kaldırıldı (çalınmıyor; `clockEl` yok).
+- **Ortam döngüsü:** Yalnızca `ambientEl` (`office_ambience.wav`) sabit ve çok kısık sesle (0.006) döngüde çalar (`ensureAmbientPlaying`). Duvar saati sesi (`duvar_saati.wav`) oyundan ve klasörden tamamen silindi (dosya yok; `clockEl` yok).
 - **Mobil unlock:** `unlockElement` ilk kullanıcı hareketinde (`pointerdown`, `touchstart`, `click`, `keydown`) her kanalı sessiz kısa `SILENT_WAV` ile açar (`audioUnlocked`), ardından gerçek kaynak/volume atanır. `audio.started` true olunca `ensureAudioLoops()` üç kanalı da başlatır.
 - **Ses düğmesi:** `Ses` / `Sessiz`. Kapatınca `stopMainPlayback()` (ana kuyruk boşaltılır, çalan durdurulur) + bg/ambient/clock duraklatılır; açınca `startAudio()` → `ensureAudioLoops()` ve kısa `bildirim_ping` efekti (`soundBank.ping`, 0.1).
 
@@ -47,13 +47,13 @@ ambientEl (office_ambience.wav, loop, 0.025)   // duvar_saati.wav kaldırıldı
 
 | Kanal / içerik | Kaynak | Ses seviyesi | Seçim kuralı | Seçim payı |
 |---|---|---|---|---|
-| Anonslar (13) | `hastane_anonslari/` `ANONS_WAVS` | 0.62 | **13'lük shuffle-bag**: bir anons tekrar çalmadan önce 13 anonsun tamamı bir kez çalar; tur bitince yeniden karışır, tur geçişinde aynı dosya art arda gelmez. Her dosya `ended` olana kadar tam çalar. | ~%29 (`r < 0.29`) |
-| Diyalog senaryoları (78 senaryo / 435 wav) | `hastane_diyaloglari/` `scenarioFilesList()` | 0.58 (her dosya) | **78'lik shuffle-bag** senaryo listesi: bir senaryo tekrar çalmadan önce 78 senaryonun tamamı birer kez oynanır (47 ve 48 dahil). Seçilen senaryonun **tüm wav dosyaları listedeki sırayla** tek seferde kuyruğa girer; aralarda **250-400 ms** (`job.gap`). Dosyalar arka arkaya çalar, atlanmaz, kesilmez; sohbet/efekt ancak senaryo bitince araya girer. | ~%58 (`r < 0.87`) |
+| Anonslar (13) | `hastane_anonslari/` `ANONS_WAVS` | 0.82 | **13'lük shuffle-bag**: bir anons tekrar çalmadan önce 13 anonsun tamamı bir kez çalar; tur bitince yeniden karışır, tur geçişinde aynı dosya art arda gelmez. Her dosya `ended` olana kadar tam çalar. | ~%29 (`r < 0.29`) |
+| Diyalog senaryoları (78 senaryo / 435 wav) | `hastane_diyaloglari/` `scenarioFilesList()` | 0.90 (her dosya) | **78'lik shuffle-bag** senaryo listesi: bir senaryo tekrar çalmadan önce 78 senaryonun tamamı birer kez oynanır (47 ve 48 dahil). Seçilen senaryonun **tüm wav dosyaları listedeki sırayla** tek seferde kuyruğa girer; aralarda **250-400 ms** (`job.gap`). Dosyalar arka arkaya çalar, atlanmaz, kesilmez; sohbet/efekt ancak senaryo bitince araya girer. | ~%58 (`r < 0.87`) |
 | f_/m_ sesleri (68) | `hastane_anonslari/f_*.wav`, `m_*.wav` (`VOICE_WAVS` = `allVoiceWavs`) | 0.50 | **68'lik shuffle-bag**: aynı ses tekrar etmeden önce 68 dosyanın tamamı bir kez çalar. | ~%13 (kalan) |
-| Konuşma balonları (`speakLine`) | `line.audio` (manifest senaryo wav'ı) veya Gemini TTS / `assets/office/voices/*.wav` | 0.72 (audio) / 0.60 (fallback) | Ana sıraya **priority** olarak girer (`playFileQueued`). `speechFree` / `activeSpeech` / `window.__speechBusyUntil` balon süresini yönetir. `proximityChats` aynı anda en fazla **3** sohbet çifti açar (mesafe ≤ 44 px, `nextConvoAt` 1100-2000 ms). | — |
-| Efektler (`playEffect`, `playFile`, `soundBank`) | `assets/office/audio/*.wav` | 0.025 - 0.12 (çağrıya göre) | Ana sıraya **effects** (önceliksiz) olarak girer; `pendingMainJobs() > 6` ise yeni efekt atlanır. Anons/diyalog/ses/konuşma daima önce çalar. | — |
-| Ofis arka planı (51) | `assets/office/audio/` `allOfficeAudio` | 0.05 - 0.08 (her dosyada rastgele `0.016 + rand*0.016` (çok kısık)) | **51'lik shuffle-bag** (`bgAudioLoop`): 51 dosyanın tamamı bir turda bir kez, tam ve kesilmeden çalar; her zaman karışık/kesintisiz (12 sn kesme kaldırıldı, güvenlik zaman aşımı `süre + 2 sn`, dosyalar arası 60-180 ms). | Arka plan kanalı |
-| Ortam döngüsü `office_ambience.wav` | `ambientEl`, `loop=true` | 0.06 | Sürekli döngü (`ensureAmbientPlaying`); ayrıca 51'lik arka plan torbasında da tam olarak bir kez çalar. | — |
+| Konuşma balonları (`speakLine`) | `line.audio` (manifest senaryo wav'ı) veya Gemini TTS / `assets/office/voices/*.wav` | 0.90 (audio) / 0.82 (fallback) | Ana sıraya **priority** olarak girer (`playFileQueued`). `speechFree` / `activeSpeech` / `window.__speechBusyUntil` balon süresini yönetir. `proximityChats` aynı anda en fazla **3** sohbet çifti açar (mesafe ≤ 44 px, `nextConvoAt` 1100-2000 ms). | — |
+| Efektler (`playEffect`, `playFile`, `soundBank`) | `assets/office/audio/*.wav` | 0.025 - 0.12 (klavye_tiklama.wav ×0.22 → ~0.007-0.011) | Ana sıraya **effects** (önceliksiz) olarak girer; `pendingMainJobs() > 6` ise yeni efekt atlanır. Anons/diyalog/ses/konuşma daima önce çalar. | — |
+| Ofis arka planı (51) | `assets/office/audio/` `allOfficeAudio` | `0.006 + rand*0.006` (çok çok kısık; `klavye_tiklama.wav` ×0.22) | **51'lik shuffle-bag** (`bgAudioLoop`): 51 dosyanın tamamı bir turda bir kez, tam ve kesilmeden çalar; her zaman karışık/kesintisiz (12 sn kesme kaldırıldı, güvenlik zaman aşımı `süre + 2 sn`, dosyalar arası 60-180 ms). | Arka plan kanalı |
+| Ortam döngüsü `office_ambience.wav` | `ambientEl`, `loop=true` | 0.006 | Sürekli döngü (`ensureAmbientPlaying`); ayrıca 51'lik arka plan torbasında da tam olarak bir kez çalar. | — |
 
 ### Çalma kuralları (özet)
 
@@ -112,7 +112,7 @@ Doğrudan `playEffect(...)` çağrıları:
 | 16 | `kahve_makinesi.wav` | 3.0 sn | ✓ (1/51) | soundBank.coffee, doğrudan playEffect |
 | 17 | `kapi_zili.wav` | 1.2 sn | ✓ (1/51) | soundBank.door, doğrudan playEffect |
 | 18 | `keyboard_key_presses.wav` | 1.6 sn | ✓ (1/51) | soundBank.typing |
-| 19 | `klavye_tiklama.wav` | 1.6 sn | ✓ (1/51) | soundBank.typing |
+| 19 | `klavye_tiklama.wav` | 1.6 sn | ✓ (1/51) | soundBank.typing — **eks ×0.22 ses çarpanı** (çok kısık) |
 | 20 | `laptop_backspace_typing_sequence.wav` | 10.9 sn | ✓ (1/51) | soundBank.typing |
 | 21 | `laptop_keyboard_typing_sequence.wav` | 13.4 sn | ✓ (1/51) | soundBank.typing |
 | 22 | `mechanical_keyboard_tap.wav` | 0.1 sn | ✓ (1/51) | soundBank.typing |
@@ -149,7 +149,7 @@ Doğrudan `playEffect(...)` çağrıları:
 
 ## 6. `hastane_anonslari` — 13 anons
 
-Ana sıra anons torbasında (`ANONS_WAVS`) shuffle-bag ile çalar (ses seviyesi 0.62, tam süre):
+Ana sıra anons torbasında (`ANONS_WAVS`) shuffle-bag ile çalar (ses seviyesi 0.82, tam süre):
 
 | # | Dosya | Süre |
 |---:|---|---:|
