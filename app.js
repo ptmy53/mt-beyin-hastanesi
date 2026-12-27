@@ -3063,7 +3063,8 @@
               jobs.push(playMainFile(files[i], 0.9, true, gap)); // diyaloglar net duyulsun (biraz yükseltildi); tek dosya başarısız olsa da kalanlar atlanmaz
             }
             if (jobs.length) await Promise.all(jobs);
-            if (audio.on && audio.started) await sleepMs(650 + Math.random() * 800);
+            // Bir diyalog klasörü bitti: sonraki diyalog HEMEN başlamasın, 10 saniye bekle (arka arkaya anlamsız olmasın)
+            if (audio.on && audio.started) await sleepMs(10000);
           } else {
             // manifest henüz yüklenmediyse kısa seslerden devam et
             const name = voiceBag.next();

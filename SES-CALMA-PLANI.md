@@ -1,5 +1,7 @@
 # SES ÇALMA PLANI — MT Beyin Hastanesi Simülasyonu
 
+> **Diyalog arası bekleme:** Bir diyalog klasörünün tüm dosyaları çalıp bitince, sonraki diyalog hemen başlamaz; ana sıra **10 saniye** bekler, sonra sıradaki diyalog/öğe çalar.
+
 > **Güncelleme (son):** Duvar saati sesi (`duvar_saati.wav`) hem oyundan hem klasörden TAMAMEN silindi (dosya yok; artık çalınmıyor). Arka plan sesleri iyice kısıldı: ofis arka plan torbası ses seviyesi **0.006–0.012**, ortam döngüsü (`office_ambience.wav`) **0.006**. `klavye_tiklama.wav` aşırı yüksek geldiği için dosya bazlı **×0.22** çarpanıyla ayrıca kısıldı (hem arka planda hem efektte). Diyaloglar yükseltildi: senaryo diyalogları **0.90**, anonslar **0.82**, f_/m_ sesleri **0.78**, konuşma balonu sesleri **0.90**. Ofis arka planı torbası **51** dosyadır.
 
 Bu dosya `HastaneSim/app.js` içindeki ses sistemiyle **birebir uyumlu** olacak şekilde, klasörlerdeki gerçek dosyalar ve `hastane_diyaloglari/manifest_files.json` okunarak üretilmiştir.
@@ -48,7 +50,7 @@ ambientEl (office_ambience.wav, loop, 0.006)
 | Kanal / içerik | Kaynak | Ses seviyesi | Seçim kuralı | Seçim payı |
 |---|---|---|---|---|
 | Anonslar (13) | `hastane_anonslari/` `ANONS_WAVS` | 0.82 | **13'lük shuffle-bag**: bir anons tekrar çalmadan önce 13 anonsun tamamı bir kez çalar; tur bitince yeniden karışır, tur geçişinde aynı dosya art arda gelmez. Her dosya `ended` olana kadar tam çalar. | ~%29 (`r < 0.29`) |
-| Diyalog senaryoları (78 senaryo / 435 wav) | `hastane_diyaloglari/` `scenarioFilesList()` | 0.90 (her dosya) | **78'lik shuffle-bag** senaryo listesi: bir senaryo tekrar çalmadan önce 78 senaryonun tamamı birer kez oynanır (47 ve 48 dahil). Seçilen senaryonun **tüm wav dosyaları listedeki sırayla** tek seferde kuyruğa girer; aralarda **250-400 ms** (`job.gap`). Dosyalar arka arkaya çalar, atlanmaz, kesilmez; sohbet/efekt ancak senaryo bitince araya girer. | ~%58 (`r < 0.87`) |
+| Diyalog senaryoları (78 senaryo / 435 wav) | `hastane_diyaloglari/` `scenarioFilesList()` | 0.90 (her dosya) | **78'lik shuffle-bag** senaryo listesi: bir senaryo tekrar çalmadan önce 78 senaryonun tamamı birer kez oynanır (47 ve 48 dahil). Seçilen senaryonun **tüm wav dosyaları listedeki sırayla** tek seferde kuyruğa girer; aralarda **250-400 ms** (`job.gap`). Dosyalar bir senaryo içinde arka arkaya çalar (atlanmaz, kesilmez). **Bir diyalog klasörü (senaryo) bittiğinde ana sıra 10 saniye (10000 ms) bekler; sonraki diyalog/öğe ancak ondan sonra başlar** (arka arkaya diyaloglar anlamsız olmasın diye). | ~%58 (`r < 0.87`) |
 | f_/m_ sesleri (68) | `hastane_anonslari/f_*.wav`, `m_*.wav` (`VOICE_WAVS` = `allVoiceWavs`) | 0.50 | **68'lik shuffle-bag**: aynı ses tekrar etmeden önce 68 dosyanın tamamı bir kez çalar. | ~%13 (kalan) |
 | Konuşma balonları (`speakLine`) | `line.audio` (manifest senaryo wav'ı) veya Gemini TTS / `assets/office/voices/*.wav` | 0.90 (audio) / 0.82 (fallback) | Ana sıraya **priority** olarak girer (`playFileQueued`). `speechFree` / `activeSpeech` / `window.__speechBusyUntil` balon süresini yönetir. `proximityChats` aynı anda en fazla **3** sohbet çifti açar (mesafe ≤ 44 px, `nextConvoAt` 1100-2000 ms). | — |
 | Efektler (`playEffect`, `playFile`, `soundBank`) | `assets/office/audio/*.wav` | 0.025 - 0.12 (klavye_tiklama.wav ×0.22 → ~0.007-0.011) | Ana sıraya **effects** (önceliksiz) olarak girer; `pendingMainJobs() > 6` ise yeni efekt atlanır. Anons/diyalog/ses/konuşma daima önce çalar. | — |
@@ -210,7 +212,7 @@ Ana sıra ses torbasında (`VOICE_WAVS` / `allVoiceWavs`) shuffle-bag ile çalar
 
 ## 8. `hastane_diyaloglari` — 78 senaryo / 435 wav
 
-Ana sıra diyalog torbasında **senaryo** bazında 78'lik shuffle-bag ile seçilir: bir senaryo tekrar çalmadan önce 78 senaryonun tamamı birer kez oynanır (47 ve 48 dahil). Seçilen senaryonun aşağıdaki dosyaları **listelendiği sırayla**, aralarında 250-400 ms ile, ses seviyesi 0.58 ile çalar; hiçbir dosya atlanmaz. Ayrıca metni olan 76 senaryonun satırları `newsDialogues` / `cashierDialogues` üzerinden konuşma balonlarında (`speakLine`, `line.audio`, ses seviyesi 0.72) da kullanılabilir.
+Ana sıra diyalog torbasında **senaryo** bazında 78'lik shuffle-bag ile seçilir: bir senaryo tekrar çalmadan önce 78 senaryonun tamamı birer kez oynanır (47 ve 48 dahil). Seçilen senaryonun aşağıdaki dosyaları **listelendiği sırayla**, aralarında 250-400 ms ile, ses seviyesi 0.90 ile çalar; hiçbir dosya atlanmaz. **Senaryo (klasör) tamamlandıktan sonra ana sıra 10 saniye bekler**, sonra sıradaki diyalog/öğe çalar. Ayrıca metni olan 76 senaryonun satırları `newsDialogues` / `cashierDialogues` üzerinden konuşma balonlarında (`speakLine`, `line.audio`, ses seviyesi 0.72) da kullanılabilir.
 
 | # | Senaryo | Wav sayısı | Toplam süre |
 |---:|---|---:|---:|
