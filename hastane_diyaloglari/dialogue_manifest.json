@@ -1504,5 +1504,879 @@
         "text": "Rica ederim, geçmiş olsun."
       }
     ]
+  },
+  {
+    "id": "49_muayene_kabul",
+    "roles": [
+      "female_1",
+      "male_2"
+    ],
+    "lines": [
+      {
+        "who": "female_1",
+        "text": "İyi günler, muayene için mi geldiniz?"
+      },
+      {
+        "who": "male_2",
+        "text": "Evet, iç hastalıkları polikliniğine yönlendirildim."
+      },
+      {
+        "who": "female_1",
+        "text": "Kimliğinizi alayım, kaydınızı hemen açıyorum."
+      },
+      {
+        "who": "male_2",
+        "text": "Buyurun, ilk defa bu hastaneye geliyorum."
+      },
+      {
+        "who": "female_1",
+        "text": "Sorun değil, kaydınız oluşturuldu. Koridorun sonundaki odaya geçebilirsiniz."
+      }
+    ]
+  },
+  {
+    "id": "50_serum_takma",
+    "roles": [
+      "female_2",
+      "male_3"
+    ],
+    "lines": [
+      {
+        "who": "female_2",
+        "text": "Merhaba, doktorunuz serum takmamı istedi. Kolunuzu uzatır mısınız?"
+      },
+      {
+        "who": "male_3",
+        "text": "Tabii, iğneden biraz çekiniyorum açıkçası."
+      },
+      {
+        "who": "female_2",
+        "text": "Merak etmeyin, hızlı ve dikkatli olacağım. Küçük bir batma hissedeceksiniz."
+      },
+      {
+        "who": "male_3",
+        "text": "Tamam, hazırım."
+      },
+      {
+        "who": "female_2",
+        "text": "Serum başladı. Kolunuzu çok hareket ettirmeyin, ben ara ara kontrol edeceğim."
+      }
+    ]
+  },
+  {
+    "id": "51_ameliyat_onam_formu",
+    "roles": [
+      "male_1",
+      "female_3"
+    ],
+    "lines": [
+      {
+        "who": "male_1",
+        "text": "Ameliyat öncesi onam formunu birlikte gözden geçirelim."
+      },
+      {
+        "who": "female_3",
+        "text": "Tamam doktor bey, okumadığım bir yer kalmasın istiyorum."
+      },
+      {
+        "who": "male_1",
+        "text": "İşlemin risklerini ve beklenen faydalarını burada açıkladık. Sorunuz var mı?"
+      },
+      {
+        "who": "female_3",
+        "text": "Anestezi ile ilgili kısmı biraz daha anlatır mısınız?"
+      },
+      {
+        "who": "male_1",
+        "text": "Tabii, genel anestezi uygulanacak. Anestezi uzmanı da ayrıca sizinle görüşecek."
+      },
+      {
+        "who": "female_3",
+        "text": "Anladım, o zaman formu imzalıyorum."
+      }
+    ]
+  },
+  {
+    "id": "52_doktor_hemsire_ilac",
+    "roles": [
+      "male_1",
+      "female_1"
+    ],
+    "lines": [
+      {
+        "who": "male_1",
+        "text": "Hemşire Hanım, iki numaralı hastanın antibiyotiğini güncelliyorum."
+      },
+      {
+        "who": "female_1",
+        "text": "Hangi doza geçiyoruz doktor bey?"
+      },
+      {
+        "who": "male_1",
+        "text": "Günde iki kez bin miligram olsun. İlk dozu öğleden sonra verin."
+      },
+      {
+        "who": "female_1",
+        "text": "Anlaşıldı, sisteme işliyorum ve uygulama saatlerini ayarlıyorum."
+      },
+      {
+        "who": "male_1",
+        "text": "Teşekkürler, akşam vizitinde birlikte kontrol ederiz."
+      }
+    ]
+  },
+  {
+    "id": "53_taburcu_odeme",
+    "roles": [
+      "female_3",
+      "male_2"
+    ],
+    "lines": [
+      {
+        "who": "female_3",
+        "text": "Taburcu işlemleriniz tamamlandı, ödeme için vezneye yönlendireceğim."
+      },
+      {
+        "who": "male_2",
+        "text": "Kartla ödeme yapabiliyor muyum?"
+      },
+      {
+        "who": "female_3",
+        "text": "Evet, kredi kartı ve banka kartı geçerli."
+      },
+      {
+        "who": "male_2",
+        "text": "Tamamdır, makbuzu da alabilir miyim?"
+      },
+      {
+        "who": "female_3",
+        "text": "Elbette, ödeme sonrası makbuzunuzu ve taburcu özetinizi birlikte vereceğim."
+      }
+    ]
+  },
+  {
+    "id": "54_fizyo_seans",
+    "roles": [
+      "female_2",
+      "male_3"
+    ],
+    "lines": [
+      {
+        "who": "female_2",
+        "text": "Merhaba, fizik tedavi seansınıza başlıyoruz. Bugün ağrınız nasıl?"
+      },
+      {
+        "who": "male_3",
+        "text": "Dün gece biraz daha iyiydi ama sabah yine tutulma oldu."
+      },
+      {
+        "who": "female_2",
+        "text": "O zaman önce ısı uygulaması yapıp sonra hafif egzersizlere geçeceğiz."
+      },
+      {
+        "who": "male_3",
+        "text": "Kaç seans daha devam edecek?"
+      },
+      {
+        "who": "female_2",
+        "text": "Planımız on seans, bugünkü dahil beşinci seansta olacağız."
+      }
+    ]
+  },
+  {
+    "id": "55_mr_bilgilendirme",
+    "roles": [
+      "male_1",
+      "female_3"
+    ],
+    "lines": [
+      {
+        "who": "male_1",
+        "text": "MR çekimi için geldiniz, size kısa bir bilgi vereyim."
+      },
+      {
+        "who": "female_3",
+        "text": "Dinliyorum, kapalı alanda biraz tedirgin oluyorum."
+      },
+      {
+        "who": "male_1",
+        "text": "Çekim yaklaşık yirmi dakika sürecek. İçeride kulaklık takacağız ve bizimle konuşabileceksiniz."
+      },
+      {
+        "who": "female_3",
+        "text": "Üzerimdeki takıları çıkarmam gerekiyor mu?"
+      },
+      {
+        "who": "male_1",
+        "text": "Evet, tüm metal eşyaları çıkarmanız gerekiyor. Hazır olduğunuzda başlayalım."
+      }
+    ]
+  },
+  {
+    "id": "56_yenidogan_bilgisi",
+    "roles": [
+      "female_1",
+      "female_2"
+    ],
+    "lines": [
+      {
+        "who": "female_1",
+        "text": "Tebrik ederim, bebeğiniz gayet sağlıklı. İlk emzirme için destek olabilirim."
+      },
+      {
+        "who": "female_2",
+        "text": "Çok teşekkür ederim, biraz heyecanlıyım."
+      },
+      {
+        "who": "female_1",
+        "text": "Bu çok normal. Bebeği kucağınıza bu şekilde alabilirsiniz."
+      },
+      {
+        "who": "female_2",
+        "text": "Ne sıklıkla emzirmem gerekiyor?"
+      },
+      {
+        "who": "female_1",
+        "text": "İlk günlerde bebek her istediğinde emzirebilir. Biz de yanınızdayız."
+      }
+    ]
+  },
+  {
+    "id": "57_diyabet_egitimi",
+    "roles": [
+      "female_2",
+      "male_3"
+    ],
+    "lines": [
+      {
+        "who": "female_2",
+        "text": "Diyabet eğitimi için buradayız. Kan şekerinizi düzenli ölçüyor musunuz?"
+      },
+      {
+        "who": "male_3",
+        "text": "Bazen unutuyorum, sabahları ölçmeye çalışıyorum."
+      },
+      {
+        "who": "female_2",
+        "text": "Günde en az bir kez, mümkünse açlık ve tokluk olarak not almanızı öneririm."
+      },
+      {
+        "who": "male_3",
+        "text": "İnsülin saatlerini de karıştırıyorum bazen."
+      },
+      {
+        "who": "female_2",
+        "text": "Size bir takip çizelgesi hazırlayacağım, saatleri ona göre ayarlayacağız."
+      }
+    ]
+  },
+  {
+    "id": "58_tansiyon_olcumu",
+    "roles": [
+      "female_1",
+      "male_2"
+    ],
+    "lines": [
+      {
+        "who": "female_1",
+        "text": "Merhaba, tansiyon ölçümü için sizi çağırdım."
+      },
+      {
+        "who": "male_2",
+        "text": "Buyurun, son günlerde başım da ağrıyor."
+      },
+      {
+        "who": "female_1",
+        "text": "Kolunuzu rahat bırakın, ölçüm yapıyorum. On üçe sekiz çıktı."
+      },
+      {
+        "who": "male_2",
+        "text": "Bu değer yüksek mi?"
+      },
+      {
+        "who": "female_1",
+        "text": "Sınırın biraz üzerinde. Doktor bey değerlendirecek, tuz tüketiminize dikkat edin lütfen."
+      }
+    ]
+  },
+  {
+    "id": "59_acil_kayit",
+    "roles": [
+      "male_1",
+      "female_3"
+    ],
+    "lines": [
+      {
+        "who": "male_1",
+        "text": "Acil kayıt noktasındasınız, ne şikayetle geldiniz?"
+      },
+      {
+        "who": "female_3",
+        "text": "Karnımda şiddetli ağrı var, sabah başladı."
+      },
+      {
+        "who": "male_1",
+        "text": "Ateşiniz veya bulantınız var mı?"
+      },
+      {
+        "who": "female_3",
+        "text": "Biraz bulantım var, ateşimi ölçmedim."
+      },
+      {
+        "who": "male_1",
+        "text": "Hemen triyaja yönlendiriyorum, bekletmeden değerlendireceğiz."
+      }
+    ]
+  },
+  {
+    "id": "60_poliklinik_yonlendirme",
+    "roles": [
+      "female_3",
+      "male_3"
+    ],
+    "lines": [
+      {
+        "who": "female_3",
+        "text": "Merhaba, nereye gideceğinizi bulmamda yardımcı olayım."
+      },
+      {
+        "who": "male_3",
+        "text": "Ortopedi polikliniğini arıyorum, yeni geldim."
+      },
+      {
+        "who": "female_3",
+        "text": "Asansörle ikinci kata çıkın, sağ koridorun sonunda ortopedi yazıyor."
+      },
+      {
+        "who": "male_3",
+        "text": "Randevu almam gerekiyor muydu?"
+      },
+      {
+        "who": "female_3",
+        "text": "Muayene sırası için danışmadan bilet almanız yeterli."
+      }
+    ]
+  },
+  {
+    "id": "61_hasta_yakini_bekleme",
+    "roles": [
+      "male_2",
+      "female_1"
+    ],
+    "lines": [
+      {
+        "who": "male_2",
+        "text": "Eşim ameliyatta, acaba ne durumda öğrenebilir miyim?"
+      },
+      {
+        "who": "female_1",
+        "text": "Soyadını alabilir miyim, hemen kontrol ediyorum."
+      },
+      {
+        "who": "male_2",
+        "text": "Yılmaz, Ayşe Yılmaz."
+      },
+      {
+        "who": "female_1",
+        "text": "Ameliyat devam ediyor, şu an bir sorun görünmüyor. Bittiğinde doktor sizi bilgilendirecek."
+      },
+      {
+        "who": "male_2",
+        "text": "Teşekkür ederim, burada bekliyorum."
+      }
+    ]
+  },
+  {
+    "id": "62_yemek_servisi",
+    "roles": [
+      "female_2",
+      "male_3"
+    ],
+    "lines": [
+      {
+        "who": "female_2",
+        "text": "İyi günler, öğle yemeğinizi getirdim."
+      },
+      {
+        "who": "male_3",
+        "text": "Teşekkürler, ama bugün pek iştahım yok."
+      },
+      {
+        "who": "female_2",
+        "text": "Çorbayı yine de içmeye çalışın, toparlanmanız için önemli."
+      },
+      {
+        "who": "male_3",
+        "text": "Tamam, biraz içerim."
+      },
+      {
+        "who": "female_2",
+        "text": "Bir ihtiyacınız olursa hemşire butonuna basabilirsiniz."
+      }
+    ]
+  },
+  {
+    "id": "63_enabiz_kaydi",
+    "roles": [
+      "female_3",
+      "male_2"
+    ],
+    "lines": [
+      {
+        "who": "female_3",
+        "text": "E-Nabız kaydınız için telefon numaranızı güncellememiz gerekiyor."
+      },
+      {
+        "who": "male_2",
+        "text": "Yeni numaramı vereyim, eski hat kapandı."
+      },
+      {
+        "who": "female_3",
+        "text": "Buyurun, not alıyorum. Onay mesajı gelecektir."
+      },
+      {
+        "who": "male_2",
+        "text": "Raporları da oradan görebilecek miyim?"
+      },
+      {
+        "who": "female_3",
+        "text": "Evet, tüm tahlil ve görüntüleme sonuçlarını E-Nabız üzerinden takip edebilirsiniz."
+      }
+    ]
+  },
+  {
+    "id": "64_doktor_mesai_devri",
+    "roles": [
+      "male_1",
+      "male_2"
+    ],
+    "lines": [
+      {
+        "who": "male_1",
+        "text": "Mesai devrini yapıyorum, servis hastaları hakkında özet geçeyim."
+      },
+      {
+        "who": "male_2",
+        "text": "Dinliyorum hocam, not alıyorum."
+      },
+      {
+        "who": "male_1",
+        "text": "Dört numarada yatak istirahati devam edecek, altı numaranın tedavisi yarın bitebilir."
+      },
+      {
+        "who": "male_2",
+        "text": "Anladım, yeni gelen konsültasyon var mı?"
+      },
+      {
+        "who": "male_1",
+        "text": "Evet, sekiz numara için dahiliye konsültasyonu istendi."
+      }
+    ]
+  },
+  {
+    "id": "65_stajyer_oryantasyon",
+    "roles": [
+      "female_1",
+      "male_3"
+    ],
+    "lines": [
+      {
+        "who": "female_1",
+        "text": "Hoş geldiniz, bugün oryantasyon turunu birlikte yapacağız."
+      },
+      {
+        "who": "male_3",
+        "text": "Teşekkür ederim, hastaneyi daha tam öğrenemedim."
+      },
+      {
+        "who": "female_1",
+        "text": "Önce acil çıkışlarını, sonra ilaç odasını ve hemşire masasını göstereceğim."
+      },
+      {
+        "who": "male_3",
+        "text": "Vaka görüşmeleri ne zaman yapılıyor?"
+      },
+      {
+        "who": "female_1",
+        "text": "Her sabah saat sekizde servis toplantısı var, ona katılacaksın."
+      }
+    ]
+  },
+  {
+    "id": "66_laboratuvar_ornek",
+    "roles": [
+      "female_2",
+      "male_1"
+    ],
+    "lines": [
+      {
+        "who": "female_2",
+        "text": "Numune teslim almak için geldim, barkod etiketleri hazır mı?"
+      },
+      {
+        "who": "male_1",
+        "text": "Evet, üç tüp hazır. Biri acil çalışılacak."
+      },
+      {
+        "who": "female_2",
+        "text": "Hangi hasta için acil olan?"
+      },
+      {
+        "who": "male_1",
+        "text": "Kırmızı etiketli olan acil, yoğun bakımdan geldi."
+      },
+      {
+        "who": "female_2",
+        "text": "Tamam, önceliklendiriyorum. Sonuç çıkınca sisteme düşecek."
+      }
+    ]
+  },
+  {
+    "id": "67_psikiyatri_randevu",
+    "roles": [
+      "female_3",
+      "male_2"
+    ],
+    "lines": [
+      {
+        "who": "female_3",
+        "text": "Merhaba, psikiyatri randevusu için başvurmuştunuz."
+      },
+      {
+        "who": "male_2",
+        "text": "Evet, doktorum yönlendirdi."
+      },
+      {
+        "who": "female_3",
+        "text": "Ön görüşme formunu doldurmanız gerekiyor. Yaklaşık on dakika sürer."
+      },
+      {
+        "who": "male_2",
+        "text": "Görüşme gizli kalacak mı?"
+      },
+      {
+        "who": "female_3",
+        "text": "Evet, tüm görüşmeler gizlilik ilkesi kapsamında yürütülür."
+      }
+    ]
+  },
+  {
+    "id": "68_ortopedi_alci",
+    "roles": [
+      "male_1",
+      "female_2"
+    ],
+    "lines": [
+      {
+        "who": "male_1",
+        "text": "Röntgende kırık görünüyor, kolunuza alçı uygulayacağız."
+      },
+      {
+        "who": "female_2",
+        "text": "Ne kadar süre alçıda kalacak?"
+      },
+      {
+        "who": "male_1",
+        "text": "Yaklaşık dört hafta. Bu süre boyunca kolunuzu ıslatmamanız gerekiyor."
+      },
+      {
+        "who": "female_2",
+        "text": "Ağrı olursa ne yapmalıyım?"
+      },
+      {
+        "who": "male_1",
+        "text": "Size ağrı kesici yazıyorum, şişlik artarsa kontrole gelin."
+      }
+    ]
+  },
+  {
+    "id": "69_kbb_muayene",
+    "roles": [
+      "male_2",
+      "female_3"
+    ],
+    "lines": [
+      {
+        "who": "male_2",
+        "text": "Boğaz ağrınız ne zamandır devam ediyor?"
+      },
+      {
+        "who": "female_3",
+        "text": "Üç gündür var, yutkunmakta zorlanıyorum."
+      },
+      {
+        "who": "male_2",
+        "text": "Ateş oldu mu?"
+      },
+      {
+        "who": "female_3",
+        "text": "Dün gece hafif ateşim vardı."
+      },
+      {
+        "who": "male_2",
+        "text": "Boğazınız iltihaplı görünüyor. Size ilaç yazıyorum, üç gün içinde düzelmezse tekrar gelin."
+      }
+    ]
+  },
+  {
+    "id": "70_eczane_stok",
+    "roles": [
+      "female_1",
+      "male_3"
+    ],
+    "lines": [
+      {
+        "who": "female_1",
+        "text": "Eczane deposundan arıyorum, sipariş ettiğiniz ilaçlar hazır."
+      },
+      {
+        "who": "male_3",
+        "text": "Teşekkürler, hepsi tam mı geldi?"
+      },
+      {
+        "who": "female_1",
+        "text": "Bir kalem ilaç tedarikte yok, onun yerine eşdeğerini önerdik."
+      },
+      {
+        "who": "male_3",
+        "text": "Doktora danışıp onay alayım, sonra size dönerim."
+      },
+      {
+        "who": "female_1",
+        "text": "Tamam, bekliyorum. Onay gelirse aynı gün teslim ederiz."
+      }
+    ]
+  },
+  {
+    "id": "71_hasta_nakli_sedye",
+    "roles": [
+      "male_2",
+      "female_1"
+    ],
+    "lines": [
+      {
+        "who": "male_2",
+        "text": "Sedye ekibi geldi, tomografi için hastayı alacağız."
+      },
+      {
+        "who": "female_1",
+        "text": "Hastanın serumunu taktım, dosyasını da hazırladım."
+      },
+      {
+        "who": "male_2",
+        "text": "Oksijen desteği gerekiyor mu?"
+      },
+      {
+        "who": "female_1",
+        "text": "Hayır, şu an oksijensiz idare ediyor."
+      },
+      {
+        "who": "male_2",
+        "text": "Tamam, güvenlik kilitlerini kapattım, çıkıyoruz."
+      }
+    ]
+  },
+  {
+    "id": "72_nobet_cizelgesi",
+    "roles": [
+      "female_3",
+      "male_2"
+    ],
+    "lines": [
+      {
+        "who": "female_3",
+        "text": "Yeni nöbet çizelgesi açıklandı, kontrol ettiniz mi?"
+      },
+      {
+        "who": "male_2",
+        "text": "Evet baktım, cumartesi nöbetim var görünüyor."
+      },
+      {
+        "who": "female_3",
+        "text": "Benim de pazar günü var. İstersen bir hafta sonrasıyla değişebiliriz."
+      },
+      {
+        "who": "male_2",
+        "text": "Olur, yöneticiden onay alalım yeter."
+      },
+      {
+        "who": "female_3",
+        "text": "Tamam, ben talebi sisteme giriyorum."
+      }
+    ]
+  },
+  {
+    "id": "73_ameliyathane_hazirlik",
+    "roles": [
+      "female_1",
+      "male_1"
+    ],
+    "lines": [
+      {
+        "who": "female_1",
+        "text": "Ameliyathane hazırlıkları tamam mı?"
+      },
+      {
+        "who": "male_1",
+        "text": "Evet, steril setler hazır, cihaz kontrolleri yapıldı."
+      },
+      {
+        "who": "female_1",
+        "text": "Hasta kimlik doğrulaması yapıldı mı?"
+      },
+      {
+        "who": "male_1",
+        "text": "Evet, bileklik kontrolü ve onam formu tamam."
+      },
+      {
+        "who": "female_1",
+        "text": "Güzel, ekibi içeri alabiliriz."
+      }
+    ]
+  },
+  {
+    "id": "74_kan_transfuzyonu_onayi",
+    "roles": [
+      "male_1",
+      "female_2"
+    ],
+    "lines": [
+      {
+        "who": "male_1",
+        "text": "Kan değerleriniz düşük, transfüzyon yapmamız gerekiyor."
+      },
+      {
+        "who": "female_2",
+        "text": "Bu biraz beni tedirgin etti doğrusu."
+      },
+      {
+        "who": "male_1",
+        "text": "Endişenizi anlıyorum. Kan ürünleri güvenlik testlerinden geçiyor, işlem boyunca sizi izleyeceğiz."
+      },
+      {
+        "who": "female_2",
+        "text": "Ne kadar sürer?"
+      },
+      {
+        "who": "male_1",
+        "text": "Her ünite yaklaşık iki saat sürer. Onay verirseniz hazırlığa başlayalım."
+      }
+    ]
+  },
+  {
+    "id": "75_dis_protez_randevu",
+    "roles": [
+      "female_3",
+      "male_3"
+    ],
+    "lines": [
+      {
+        "who": "female_3",
+        "text": "Protez ölçünüz hazır, prova için geldiniz mi?"
+      },
+      {
+        "who": "male_3",
+        "text": "Evet, bugün prova randevum vardı."
+      },
+      {
+        "who": "female_3",
+        "text": "Biraz takıp deneyelim, baskı yapan yer var mı söyleyin."
+      },
+      {
+        "who": "male_3",
+        "text": "Sağ tarafta hafif bastırıyor."
+      },
+      {
+        "who": "female_3",
+        "text": "Not aldım, ufak düzeltme yapıp yarın tekrar deneyelim."
+      }
+    ]
+  },
+  {
+    "id": "76_hasta_memnuniyet_anketi",
+    "roles": [
+      "female_1",
+      "male_2"
+    ],
+    "lines": [
+      {
+        "who": "female_1",
+        "text": "Taburcu olmadan önce kısa bir memnuniyet anketi yapmak istiyoruz."
+      },
+      {
+        "who": "male_2",
+        "text": "Tabii, memnuniyetle cevaplarım."
+      },
+      {
+        "who": "female_1",
+        "text": "Hemşire ve doktor ilgisinden memnun kaldınız mı?"
+      },
+      {
+        "who": "male_2",
+        "text": "Evet, herkes çok ilgiliydi. Sadece bekleme süresi biraz uzundu."
+      },
+      {
+        "who": "female_1",
+        "text": "Geri bildiriminiz için teşekkür ederiz, notumuzu aldık."
+      }
+    ]
+  },
+  {
+    "id": "77_recete_kontrol",
+    "roles": [
+      "female_2",
+      "male_1"
+    ],
+    "lines": [
+      {
+        "who": "female_2",
+        "text": "Reçetenizi kontrol ediyorum, bir etkileşim uyarısı görünüyor."
+      },
+      {
+        "who": "male_1",
+        "text": "Hangi ilaçlar arasında?"
+      },
+      {
+        "who": "female_2",
+        "text": "Kan sulandırıcı ile ağrı kesici arasında dikkat gerekiyor."
+      },
+      {
+        "who": "male_1",
+        "text": "Haklısınız, ağrı kesiciyi değiştiriyorum. Düzeltmeyi hemen yapayım."
+      },
+      {
+        "who": "female_2",
+        "text": "Teşekkürler, güncel reçeteyi hastaya öyle teslim ederim."
+      }
+    ]
+  },
+  {
+    "id": "78_oda_degisikligi",
+    "roles": [
+      "female_1",
+      "male_3"
+    ],
+    "lines": [
+      {
+        "who": "female_1",
+        "text": "Merhaba, oda değişikliği yapacağız. Daha sakin bir odaya geçeceksiniz."
+      },
+      {
+        "who": "male_3",
+        "text": "Sebebi nedir, bir sorun mu var?"
+      },
+      {
+        "who": "female_1",
+        "text": "Hayır, odanızda bakım yapılacak. Yeni odanız pencere kenarı."
+      },
+      {
+        "who": "male_3",
+        "text": "Tamam, eşyalarımı topluyorum."
+      },
+      {
+        "who": "female_1",
+        "text": "Yardımcı olayım, serum askınızı da ben taşıyayım."
+      }
+    ]
   }
 ]

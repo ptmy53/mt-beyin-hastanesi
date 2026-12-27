@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#edf3f2" />
   <title>MT Beyin Hastanesi — Simülasyon</title>
-  <link rel="stylesheet" href="style.css?v=1798337759281" />
+  <link rel="stylesheet" href="style.css?v=1798341833325" />
 </head>
 <body>
   <main class="app-shell">
@@ -14,7 +14,7 @@
         <a class="brand-logo-link" href="#" aria-label="Ana sayfa">
           <img class="brand-logo" src="assets/mt-logo.png" alt="MT Beyin Hastanesi" />
         </a>
-        <div class="clock-card"><span id="clock">--:--</span><small id="clock-day"></small></div>
+        <div class="clock-card"><span id="clock">--:--</span></div>
       </div>
       <div class="topbar-right">
         <span class="live"><i></i> SİMÜLASYON CANLI</span>
@@ -40,7 +40,7 @@
             <button id="zoom-out" class="icon-btn" title="Uzaklaştır" aria-label="Uzaklaştır">-</button>
             <button id="zoom-in" class="icon-btn" title="Yakınlaştır" aria-label="Yakınlaştır">+</button>
             <button id="zoom-reset" class="icon-btn" title="Sıfırla" aria-label="Sıfırla">⟲</button>
-            <button id="sound" class="icon-btn" title="Ses" aria-label="Ses">Ses</button>
+            <button id="sound" class="icon-btn" title="Sesi kapat" aria-label="Ses açık, sesi kapat" aria-pressed="true">Ses</button>
             <button id="pause" class="icon-btn" title="Duraklat" aria-label="Duraklat">||</button>
             <button class="speed-btn active" data-speed="1">1x</button>
             <button class="speed-btn" data-speed="2">2x</button>
@@ -51,8 +51,8 @@
 
       <aside class="side-column">
         <section class="panel staff-panel">
-          <div class="panel-head"><div><p class="eyebrow">VARDİYA EKİBİ</p><h2>Personel <span id="staff-total">8</span></h2></div><button class="more-btn" id="sort-staff" title="Listeyi sırala">⋯</button></div>
-          <div class="staff-summary"><span><i class="summary-dot on-duty"></i><b id="working-count">8</b> görevde</span><span><i class="summary-dot leaving"></i><b id="leaving-count">0</b> servise gidiyor</span></div>
+          <div class="panel-head"><div><p class="eyebrow">VARDİYA EKİBİ</p><h2>Personel <span id="staff-total">25</span></h2></div><button class="more-btn" id="sort-staff" title="Listeyi sırala">⋯</button></div>
+          <div class="staff-summary"><span><i class="summary-dot on-duty"></i><b id="working-count">25</b> görevde</span><span><i class="summary-dot leaving"></i><b id="leaving-count">0</b> servise gidiyor</span></div>
           <div class="staff-list" id="staff-list"></div>
         </section>
 
@@ -61,10 +61,10 @@
           <div class="panel-head"><div><p class="eyebrow">ULAŞIM</p><h2>Personel servisi</h2></div><span class="vehicle-icon">↗</span></div>
           <div class="bus-card">
             <div class="bus-mini"><span class="bus-window"></span><span class="bus-window"></span><span class="bus-window"></span><span class="bus-wheel left"></span><span class="bus-wheel right"></span></div>
-            <div class="bus-info"><b id="bus-status">Durakta bekliyor</b><small id="bus-detail">Ana giriş önü · 8 kişilik</small></div>
+            <div class="bus-info"><b id="bus-status">Durakta bekliyor</b><small id="bus-detail">Ana cadde önü · 10 kişilik</small></div>
             <span class="bus-status-dot" id="bus-dot"></span>
           </div>
-          <div class="bus-seat-row"><span>Serviste</span><b><span id="aboard-count">0</span><small> / 8 kişi</small></b></div>
+          <div class="bus-seat-row"><span>Serviste</span><b><span id="aboard-count">0</span><small> / 10 kişi</small></b></div>
           <div class="seat-track" id="seat-track"></div>
           <button class="route-btn" id="call-bus"><span>Servisi çağır</span><b>↗</b></button>
           <button class="route-btn" id="gemini-live-btn" title="Karakterler karşılıklı konuşsun (Gemini API opsiyonel, mikrofon yok)"><span>Canlı Diyalog</span><b>●</b></button>
@@ -81,6 +81,6 @@
   <script src="layout.js"></script>
   <script src="hastane_diyaloglari/dialogue_manifest.js"></script>
   <script src="gemini-live.js"></script>
-  <script src="app.js?v=1798337759281"></script>
+  <script src="app.js?v=1798341833325"></script>
 </body>
 </html>

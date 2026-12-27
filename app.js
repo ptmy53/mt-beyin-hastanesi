@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const canvas = document.getElementById('world'), ctx = canvas.getContext('2d'), el = id => document.getElementById(id);
   // Whole scene is built from 32x32 tiles and scaled with nearest-neighbour.
   const TILE = 32, COLS = 32, ROWS = 42, W = COLS * TILE, H = ROWS * TILE;
@@ -15,14 +15,12 @@
     psychiatry: Object.assign(PR(128.58, 579.18, 247.62, 618.78), { name: 'PSİKİYATRİ', sub: 'Muayene odası 01', floor: 'tile' }),
     toilet:     Object.assign(PR(128.58, 539.58, 247.62, 579.18), { name: 'BAY-BAYAN TUVALET', floor: 'tile' }),
     lifts:      Object.assign(PR(128.58, 499.98, 247.62, 539.58), { name: 'ASANSÖRLER', sub: '3 adet asansör', floor: 'tile' }),
-    archive:    Object.assign(PR(128.58, 460.38, 247.62, 499.98), { name: '', floor: 'carpet' }),
-    admin:      Object.assign(PR(128.58, 420.78, 247.62, 460.38), { name: 'PERSONEL / İDARİ', sub: 'Kişisel çalışma ve dosyalama', floor: 'carpet' }),
+    admin:      Object.assign(PR(128.58, 420.78, 247.62, 499.98), { name: 'PERSONEL / İDARİ', sub: 'İdari işler ve arşiv · tek oda', floor: 'carpet' }),
     support:    Object.assign(PR(128.58, 381.18, 247.62, 420.78), { name: 'DESTEK BİRİMİ', sub: 'Kayıt ve koordinasyon', floor: 'tile' }),
     foyer:      Object.assign(PR(128.58, 262.38, 247.62, 381.18), { name: '', floor: 'tile' }),
     mola:       Object.assign(PR(345.06, 618.78, 463.86, 671.58), { name: 'MOLA ODASI', sub: 'Personel dinlenme alanı · kenarlarda koltuklar', floor: 'wood' }),
     bahce:      Object.assign(PR(292.26, 671.58, 463.86, 724.38), { name: 'BAHÇE', floor: 'tile' }),
-    consult:    Object.assign(PR(292.26, 579.18, 463.86, 618.78), { name: 'GÖRÜŞME ODASI', sub: 'Aile görüşmesi · sessiz alan', floor: 'wood' }),
-    stairs:     Object.assign(PR(292.26, 539.58, 463.86, 579.18), { name: 'ÜST KAT MERDİVENLER', floor: 'tile' }),
+    consult:    Object.assign(PR(292.26, 539.58, 463.86, 618.78), { name: 'GÖRÜŞME ODASI', sub: 'Aile görüşmesi · merdivenler dahil tek oda', floor: 'wood' }),
     neurology:  Object.assign(PR(292.26, 486.78, 463.86, 539.58), { name: 'NÖROLOJİ', floor: 'tile' }),
     muayene2:   Object.assign(PR(292.26, 433.98, 463.86, 486.78), { name: 'MUAYENE ODASI 02', floor: 'tile' }),
     cashier:    Object.assign(PR(292.26, 381.18, 384.66, 433.98), { name: 'VEZNE', floor: 'wood' }),
@@ -180,9 +178,29 @@
     if (!s.initials) s.initials = layoutInitials(s.name);
     if (!s.room || !rooms[s.room]) s.room = (rooms.lounge ? 'lounge' : Object.keys(rooms)[0]);
   });
-  let gameMinutes = 8 * 60, speed = 2, paused = false, selected = null, last = performance.now(), acc = 0, toastTimer, lastNeedDecayAt = 8 * 60;
-  // The shuttle waits to the LEFT of the vehicle gate.
-  const bus = { x: 12.7, y: 35.78, state: 'waiting', departAt: 18 * 60, returnAt: 18 * 60 + 12 };
+  // Oyun saati: sayfa acildigi andaki GERCEK Istanbul saat/dakikasi ile baslar; asla 08:00'e sifirlanmaz.
+  function istanbulNowMinutes(){
+    try {
+      const parts = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+      const get = t => { const p = parts.find(x => x.type === t); return p ? parseInt(p.value, 10) : 0; };
+      const h = (get('hour') || 0) % 24, m = get('minute') || 0;
+      return h * 60 + m;
+    } catch (e) { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  }
+  const GAME_MIN_PER_SEC = 2; // 1x: 1000 acc = 1 gercek saniye -> +2 oyun dakikasi (5 sn'de 10 dk)
+  const STAY_MIN = 10;        // hedefe varan karakter (personel/hasta) en az 10 oyun dakikasi orada kalir (sabit kalip sohbet)
+  // Ayni anda gorunen cekirdek kadro: 15 personel (DUTY_ROLE) + 10 hasta (PATIENT_SLOTS) = 25 = MAX_PEOPLE.
+  // Servis yolculari yedek/gecici personeldir; yururken gorunur ama bu 25'e ve panele dahil edilmez.
+  const MAX_PEOPLE = 25;
+  const ENFORCE_MAX_PEOPLE = true; // cekirdek kadro (pooled olmayan aktif personel + hastalar) MAX_PEOPLE'i asarsa servis yolcusu spawn edilmez
+  let gameMinutes = istanbulNowMinutes(), speed = 1, paused = false, selected = null, last = performance.now(), acc = 0, toastTimer, lastNeedDecayAt = gameMinutes;
+  // ---- SERVIS (10 kisilik): durum makinesi waiting -> departing -> departed -> arriving -> waiting ----
+  const BUS_CAP = 10;
+  const BUS_PALETTE = ['#3fae6a', '#d9534f', '#3b82d6', '#f08a2c', '#8a5cd1']; // yesil (varsayilan), kirmizi, mavi, turuncu, mor
+  const BUS_STOP_X = 12.7, BUS_OFF_LEFT = -6, BUS_OFF_RIGHT = 35, BUS_DRIVE_MS = 2200; // gidis sagda 35T (>34T) gorunumden cikar, yeni servis soldan -6T'den girer
+  const SHUTTLE_MAX_ENROUTE = 3; // ayni anda yolda en fazla 3 servis yolcusu (kapi onunde yigilma olmasin, aralikli cikis)
+  const bus = { x: BUS_STOP_X, y: 35.78, state: 'waiting', color: 0, px: BUS_STOP_X, riders: 0, nextCommuterAt: 0, phaseStart: 0, gateToggle: false };
+  const commuterGateNear = { left: false, right: false };
   const gates = { right: { open: 0, target: 0 }, left: { open: 0, target: 0 } };
   const walkers = [];
   const entrance = { open: 0 };
@@ -410,20 +428,56 @@
       {who:'a', id:'chat_04', text:'Bir çay daha alıp deneyim.'}
     ]
   ];
-  // Manifest'ten gelen senaryolar (hastane_diyaloglari)
-  let manifestFiles = window.HOSPITAL_DIALOGUE_FILES || null;
+  // Manifest'ten gelen senaryolar (hastane_diyaloglari). Iki kaynak desteklenir:
+  // 1) manifest_files.json / window.HOSPITAL_DIALOGUE_FILES = [{ id, files:[...] }]
+  // 2) dialogue_manifest.js / window.HOSPITAL_DIALOGUES = [{ id, lines:[...], files?:[...] }]
+  let manifestFiles = Array.isArray(window.HOSPITAL_DIALOGUE_FILES) ? window.HOSPITAL_DIALOGUE_FILES : null;
   let dialogueWavs = [];
-  function collectDialogueWavs(data){ const out = []; for (const sc of (data||[])) for (const f of (sc.files||[])) if (f && /\.wav$/i.test(f)) out.push(f); dialogueWavs = out; }
+  function manifestSource(){
+    if (Array.isArray(manifestFiles) && manifestFiles.length) return manifestFiles;
+    if (Array.isArray(window.HOSPITAL_DIALOGUE_FILES) && window.HOSPITAL_DIALOGUE_FILES.length) return window.HOSPITAL_DIALOGUE_FILES;
+    return [];
+  }
+  // Tüm diyalog senaryolarını (manifest_files.json + dialogue_manifest.js birleşik) sırayla listeler.
+  // Aynı id iki kaynakta varsa tek senaryoda birleştirilir; dosyalar id'ye göre tekilleştirilir (eksik/tekrar yok).
+  function scenarioFilesList(){
+    const order = [], byId = new Map();
+    const addScenario = (sc) => {
+      if (!sc || !sc.id) return;
+      const id = String(sc.id);
+      let ent = byId.get(id);
+      if (!ent) { ent = { id, files: [] }; byId.set(id, ent); order.push(ent); }
+      const files = Array.isArray(sc.files) ? sc.files : [];
+      for (const f of files) {
+        if (!f || !/\.wav$/i.test(f)) continue;
+        const s = String(f).replace(/\\/g, '/');
+        const norm = /^hastane_diyaloglari\//.test(s) ? s : ('hastane_diyaloglari/' + s.replace(/^\.?\//, ''));
+        if (!ent.files.includes(norm)) ent.files.push(norm);
+      }
+    };
+    for (const sc of manifestSource()) addScenario(sc);
+    for (const sc of (window.HOSPITAL_DIALOGUES || [])) addScenario(sc);
+    return order.filter(e => e.files.length).map(e => e.files);
+  }
+  function collectDialogueWavs(data){
+    const out = [];
+    const src = Array.isArray(data) ? data : manifestSource();
+    for (const sc of src) for (const f of ((sc && sc.files) || [])) if (f && /\.wav$/i.test(f) && !out.includes(f)) out.push(f);
+    if (!out.length) for (const list of scenarioFilesList()) for (const f of list) if (!out.includes(f)) out.push(f);
+    dialogueWavs = out;
+    return out;
+  }
   function loadManifestFiles(){
     try {
       fetch('hastane_diyaloglari/manifest_files.json').then(r=>r.ok?r.json():null).then(data=>{ if(Array.isArray(data)){ manifestFiles = data; window.HOSPITAL_DIALOGUE_FILES = data; collectDialogueWavs(data); refreshDialogues(); } }).catch(()=>{});
     } catch {}
   }
-  if (manifestFiles) collectDialogueWavs(manifestFiles);
+  collectDialogueWavs();
   function filesForScenario(id){
-    const src = manifestFiles || window.HOSPITAL_DIALOGUE_FILES || [];
-    const hit = src.find(x=>x && x.id===id);
-    return (hit && Array.isArray(hit.files)) ? hit.files : null;
+    const hit = manifestSource().find(x=>x && x.id===id);
+    if (hit && Array.isArray(hit.files) && hit.files.length) return hit.files;
+    const sc = (window.HOSPITAL_DIALOGUES || []).find(x=>x && x.id===id);
+    return (sc && Array.isArray(sc.files) && sc.files.length) ? sc.files : null;
   }
   function buildDialoguesFromManifest(){
     const M = window.HOSPITAL_DIALOGUES || [];
@@ -474,7 +528,14 @@
   const canteenSeats = [[4.8, 3.8], [6.2, 3.8], [7.6, 3.8], [9.8, 3.8], [4.8, 5.6], [6.8, 5.6], [8.8, 5.6], [10.8, 5.6]].map(([x, y]) => [x + seatBase.lx, y + seatBase.ly]);
   const breakSeats = [[5.2, 3.6], [6.8, 3.6], [8.6, 3.6], [10.4, 3.6], [5.2, 5.9], [6.8, 5.9], [8.6, 5.9], [10.4, 5.9]].map(([x, y]) => [x + seatBase.lx, y + seatBase.ly]);
   const wcSeats = rooms.toilet ? [[rooms.toilet.x + 0.6, rooms.toilet.y + 1.5]] : [[16.0, 10.0]];
-  function takeSeat(seats) { for (const s of seats) if (!staff.some(p => p.seat === s && (p.pending || p.doing))) return s; return null; }
+  // Koltuk rezervasyonu: koltuk kimin seat alanindaysa dolu sayilir (yururken/mikro gezinirken de rezerve kalir).
+  function takeSeat(seats) { for (const s of seats) if (!staff.some(p => p.seat === s)) return s; return null; }
+  // Kantin oturma alani (lounge) veya mola odasinda bos bir koltuk; yoksa null.
+  function pickSeatSpot(roomKey) {
+    const lists = roomKey === 'mola' ? [MOLA_SEATS] : [canteenSeats, breakSeats];
+    for (const list of lists) { const s = takeSeat(list); if (s) return s; }
+    return null;
+  }
   function releaseSeat(seat) { if (!seat) return; for (const s of staff) if (s.seat === seat) s.seat = null; }
 
   function doorPoint(r){
@@ -525,7 +586,6 @@
       case 'psychiatry': return left(midY(579.18, 618.78));
       case 'toilet': return left(midY(539.58, 579.18));
       case 'lifts': return left(midY(499.98, 539.58));
-      case 'archive': return left(midY(460.38, 499.98));
       case 'admin': return left(midY(420.78, 460.38));
       case 'support': return left(midY(381.18, 420.78));
       case 'kantin': { const cx = midX(128.58, 173.22), cyN = PGY(658.38); return { inside: { x: cx, y: cyN + 16 }, outside: { x: cx, y: cyN - 14 }, via: [{ x: 300, y: 186 }, { x: 300, y: 241 }, { x: 393, y: 241 }], hallPt: { x: cxCor, y: 241 } }; }
@@ -631,7 +691,12 @@
     for (const [x, y, w, h] of PLAN_WALLS) {
       const gx0 = PGX(x), gx1 = PGX(x + w), gy0 = PGY(y + h), gy1 = PGY(y);
       if (w < h) {
-        const sx = (gx0 + gx1) / 2; let parts = [[Math.min(gy0, gy1), Math.max(gy0, gy1)]];
+        const sx = (gx0 + gx1) / 2;
+        let ya = Math.min(gy0, gy1), yb = Math.max(gy0, gy1);
+        // Bina ön cephesinin (entY) güneyine taşan iç bölme duvarı (x≈25.15T) ön bahçede kesilir:
+        // sağ bariyer kapısı (25..28T) ön bahçeden ulaşılabilir olsun, commuter'lar duvardan geçmesin.
+        if (yb > entY + 2 && ya < entY && sx > 4.5 * TILE && sx < 27.4 * TILE) yb = entY;
+        let parts = [[ya, yb]];
         for (const d of doorList) if (!d.horiz && Math.abs(d.cx - sx) <= 6) parts = cutParts(parts, d.cy - 16, d.cy + 16);
         for (const [a, b] of parts) markV(sx, a, b);
       } else {
@@ -733,97 +798,77 @@
     return out;
   }
   function routeNow(s, wps) { s.path = routeWaypoints(s.x, s.y, wps); }
-  const breakPlan = { nextWave: 8*60 + 30, wave: 0, groups: [], activeUntil: 0 };
-  function breakScheduler(){
-    const nowMin = gameMinutes;
-    if (nowMin >= breakPlan.nextWave && breakPlan.groups.length === 0) {
-      const available = staff.filter(p=>!p.leaving && !p.boarded && !p.cashier);
-      const start = (breakPlan.wave * 5) % Math.max(1, available.length);
-      const group = [];
-      for(let i=0;i<available.length && group.length<5;i++) group.push(available[(start+i)%available.length]);
-      breakPlan.groups = group.map(p=>p.id);
-      breakPlan.activeUntil = nowMin + 15; // 15 dk otur
-      breakPlan.nextWave = nowMin + 30;   // 30 dk'da bir
-      breakPlan.wave++;
+  // Rastgele, birbirine yakın olmayan nokta seçimi: aynı kişi sürekli aynı yere gitmesin.
+  function randomSpotInRoom(roomKey, fromX, fromY, minDist, padMulX, padMulY) {
+    const r = rooms[roomKey]; if (!r) return null;
+    const padX = Math.min(0.6, r.w * (padMulX || 0.24)), padY = Math.min(0.55, r.h * (padMulY || 0.25));
+    let best = null, bestD = -1;
+    for (let k = 0; k < 12; k++) {
+      const tx = rand(r.x + padX, r.x + r.w - padX), ty = rand(r.y + padY, r.y + r.h - padY);
+      const px2 = tx * TILE, py2 = ty * TILE;
+      if (buildNavMask() && !navFree(px2, py2)) continue;
+      const d = (fromX == null) ? minDist + 1 : Math.hypot(px2 - fromX, py2 - fromY);
+      if (d > bestD) { bestD = d; best = [tx, ty]; }
+      if (d >= (minDist || 0)) break;
     }
-    if (breakPlan.groups.length) {
-      const active = nowMin < breakPlan.activeUntil;
-      for(const id of breakPlan.groups){
-        const p = staff.find(x=>x.id===id);
-        if(!p || p.leaving || p.boarded || p.pinned) continue;
-        if(active){
-          // molada tut
-          if(p.doing==='break') { p.actUntil = performance.now() + 60000; continue; }
-          if(p.pending || p.path.length) continue;
-          if(p.atRoom==='lounge') continue;
-          const spot = takeSeat(breakSeats) || takeSeat(canteenSeats) || [(rooms.lounge.x+2),(rooms.lounge.y+3)];
-          p.pending='break'; p.seat=spot; p.destRoom=rooms.lounge; routeNow(p, pathToRoom(p.atRoom, rooms.lounge, spot));
-        } else {
-          // mola bitti, odasına dönsün
-          if(p.doing==='break'){ p.actUntil = performance.now() - 1; }
-        }
-      }
-      if(!active) breakPlan.groups = [];
-    }
+    return best;
   }
   function startRoutine(s, now) {
     if (s.pinned || s.pooled || s.poolExit || s.chatBusy) { s.nextDecision = now + (s.chatBusy ? 500 : 60000); return; }
     s.nextDecision = now + 3000 + Math.random() * 4000;
     if (s.leaving || s.boarded || s.pending || s.doing || s.returning) return;
     const isPatient = /^hasta/.test(s.id);
-    if (!isPatient) {
-      if (s.chatBusy) { s.nextDecision = now + 500; return; }
-      // MOLA personeli: yerinde oturur; ancak 30 dakikalık görev değişimiyle kalkar.
-      if (s.duty === 'mola') { s.nextDecision = now + 5000; return; }
-      // GEZİCİ personel: bütün odalara sürekli girip çıkar.
-      if (s.duty === 'rover') { roverStep(s, now); return; }
-      // ODA personeli: HER ZAMAN görevli olduğu odanın İÇİNDE yavaşça dolaşır.
-      const home = s.dutyRoom || s.room; const r = rooms[home]; if (!r) return;
-      if (s.atRoom !== home) { sendToDutyRoom(s, home, now); return; }
-      s.walkMul = 0.42;
-      const padX = Math.min(0.55, r.w * 0.22), padY = Math.min(0.5, r.h * 0.24);
-      const tx = rand(r.x + padX, r.x + r.w - padX), ty = rand(r.y + padY, r.y + r.h - padY);
-      routeNow(s, [{ x: tx * TILE, y: ty * TILE }]);
-      s.doing = null; s.pending = null;
-      s.nextDecision = now + 250 + Math.random() * 700;
+    // STAY_MIN (10 oyun dakikası) SABİT KALMA: hedefe varan karakter (personel + hasta) en az 10 oyun dakikası
+    // orada kalır; bu süre içinde yakındakilerle sohbet eder (proximityChats). Süre dolmadan yeni yürüyüş yok.
+    if (gameMinutes < (s.stayUntilMin || 0)) { s.nextDecision = now + 350 + Math.random() * 400; return; }
+    if (isPatient) {
+      // SOSYAL HASTALAR (waiting slotu, 5 kişi): ANA HOL / kapı önünde beklemezler; KANTİN OTURMA ALANI (lounge) ve
+      // MOLA ODASI arasında dönüşümlü takılır, koltukta 10-20 oyun dk kalıp sohbet eder, sonra diğerine geçerler.
+      if (s.social) { socialPatientStep(s, now); return; }
+      // Odalardaki diğer hastalar: sadece kendi odalarının içinde rastgele noktalara yavaşça dolaşır.
+      const homeRoom = s.room; const pr = rooms[homeRoom] || rooms.waiting; if (!pr) { s.nextDecision = now + 3000; return; }
+      if (s.atRoom !== homeRoom) { s.nextDecision = now + 400; return; }
+      s.walkMul = rand(0.46, 0.64);
+      const pt = randomSpotInRoom(homeRoom, s.x, s.y, 42, 0.24, 0.26);
+      if (!pt) { s.nextDecision = now + 800; return; }
+      routeNow(s, [{ x: pt[0] * TILE, y: pt[1] * TILE }]);
+      s.nextDecision = now + 1400 + Math.random() * 2800;
       return;
     }
-    // Hasta: ara sıra wc/telefon; yoksa bulunduğu odada (bekleme salonu vb.) yavaşça dolanır
-    const rnd = Math.random();
-    let kind = rnd < 0.12 ? 'wc' : rnd < 0.22 ? 'phone' : null;
-    if(!kind) {
-      const r = rooms[s.atRoom] || rooms.waiting || rooms.hall; if (!r) { s.nextDecision = now + 4000; return; }
-      if (Math.random() < 0.55) {
-        const padX = Math.min(0.6, r.w * 0.24), padY = Math.min(0.55, r.h * 0.26);
-        const tx = rand(r.x + padX, r.x + r.w - padX), ty = rand(r.y + padY, r.y + r.h - padY);
-        routeNow(s, [{ x: tx * TILE, y: ty * TILE }]);
-        s.nextDecision = now + 1200 + Math.random() * 2600;
-      } else s.nextDecision = now + 2500 + Math.random() * 4500;
+    // ODA PERSONELİ (15 aktif personelin tamamı odalarında): rastgele noktalar arasında yavaşça dolaşır.
+    const home = s.dutyRoom || s.room; const r = rooms[home]; if (!r) return;
+    if (s.atRoom !== home) { sendStaffToRoom(s, home, s.dutyRole || 'staff', 1.1, now); return; }
+    // MERVE (vezne / cashier): odasında dolaşır; ~60-90 oyun dk'da bir kantin oturma alanına kahveye gider,
+    // ~8-12 sn kahve içer ve finishRoutine ile tekrar vezne odasına (cashier) döner. Rotasyona girmez.
+    if (s.id === 'merve' && s.dutyRole === 'cashier' && gameMinutes >= (merveCoffeeAt || 0)) {
+      merveCoffeeAt = gameMinutes + 60 + Math.floor(Math.random() * 31);
+      s.pending = 'coffee'; s.destRoom = 'lounge'; s.seat = null; s.needAction = null;
+      s.walkMul = rand(0.72, 0.86);
+      s.bubble = { text: 'Kahve molası...', until: now + 3000 };
+      s.nextDecision = now + 60000;
+      routeNow(s, pathToRoom(s.atRoom, 'lounge', [rooms.lounge.x + 2.0, rooms.lounge.y + 3.5]));
       return;
     }
-    let dest = kind === 'wc' ? (rooms.toilet||rooms.lounge) : rooms.lounge;
-    let spot = takeSeat(kind === 'phone' ? canteenSeats : wcSeats);
-    if (!spot) { s.nextDecision = now + 3000; return; }
-    s.pending = kind; s.seat = spot; s.destRoom = dest;
-    routeNow(s, pathToRoom(s.atRoom, dest, spot));
+    s.walkMul = rand(0.36, 0.52);
+    const pt = randomSpotInRoom(home, s.x, s.y, 44, 0.22, 0.24);
+    if (!pt) { s.nextDecision = now + 800; return; }
+    routeNow(s, [{ x: pt[0] * TILE, y: pt[1] * TILE }]);
+    s.doing = null; s.pending = null;
+    s.nextDecision = now + 250 + Math.random() * 700;
   }
   function arriveRoutine(s, now) {
     s.atRoom = s.destRoom;
     if (s.pending === 'duty') {
-      // Görevli olduğu odaya vardı: hemen odanın içinde dolanmaya başlar.
+      // Görevli olduğu odaya vardı (rotasyonla gelen personel veya lounge/mola'ya geçen sosyal hasta):
+      // odada en az STAY_MIN oyun dakikası kalır, sonra dolanmaya/sohbete devam eder.
       s.pending = null; s.doing = null; s.moving = false; s.walkMul = 0.42;
       s.state = rooms[s.room] ? rooms[s.room].name : s.state;
-      s.nextDecision = now + 150; return;
-    }
-    if (s.pending === 'mola') {
-      // Mola koltuğuna oturdu: görev değişimine kadar burada oturur.
-      s.pending = null; s.doing = 'mola'; s.actUntil = Infinity; s.moving = false; s.walkMul = 0.42;
-      s.bubble = { text: 'Molada...', until: now + 5000 };
-      s.state = rooms[BREAK_ROOM] ? rooms[BREAK_ROOM].name : s.state;
-      s.nextDecision = now + 1e9; return;
+      s.stayUntilMin = gameMinutes + STAY_MIN;
+      s.nextDecision = now + 150;
+      return;
     }
     s.doing = s.pending; s.pending = null;
-    s.actUntil = now + (s.doing === 'work' ? rand(22000, 38000) : s.doing === 'coffee' ? rand(10000, 16000) : s.doing === 'phone' ? rand(14000, 22000) : s.doing==='sleep' ? 20000 : rand(16000, 28000));
+    s.actUntil = now + (s.doing === 'work' ? rand(22000, 38000) : s.doing === 'coffee' ? rand(8000, 12000) : s.doing === 'phone' ? rand(14000, 22000) : s.doing==='sleep' ? 20000 : rand(16000, 28000));
     if(s.doing==='sleep'){ s.sleepUntilMin = gameMinutes + 10; s.actUntil = now + 10*60*1000; s.bubble={text:'Uyuyor... (10 dk)', until: now+10000}; }
     if(s.doing==='coffee' && s.needAction==='hunger'){ s.bubble={text:'Yemek yiyor...', until: now+4000}; }
     s.nextTalk = now + 1200;
@@ -870,6 +915,18 @@
   }
   let conversations = [];
   let nextConvoAt = 0;
+  // Bir karakterin aktif sohbetini nazikçe sonlandırır (rotasyon / oda değişimi sırasında).
+  function stopChat(s) {
+    if (!s || !s.chatBusy) return;
+    for (const c of conversations) {
+      if (c.a === s || c.b === s) {
+        const o = c.a === s ? c.b : c.a;
+        if (o) { o.chatBusy = false; if (o.bubble && activeSpeech.who !== o) o.bubble = null; }
+      }
+    }
+    conversations = conversations.filter(c => c.a !== s && c.b !== s);
+    s.chatBusy = false; if (s.bubble && activeSpeech.who !== s) s.bubble = null;
+  }
 
   const cashierLines = [
     {id:'chat_05', text:'Buyurun, muayene ücreti 250 lira.'},
@@ -885,85 +942,31 @@
     {id:'chat_03', text:'Lütfen sakin olun, herkese tek tek bakıyorum!'}
   ];
   function updateCashier(now){
-    const m = staff.find(s=>s.id==='merve');
-    if(!m || m.leaving || m.boarded) return;
-    // veznede kalsin
-    if(m.atRoom!=='cashier' && rooms.cashier && !m.path.length && !m.pending){
-      m.destRoom = rooms.cashier; m.pending='work'; m.seat=[rooms.cashier.x+1.4, rooms.cashier.y+rooms.cashier.h-1.1];
-      routeNow(m, pathToRoom(m.atRoom, rooms.cashier, m.seat));
-      return;
-    }
-    if(m.path.length || m.pending) return;
-    m.atRoom='cashier'; m.doing='work';
-    // hastalari vezneye yonlendir
-    const patients = staff.filter(p=>/^hasta/.test(p.id) && !p.boarded && !p.leaving && !p.pooled && !p.poolExit);
-    for(const p of patients){
-      if(p.path.length || p.pending) continue;
-      const atCash = p.atRoom==='cashier';
-      if(!atCash && Math.random()<0.08){
-        p.pending='work'; p.doing=null; p.destRoom=rooms.cashier; p.atRoom=p.atRoom||'waiting';
-        p.seat=[rooms.cashier.x+3.2, rooms.cashier.y+1.8];
-        routeNow(p, pathToRoom(p.atRoom, rooms.cashier, p.seat));
-      }
-    }
-    if(now < (m.nextTalk||0)) return;
-    if(!speechFree(now)) { m.nextTalk = now + 800; return; }
-    const patient = patients.find(p=>p.atRoom==='cashier' && !p.path.length);
-    if(patient){
-      const angry = Math.random() < 0.15;
-      if(angry){
-        const line = cashierAngryLines[Math.floor(Math.random()*cashierAngryLines.length)];
-        speakLine(m, line, now, 3600, true);
-        m.nextTalk = now + 9000 + Math.random()*5000;
-        playEffect(pickSound(soundBank.error), 0.06);
-        return;
-      }
-      // manifest'ten vezneye uygun senaryo seç
-      const pool = (cashierDialogues && cashierDialogues.length) ? cashierDialogues : null;
-      const script = pool ? pool[Math.floor(Math.random()*pool.length)] : [
-        {who:'a',id:'chat_10',text:'Merhaba, muayene için ücret ne kadarı'},{who:'b',id:'chat_05',text:'Buyurun, muayene ücreti 250 lira.'}
-      ];
-      // senaryoyu sırayla oynat (01..N), ses bitince sonrakine geç
-      const seq = script.slice(0, 8);
-      let p = Promise.resolve();
-      seq.forEach((line, i) => {
-        const speaker = (i % 2 === 0) ? patient : m;
-        p = p.then(() => {
-          if (!speaker || speaker.boarded) return;
-          return speakLine(speaker, { ...line, id: line.id || ('chat_0'+i) }, performance.now(), 8000, true);
-        }).then(() => new Promise(r => setTimeout(r, 250)));
-      });
-      m.nextTalk = now + (seq.length * 4500) + 3000 + Math.random()*5000;
-      return;
-    }
-    const angry = Math.random() < 0.12;
-    const line = angry ? cashierAngryLines[Math.floor(Math.random()*cashierAngryLines.length)] : cashierLines[Math.floor(Math.random()*cashierLines.length)];
-    speakLine(m, line, now, 3600, true);
-    m.nextTalk = now + (angry ? 9000 : 7000) + Math.random()*5000;
-    if(angry) playEffect(pickSound(soundBank.error), 0.06);
+    // Yeni kadroda vezne görevlisi (sabit Merve) yok; cashier odası boş kalır. Fonksiyon zararsız/boş bırakıldı.
   }
+  const MAX_CONVERSATIONS = 3; // aynı anda en fazla 3 sohbet çifti (ses tek sırada akar)
   function proximityChats(now) {
-    if (conversations.length || now < nextConvoAt) return;
+    if (conversations.length >= MAX_CONVERSATIONS || now < nextConvoAt) return;
     for (const [key, r] of Object.entries(rooms)) {
       if (key === 'hall') continue;
-      const list = staff.filter(s => !s.pooled && !s.leaving && !s.boarded && !s.pinned && !s.poolExit && s.room === key && s.atRoom === key && !s.pending && !s.doing && !s.returning && !s.chatBusy);
+      const list = staff.filter(s => !s.pooled && !s.shuttleCommuter && !s.leaving && !s.boarded && !s.pinned && !s.poolExit && s.room === key && s.atRoom === key && !s.pending && !s.doing && !s.returning && !s.chatBusy);
       if (list.length < 2) continue;
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
         const a = list[i], b = list[j];
-        if (Math.hypot(a.x - b.x, a.y - b.y) > 36) continue;
+        if (Math.hypot(a.x - b.x, a.y - b.y) > 44) continue;
         const script = newsDialogues[Math.floor(Math.random() * newsDialogues.length)];
         if (!script || script.length < 2) continue;
         a.chatBusy = true; b.chatBusy = true; a.path = []; b.path = [];
         a.dir = b.x >= a.x ? 'right' : 'left'; b.dir = a.x >= b.x ? 'right' : 'left';
         conversations.push({ a, b, script, idx: 0, next: now + 350 });
-        nextConvoAt = now + 4000;
+        nextConvoAt = now + 1100 + Math.random() * 900;
         return;
       }
     }
   }
   function updateChats(now) {
     conversations = conversations.filter(c => {
-      const ok = c.a && c.b && !c.a.leaving && !c.b.leaving && !c.a.boarded && !c.b.boarded && !c.a.pooled && !c.b.pooled && !c.a.poolExit && !c.b.poolExit;
+      const ok = c.a && c.b && !c.a.leaving && !c.b.leaving && !c.a.boarded && !c.b.boarded && !c.a.pooled && !c.b.pooled && !c.a.shuttleCommuter && !c.b.shuttleCommuter && !c.a.poolExit && !c.b.poolExit;
       if (!ok) { if(c.a && c.a.bubble && activeSpeech.who!==c.a) c.a.bubble=null; if(c.b && c.b.bubble && activeSpeech.who!==c.b) c.b.bubble=null; if (c.a) c.a.chatBusy = false; if (c.b) c.b.chatBusy = false; return false; }
       return true;
     });
@@ -973,7 +976,7 @@
       if (now < c.next) continue;
       if (!speechFree(now)) { c.next = now + 300; continue; }
       const line = c.script[c.idx];
-      if (!line) { conversations = conversations.filter(x=>x!==c); c.a.chatBusy=false; c.b.chatBusy=false; nextConvoAt = now + 4000 + Math.random()*4000; continue; }
+      if (!line) { conversations = conversations.filter(x=>x!==c); c.a.chatBusy=false; c.b.chatBusy=false; nextConvoAt = now + 1500 + Math.random()*1200; continue; }
       const speaker = line.who === 'a' ? c.a : c.b;
       c.busy = true;
       Promise.resolve(speakLine(speaker, line, now, 6000, true)).then((ok) => {
@@ -981,7 +984,7 @@
         if (ok) {
           c.idx++;
           c.next = performance.now() + 350; // bir sonraki satıra kısa ara
-          if (c.idx >= c.script.length) { conversations = conversations.filter(x=>x!==c); c.a.chatBusy=false; c.b.chatBusy=false; nextConvoAt = performance.now() + 4000 + Math.random()*4000; }
+          if (c.idx >= c.script.length) { conversations = conversations.filter(x=>x!==c); c.a.chatBusy=false; c.b.chatBusy=false; nextConvoAt = performance.now() + 1500 + Math.random()*1200; }
         } else {
           c.next = performance.now() + 400;
         }
@@ -1122,12 +1125,10 @@
     add('psychiatry', RL, midY(579.18, 618.78), false);
     add('toilet', RL, midY(539.58, 579.18), false);
     add('lifts', RL, midY(499.98, 539.58), false);
-    add('archive', RL, midY(460.38, 499.98), false);
     add('admin', RL, midY(420.78, 460.38), false);
     add('support', RL, midY(381.18, 420.78), false);
     add('mola', RH, midY(618.78, 671.58), false);
     add('consult', RC, midY(579.18, 618.78), false);
-    add('stairs', RC, midY(539.58, 579.18), false);
     add('neurology', RC, midY(486.78, 539.58), false);
     add('muayene2', RC, midY(433.98, 486.78), false);
     add('cashier', RC, midY(381.18, 433.98), false);
@@ -1164,21 +1165,25 @@
     [508.08,140.04,0.84,583.92],[344.64,618.36,0.84,52.8],[172.8,261.96,0.84,93.24],[384.24,380.76,0.84,52.8],
     [232.32,261.96,0.84,92.4],
     [129,723.96,379.92,0.84],[292.68,671.16,171.6,0.84],[248.04,657.96,44.64,0.84],[292.68,618.36,171.6,0.84],
-    [292.68,578.76,171.6,0.84],[292.68,539.16,171.6,0.84],[129,499.56,119.04,0.84],[292.68,486.36,171.6,0.84],
-    [129,459.96,119.04,0.84],[292.68,433.56,171.6,0.84],[129,420.36,119.04,0.84],
+    [292.68,539.16,171.6,0.84],[129,499.56,119.04,0.84],[292.68,486.36,171.6,0.84],
+    [292.68,433.56,171.6,0.84],[129,420.36,119.04,0.84],
     [173.64,354.36,59.52,0.84],[129,261.96,335.28,0.84],
     [129,179.64,379.92,0.84],[129,140.04,379.92,0.84]
   ];
   function drawWalls() {
     if (CUSTOM) { drawMapWalls(); return; }
     const vSegs = [], hSegs = [];
+    const entA = 12.15 * TILE, entB = 14.45 * TILE, entY = PGY(262.38);
     for (const [x, y, w, h] of PLAN_WALLS) {
       const gx0 = PGX(x), gx1 = PGX(x + w), gy0 = PGY(y + h), gy1 = PGY(y);
-      if (w < h) vSegs.push({ x: (gx0 + gx1) / 2, y0: gy0, y1: gy1 });
-      else hSegs.push({ y: (gy0 + gy1) / 2, x0: gx0, x1: gx1 });
+      if (w < h) {
+        const sx = (gx0 + gx1) / 2;
+        let ya = Math.min(gy0, gy1), yb = Math.max(gy0, gy1);
+        // Bina ön cephesinin güneyine taşan iç bölme duvarı ön bahçede çizilmez (sağ bariyer kapısı yolu açık kalsın).
+        if (yb > entY + 2 && ya < entY && sx > 4.5 * TILE && sx < 27.4 * TILE) yb = entY;
+        vSegs.push({ x: sx, y0: ya, y1: yb });
+      } else hSegs.push({ y: (gy0 + gy1) / 2, x0: gx0, x1: gx1 });
     }
-    // giriş kapısı boşluğu (bina alt duvarı)
-    const entA = 12.15 * TILE, entB = 14.45 * TILE, entY = PGY(262.38);
     for (const s of vSegs) {
       let parts = [[Math.min(s.y0, s.y1), Math.max(s.y0, s.y1)]];
       for (const d of doorList) {
@@ -1516,15 +1521,15 @@
       { s: 'bookshelf', dx: 3.1, dy: 0.15 }, { s: 'whiteboard', dx: 4.9, dy: 0.15 }, { s: 'clock', dx: 6.6, dy: 0.12 },
       { s: 'filing_cabinet', dx: 6.2, dy: 0.25 }, { s: 'plant_small', dx: 6.95, dy: 0.2 }
     ]);
-    rf(rooms.archive, [
+    rf(rooms.admin, [
       { s: 'filing_cabinet', dx: 0.4, dy: 0.3 }, { s: 'filing_cabinet', dx: 1.0, dy: 0.3 }, { s: 'filing_cabinet', dx: 1.6, dy: 0.3 },
       { s: 'bookshelf', dx: 2.6, dy: 0.15 }, { s: 'bookshelf', dx: 3.6, dy: 0.15 }, { s: 'box_stack', dx: 5.0, dy: 0.4 }, { s: 'box_stack', dx: 5.6, dy: 0.4 },
       { s: 'plant_small', dx: 6.95, dy: 0.2 }, { s: 'clock', dx: 4.4, dy: 0.1 }
     ]);
     rf(rooms.admin, [
-      { e: 'sp_desk-with-pc', dx: 0.3, dy: 0.15 }, { e: 'sp_teal_chair_back', dx: 0.8, dy: 1.78 },
-      { e: 'sp_desk-with-pc', dx: 3.2, dy: 0.15 }, { e: 'sp_teal_chair_back', dx: 3.7, dy: 1.78 },
-      { s: 'filing_cabinet', dx: 6.1, dy: 0.25 }, { s: 'plant_small', dx: 6.95, dy: 0.2 }, { s: 'clock', dx: 5.4, dy: 0.1 }
+      { e: 'sp_desk-with-pc', dx: 0.3, dy: 2.72 }, { e: 'sp_teal_chair_back', dx: 0.8, dy: 4.35 },
+      { e: 'sp_desk-with-pc', dx: 3.2, dy: 2.72 }, { e: 'sp_teal_chair_back', dx: 3.7, dy: 4.35 },
+      { s: 'filing_cabinet', dx: 6.1, dy: 2.82 }, { s: 'plant_small', dx: 6.95, dy: 2.77 }, { s: 'clock', dx: 5.4, dy: 2.67 }
     ]);
     rf(rooms.support, [
       { s: 'desk', dx: 0.4, dy: 0.45 }, { s: 'chair_office_down', dx: 0.55, dy: 1.3 }, { e: 'sp_PC1', dx: 0.45, dy: 0.4 },
@@ -1611,8 +1616,8 @@
       { e: 'desk_chart', dx: 1.05, dy: 0.62 }, { e: 'desk_mug', dx: 0.5, dy: 1.0 }, { s: 'chairBlueFront', dx: 1.45, dy: 1.25 }
     ]);
     rf(rooms.admin, [
-      { s: 'chairRedBack', dx: 5.5, dy: 1.72 }, { e: 'desk_chart', dx: 2.35, dy: 0.5 }, { e: 'desk_mug', dx: 3.05, dy: 0.55 }, { e: 'desk_pencil_cup', dx: 2.1, dy: 0.35 },
-      { e: 'csk_drink_coffee_can', dx: 5.0, dy: 0.5 }
+      { s: 'chairRedBack', dx: 5.5, dy: 4.29 }, { e: 'desk_chart', dx: 2.35, dy: 3.07 }, { e: 'desk_mug', dx: 3.05, dy: 3.12 }, { e: 'desk_pencil_cup', dx: 2.1, dy: 2.92 },
+      { e: 'csk_drink_coffee_can', dx: 5.0, dy: 3.07 }
     ]);
     rf(rooms.consult, [
       { e: 'desk_monitor', dx: 0.66, dy: 0.55 }, { e: 'desk_keyboard', dx: 0.68, dy: 1.1 }, { e: 'desk_mug', dx: 1.08, dy: 0.55 },
@@ -1647,8 +1652,52 @@
     rf(rooms.foyer, [
       { e: 'csk_shopping_bag', dx: 1.9, dy: 0.35 }, { e: 'csk_cardboard', dx: 0.35, dy: 3.9 }, { e: 'desk_mug', dx: 2.9, dy: 0.55 }
     ]);
-    rf(rooms.archive, [
+    rf(rooms.admin, [
       { e: 'csk_cardboard', dx: 6.15, dy: 0.35 }, { e: 'csk_toilet_rolls', dx: 6.1, dy: 1.9 }, { e: 'desk_paper_ball', dx: 6.9, dy: 1.2 }
+    ]);
+    // ---- Ek mobilya: koltuk, masa, sandalye, dolap ----
+    rf(rooms.psychiatry, [
+      { s: 'sofa', dx: 2.9, dy: 1.45 }, { s: 'coffee_table', dx: 4.95, dy: 1.72 }, { s: 'chairBlueFront', dx: 5.9, dy: 1.55 },
+      { s: 'chairRedBack', dx: 1.45, dy: 1.6 }, { s: 'filing_cabinet', dx: 6.35, dy: 1.35 }
+    ]);
+    rf(rooms.neurology, [
+      { s: 'sofa', dx: 0.45, dy: 2.45 }, { s: 'coffee_table', dx: 2.55, dy: 2.68 }, { s: 'chairOrangeFront', dx: 3.45, dy: 2.58 },
+      { s: 'chairPinkBack', dx: 4.35, dy: 2.55 }, { s: 'filing_cabinet', dx: 8.45, dy: 2.4 }
+    ]);
+    rf(rooms.muayene2, [
+      { s: 'sofa', dx: 0.4, dy: 2.3 }, { s: 'chairBlueFront', dx: 2.5, dy: 2.48 }, { s: 'chairOrangeFront', dx: 4.2, dy: 2.5 },
+      { s: 'sofa', dx: 6.3, dy: 2.35 }, { s: 'chairPinkBack', dx: 8.35, dy: 2.5 }, { s: 'filing_cabinet', dx: 8.55, dy: 0.3 }
+    ]);
+    rf(rooms.consult, [
+      { s: 'sofa', dx: 1.95, dy: 1.8 }, { s: 'coffee_table', dx: 4.05, dy: 1.95 }, { s: 'chairOrangeBack', dx: 5.05, dy: 1.85 },
+      { s: 'filing_cabinet', dx: 7.45, dy: 1.45 }, { s: 'chairBlueFront', dx: 8.55, dy: 1.9 }, { s: 'chairRedBack', dx: 9.6, dy: 1.95 }
+    ]);
+    rf(rooms.support, [
+      { s: 'sofa', dx: 2.8, dy: 1.45 }, { s: 'coffee_table', dx: 4.85, dy: 1.68 }, { s: 'chairOrangeFront', dx: 5.8, dy: 1.55 },
+      { s: 'filing_cabinet', dx: 6.3, dy: 1.35 }
+    ]);
+    rf(rooms.account, [
+      { s: 'coffee_table', dx: 2.0, dy: 2.3 }, { s: 'chairPinkBack', dx: 2.85, dy: 2.5 }, { s: 'chairBlueFront', dx: 3.65, dy: 2.5 },
+      { s: 'filing_cabinet', dx: 4.0, dy: 1.55 }
+    ]);
+    rf(rooms.admin, [
+      { s: 'sofa', dx: 1.95, dy: 1.5 }, { s: 'coffee_table', dx: 4.0, dy: 1.72 }, { s: 'chairBlueFront', dx: 4.9, dy: 1.5 }, { s: 'chairRedBack', dx: 5.8, dy: 1.55 },
+      { s: 'sofa', dx: 4.3, dy: 4.2 }, { s: 'coffee_table', dx: 6.45, dy: 4.35 }, { s: 'chairOrangeBack', dx: 2.55, dy: 4.45 }, { s: 'chairPinkBack', dx: 1.85, dy: 4.45 },
+      { s: 'filing_cabinet', dx: 6.9, dy: 3.5 }
+    ]);
+    rf(rooms.mola, [
+      { s: 'sofa', dx: 7.6, dy: 0.55 }, { s: 'coffee_table', dx: 9.6, dy: 0.8 }, { s: 'chairOrangeFront', dx: 8.1, dy: 2.4 },
+      { s: 'chairBlueFront', dx: 9.05, dy: 2.4 }, { s: 'filing_cabinet', dx: 9.95, dy: 1.9 }
+    ]);
+    rf(rooms.waiting, [
+      { s: 'chairRedBack', dx: 6.7, dy: 0.95 }, { s: 'chairBlueFront', dx: 7.6, dy: 0.95 }, { s: 'sofa', dx: 3.25, dy: 4.05 },
+      { s: 'coffee_table', dx: 5.35, dy: 4.25 }
+    ]);
+    rf(rooms.reception, [
+      { s: 'chairRedBack', dx: 3.2, dy: 1.6 }, { s: 'filing_cabinet', dx: 3.85, dy: 1.35 }, { s: 'coffee_table', dx: 4.05, dy: 1.78 }
+    ]);
+    rf(rooms.cashier, [
+      { s: 'sofa', dx: 1.9, dy: 2.35 }, { s: 'chairBlueFront', dx: 0.35, dy: 2.45 }
     ]);
     // koridor süsleri
     const cor = { x: PGX(247.62) / TILE, y: PGY(658.38) / TILE };
@@ -1839,27 +1888,83 @@
       ctx.restore();
     }
     if (s.leaving) txt(s.name.split(' ')[0], s.x, s.y - 36, '#fff0c7', 6, 'center');
-    if (selected !== s && s.bubble && s.bubble.until > performance.now()) speechBubble(s.x, s.y - 46, s.bubble.text);
+    const showBubble = selected !== s && s.bubble && s.bubble.until > performance.now();
+    if (showBubble) speechBubble(s.x, s.y - 46, s.bubble.text);
+    // MERVE'nin kalbi: her zaman görünür (yürürken/dururken/kahveye giderken, seçili olsa da olmasa da).
+    // Konuşma balonunun veya seçim kartının ÜSTÜNDE durur; diğer karakterlerde kalp yoktur.
+    if (s.id === 'merve') {
+      let hy = s.y - 40;
+      if (selected === s) hy = s.y - 119; // seçim kartı s.y-110..s.y-38 arasında; kalp onun üstünde
+      else if (showBubble) { const bl = Math.max(1, Math.min(2, wrapText(s.bubble.text, 120, 7).length)); hy = (s.y - 46) - (bl * 10 + 8) / 2 - 9; }
+      drawHeart(s.x, hy, 0.95, animTime()); // olcek: 0.95 -> ~13px genislik (r dogrudan canvas scale)
+    }
+  }
+  // Canvas path ile pembe kalp: iki üst lob + alt sivri uç, koyu dış hat, #e8436f dolgu, hafif nabız.
+  function drawHeart(cx, cy, r, t) {
+    const sc = r * (1 + 0.10 * Math.sin(t * 5));
+    ctx.save();
+    ctx.translate(Math.round(cx), Math.round(cy));
+    ctx.scale(sc, sc);
+    ctx.beginPath();
+    ctx.moveTo(0, 5);
+    ctx.bezierCurveTo(-7, 0, -7, -5, -3.5, -5);
+    ctx.bezierCurveTo(-1, -5, 0, -3, 0, -1.5);
+    ctx.bezierCurveTo(0, -3, 1, -5, 3.5, -5);
+    ctx.bezierCurveTo(7, -5, 7, 0, 0, 5);
+    ctx.closePath();
+    ctx.fillStyle = '#e8436f'; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#3a1420'; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.fillRect(-3.3, -3.7, 1.7, 1.7);
+    ctx.restore();
+  }
+  // Servis aracı renk paleti: her turda başka renk servis gelir (yeşil varsayılan → kırmızı → mavi → turuncu → mor).
+  const busTintCache = new Map();
+  function busShade(hex, f) {
+    const n = parseInt(String(hex).replace('#', ''), 16);
+    const r = Math.max(0, Math.min(255, Math.round(((n >> 16) & 255) * f)));
+    const g = Math.max(0, Math.min(255, Math.round(((n >> 8) & 255) * f)));
+    const b = Math.max(0, Math.min(255, Math.round((n & 255) * f)));
+    return `rgb(${r},${g},${b})`;
+  }
+  // vehBus görselinin renk tonlu (tinted) kopyası: offscreen canvas + source-atop, renk başına önbellek.
+  function busTinted(col) {
+    if (!vehBus.ready) return null;
+    let cv = busTintCache.get(col);
+    if (cv) return cv;
+    try {
+      cv = document.createElement('canvas');
+      cv.width = vehBus.naturalWidth; cv.height = vehBus.naturalHeight;
+      const g = cv.getContext('2d');
+      g.drawImage(vehBus, 0, 0);
+      g.globalCompositeOperation = 'source-atop'; // sadece görselin dolu piksellerini renklendir (beyaz gövde hafif tonlanır)
+      g.globalAlpha = 0.55;
+      g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      busTintCache.set(col, cv);
+      return cv;
+    } catch (e) { return null; }
   }
   function busSprite() {
     if (bus.state === 'departed') return;
-    const x = bus.x * TILE, y = bus.y * TILE;
-    // Modern sehir otobusu (assets/oyun/veh_bus.png = Bus Station Bus5)
+    const x = bus.px * TILE, y = bus.y * TILE;
+    const col = BUS_PALETTE[((bus.color % BUS_PALETTE.length) + BUS_PALETTE.length) % BUS_PALETTE.length];
+    // Modern sehir otobusu (assets/oyun/veh_bus.png = Bus Station Bus5) — renk tonunda
     if (vehBus.ready) {
       const w = 172, h = Math.round(w * vehBus.naturalHeight / vehBus.naturalWidth);
       ctx.fillStyle = 'rgba(18,24,30,0.34)';
       ctx.fillRect(Math.round(x - 16), Math.round(y + 46), w - 12, 12);
-      ctx.drawImage(vehBus, Math.round(x - 16), Math.round(y - 10), w, h);
+      ctx.drawImage(busTinted(col) || vehBus, Math.round(x - 16), Math.round(y - 10), w, h);
     } else {
+      // Görsel hazır değilse renkli vektör çizim fallback'i
       box(x + 3, y + 28, 117, 8, '#2b3539');
-      box(x, y + 8, 120, 27, '#b56d37'); box(x + 4, y + 3, 112, 28, '#e7a257');
+      box(x, y + 8, 120, 27, busShade(col, 0.72)); box(x + 4, y + 3, 112, 28, col);
       for (let i = 0; i < 4; i++) { box(x + 9 + i * 24, y + 7, 19, 11, '#597e91'); box(x + 11 + i * 24, y + 8, 15, 7, '#a9d0ce'); }
       box(x + 105, y + 12, 9, 12, '#6d92a0'); box(x + 16, y + 30, 17, 12, '#252e3e'); box(x + 88, y + 30, 17, 12, '#252e3e');
       box(x + 20, y + 33, 9, 6, '#a7acb7'); box(x + 92, y + 33, 9, 6, '#a7acb7');
       txt('SERVİS', x + 60, y + 26, '#fff0d4', 6, 'center');
     }
   }
-  // Saat HER ZAMAN gercek Istanbul saatidir; asla sifirlanmaz / oyun hizindan etkilenmez.
+  // Gercek Istanbul gun/tarih bilgisi (ust bar tarih rozeti) icin; oyun saati (gameMinutes) ayri ilerler.
   const TZ = 'Europe/Istanbul';
   const tzClock = new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
   const tzDay = new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, weekday: 'long' });
@@ -1879,7 +1984,11 @@
     }
     return clockCache;
   }
-  function clockText() { return istanbulClock().time; }
+  // Oyun saati: gameMinutes -> 24 saatlik HH:MM (asla 08:00'e sifirlanmaz, hizla ilerler).
+  function clockText() {
+    const total = ((Math.floor(gameMinutes) % 1440) + 1440) % 1440;
+    return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+  }
   function render() {
     applyCam();
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#5b5f63'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
@@ -1904,231 +2013,337 @@
     s.needs = { coffee: 100, hunger: 100, energy: 100 }; s.needAction = null; s.sleepUntilMin = 0;
     s.nextDecision = performance.now() + rand(15000, 45000);
   });
-  // ---- İçerideki aktif kadro: HER ZAMAN 20 personel + 10 hasta = 30 kişi ----
-  // Her odada en az 4 personel sabit (odası içinde hareket eder; sadece kahve/yemek için çıkar).
+  // ---- İçerideki aktif kadro: HER ZAMAN 15 personel (tamamı odalarda) + 10 hasta = 25 kişi (MAX_PEOPLE) ----
+  // Servis yolcuları yedek (pooled) personeldir; yürürken geçici olarak görünürler, bu 25'e / panele sayılmazlar.
   // ==========================================================================
   //  ODA GÖREV DÜZENİ  (ÖNEMLİ — ASLA UNUTMA!)
   //  --------------------------------------------------------------------------
-  //  1) 5 ana odada (PSİKİYATRİ, NÖROLOJİ, MUAYENE ODASI 02, DANIŞMA, VEZNE)
-  //     HER ZAMAN 3'er personel görevlidir; bu 3 kişi odanın İÇİNDE yavaşça
-  //     sürekli dolaşır (odadan kafalarına göre çıkmazlar).
-  //  2) HER 30 OYUN DAKİKASINDA oda kadroları değişir: her odadan 1 kişi çıkar,
-  //     döngüdeki sıradaki odaya girer; yerine önceki odadan 1 kişi gelir.
-  //     Böylece odalara sürekli personel girip çıkar ve 3 kişi sayısı korunur.
-  //  3) MOLA ODASI'nda HER ZAMAN en az 1, en fazla 5 personel oturur (düzen: 3).
-  //     30 dakikada bir 2 mola personeli ile 2 gezici personel yer değiştirir;
-  //     mola hiç boş kalmaz ve hiçbir zaman 5 kişiyi geçmez.
-  //  4) 2 GEZİCİ personel bütün odalara sürekli girip çıkar, içeride dolanır.
-  //  5) Kahve/yemek/uyku ihtiyacı gelince kantine gider, sonra görevli olduğu
-  //     odaya geri döner.
+  //  HER ODADA HER ZAMAN AŞAĞIDAKİ KADRO BULUNUR (toplam 15 oda slotu; flex / mola sitter / gezici yedek YOK):
+  //   • PSİKİYATRİ     : 1 doktor (aylin) + 1 hasta
+  //   • NÖROLOJİ       : 1 doktor (murat) + 1 hasta
+  //   • MUAYENE 02     : 1 doktor (dok_1) + 1 hasta        (hemşire yok)
+  //   • GÖRÜŞME ODASI  : 1 doktor (dok_2) + 2 hasta          (hemşire yok; elif yedek/commuter havuzunda)
+  //   • MUHASEBE       : 2 danışman (okan, pers_2) — yalnız bu odada
+  //   • DESTEK BİRİMİ  : 3 personel (pers_1, pers_4, pers_5)
+  //   • PERSONEL/İDARİ : 5 idari personel (yon_1..yon_5, rol 'admin'; isimleri Yönetici kalır)
+  //   • VEZNE (cashier): 1 vezne görevlisi — Merve Yılmaz TÜRKOĞLU (merve) — rotasyona girmez, odasında kalır;
+  //       odasında rastgele dolaşır/10 dk bekler, ~60-90 oyun dk'da bir kantin oturma alanına kahveye gidip döner
+  //   • DANIŞMA (reception): bu kadroda görevli yok (oda boş kalır)
+  //   • ANA HOL/BEKLEME: 5 SOSYAL hasta — ANA HOL / kapı önünde beklemez! KANTİN OTURMA ALANI (lounge) ↔
+  //       MOLA ODASI arasında dönüşümlü takılır, koltukta 10-20 oyun dk kalıp sohbet eder (mola'da her zaman 1-5 kişi)
+  //   • DİĞER HASTALAR : GÖRÜŞME 2, PSİKİYATRİ 1, NÖROLOJİ 1, MUAYENE 1 (toplam 10 hasta; kendi odalarında dolaşır)
+  //  HER 30 OYUN DAKİKASINDA (yedek personel yok; sadece karşılıklı yer değiştirme):
+  //   • 1 admin personeli ↔ 1 support personeli yer değiştirir (admin 5, support 3 korunur).
+  //   • Doktorlar (4) dönüşümlü: 1. tur psychiatry ↔ neurology; 2. tur muayene2 ↔ consult (sonra başa döner).
+  //     İkisi de karşı odanın içine hızlıca yürür; varınca atRoom güncellenir ve odada dolanmaya devam eder.
+  //   • Muhasebe (2 danışman) kendi arasında oda içi yer değiştirir (2 kişi odada kalır).
+  //   • VEZNE (merve, cashier) rotasyona DAHİL DEĞİL; odasında kalır (yalnız kendi kahve molasına gider).
+  //   • Her hasta odasına yeni hasta yürüyerek girer, varınca eski hasta çıkıp gider (slot sayıları korunur).
   // ==========================================================================
-  const STAFF_ROOMS = ['psychiatry', 'neurology', 'muayene2', 'reception', 'cashier'];
-  const ROOM_QUOTA = 3;                 // her odada HER ZAMAN 3 personel
-  const BREAK_ROOM = 'mola';
-  const BREAK_MIN = 1, BREAK_MAX = 5;   // mola odasında aynı anda en az 1, en fazla 5 kişi
-  const ROVER_COUNT = 2;                // sürekli odalara girip çıkan gezici personel
-  const STAFF_ROTATE_MIN = 30;          // 30 oyun dakikasında bir kadro değişimi
-  const ROVER_ROOMS = ['consult', 'archive', 'admin', 'support', 'buffet', 'kantin', 'lounge', 'foyer', 'hall', 'waiting'];
+  const STAFF_ROTATE_MIN = 30;            // 30 oyun dakikasında bir personel rotasyonu
   const MOLA_SEATS = rooms.mola ? [
     [rooms.mola.x + 1.15, rooms.mola.y + 1.50], [rooms.mola.x + 3.10, rooms.mola.y + 1.55],
     [rooms.mola.x + 4.75, rooms.mola.y + 1.50], [rooms.mola.x + 2.20, rooms.mola.y + 2.55],
     [rooms.mola.x + 5.60, rooms.mola.y + 2.50]
   ] : [[18, 7], [20, 7], [22, 7], [19, 8], [23, 8]];
-  const ACTIVE_ROOMS = {
-    psychiatry: ['aylin','kaan','dok_1','dok_2'],
-    neurology:  ['murat','emre','ipek','hems_1'],
-    muayene2:   ['elif','dok_3','hems_2','hems_3'],
-    reception:  ['selin','zeynep','gizem','pers_1'],
-    cashier:    ['merve','pers_2','pers_3','pers_4']
+  // Aktif 15 personelin başlangıç rolü — aynı zamanda aktif kadro listesi (15 personel + 10 hasta = 25 = MAX_PEOPLE).
+  // 15 id: aylin, murat, dok_1, dok_2 (doktor) · okan, pers_2 (danışman) · pers_1, pers_4, pers_5 (destek) ·
+  //        yon_1..yon_5 (idari) · merve (vezne/cashier — rotasyona girmez)
+  // Dışarıda kalanlar (kaan, ipek, emre, elif, hems_1, pers_3, zeynep, gizem, pers_6, dok_3, pers_7, ...) yedek/commuter havuzundadır.
+  const DUTY_ROLE = {
+    aylin:'doctor', murat:'doctor', dok_1:'doctor', dok_2:'doctor',
+    okan:'consultant', pers_2:'consultant',
+    pers_1:'support', pers_4:'support', pers_5:'support',
+    yon_1:'admin', yon_2:'admin', yon_3:'admin', yon_4:'admin', yon_5:'admin',
+    merve:'cashier'
   };
-  const activeWorkerIds = new Set();
-  staff.forEach(s => { s.pooled = true; s.shift = 99999; s.poolExit = false; s.chatBusy = false; s.walkMul = /^hasta/.test(s.id) ? 1 : 0.42; s.duty = null; s.dutyRoom = null; s.molaSlot = -1; s.roverVisits = 0; });
+  // Rol -> oda slotları (hangi odada kaç kişi) — toplam 15 oda slotu (flex/mola/gezici yok)
+  const STAFF_SLOTS = [
+    { room:'psychiatry', role:'doctor' },
+    { room:'neurology',  role:'doctor' },
+    { room:'muayene2',   role:'doctor' },
+    { room:'consult',    role:'doctor' },
+    { room:'account',    role:'consultant' },
+    { room:'account',    role:'consultant' },
+    { room:'support',    role:'support' },
+    { room:'support',    role:'support' },
+    { room:'support',    role:'support' },
+    { room:'admin',      role:'admin' },
+    { room:'admin',      role:'admin' },
+    { room:'admin',      role:'admin' },
+    { room:'admin',      role:'admin' },
+    { room:'admin',      role:'admin' },
+    { room:'cashier',    role:'cashier' }
+  ];
+  const ROLE_MEMBERS = {};
+  for (const id of Object.keys(DUTY_ROLE)) { const r = DUTY_ROLE[id]; (ROLE_MEMBERS[r] = ROLE_MEMBERS[r] || []).push(id); }
+  const activeWorkerIds = new Set(Object.keys(DUTY_ROLE));
+  staff.forEach(p => { p.pooled = true; p.shift = 99999; p.poolExit = false; p.chatBusy = false; p.walkMul = /^hasta/.test(p.id) ? 1 : 0.42; p.duty = null; p.dutyRoom = null; p.dutyRole = null; p.stayUntilMin = 0; p.social = false; p.patientSlot = null; p.patientIncoming = null; });
 
+  function clearStaffAction(p) {
+    stopChat(p);
+    if (p.seat) { releaseSeat(p.seat); p.seat = null; }
+    p.pending = null; p.doing = null; p.returning = false; p.needAction = null; p.sleepUntilMin = 0; p.bubble = null; p.path = []; p.chatBusy = false; p.moving = false;
+  }
   // Odanın içinde duvara değmeyen (navigasyon ızgarasında serbest) rastgele nokta seçer.
   function freePosInRoom(key) {
     for (let i = 0; i < 16; i++) { const pt = roomPos(key); if (!buildNavMask() || navFree(pt[0], pt[1])) return pt; }
     return roomPos(key);
   }
-  function clearStaffAction(s) {
-    if (s.seat) { releaseSeat(s.seat); s.seat = null; }
-    s.pending = null; s.doing = null; s.returning = false; s.needAction = null; s.sleepUntilMin = 0; s.bubble = null; s.path = []; s.chatBusy = false; s.moving = false;
+  // Personeli (rotasyonla) yeni odasına yürütür: rol/oda bilgisi yürüyüş başında güncellenir; pending='duty' ile
+  // varınca arriveRoutine atRoom'u günceller, odada dolanmaya devam eder. Oda sayısı karşılıklı takasla korunur.
+  function sendStaffToRoom(p, roomKey, role, speed, now) {
+    // 25 kişi sınırı nedeniyle yedek personel yok: oda değişimi ANINDA yapılır (karşılıklı yer değiştirme).
+    // Böylece "her odada her zaman X kişi" kuralı rotasyon anında bile bozulmaz (oda asla boş kalmaz).
+    if (!rooms[roomKey]) return;
+    if (p.chatBusy) stopChat(p);
+    clearStaffAction(p);
+    const spot = freePosInRoom(roomKey);
+    p.duty = 'room'; p.dutyRole = role; p.dutyRoom = roomKey; p.room = roomKey; p.destRoom = roomKey; p.atRoom = roomKey;
+    p.x = spot[0]; p.y = spot[1]; p.path = []; p.moving = false; p.pending = null; p.doing = null; p.returning = false;
+    p.walkMul = 0.42; p.stayUntilMin = gameMinutes + STAY_MIN; p.nextDecision = now + 900; p.animT = 0;
+    p.state = rooms[roomKey] ? rooms[roomKey].name : p.state;
   }
-  // Personeli görevli olduğu odanın içine gönderir; varınca odada yavaşça dolanmaya başlar.
-  function sendToDutyRoom(s, rk, now) {
-    const r = rooms[rk]; if (!r) return;
-    clearStaffAction(s);
-    s.duty = 'room'; s.dutyRoom = rk; s.room = rk; s.destRoom = rk; s.molaSlot = -1; s.pinned = false;
-    s.walkMul = 0.42;
-    if (s.atRoom === rk) { s.nextDecision = now + 150; return; }
-    s.pending = 'duty';
-    const spot = [rand(r.x + 0.7, r.x + r.w - 0.7), rand(r.y + 0.8, r.y + r.h - 0.8)];
-    routeNow(s, pathToRoom(s.atRoom, rk, spot));
-  }
-  // Personeli mola odasındaki koltuğa oturtur (mola kapasitesi en fazla 5).
-  function sendToMola(s, slot, now) {
-    clearStaffAction(s);
-    s.duty = 'mola'; s.dutyRoom = BREAK_ROOM; s.room = BREAK_ROOM; s.destRoom = BREAK_ROOM; s.pinned = false;
-    s.molaSlot = slot; s.seat = MOLA_SEATS[slot] || MOLA_SEATS[0];
-    const seat = s.seat;
-    if (s.atRoom === BREAK_ROOM) {
-      s.x = seat[0] * TILE; s.y = seat[1] * TILE; s.doing = 'mola'; s.actUntil = Infinity; s.moving = false; s.nextDecision = now + 1e9;
-      s.bubble = { text: 'Molada...', until: now + 5000 }; return;
+  // ---- ROTASYON (30 oyun dakikasında bir; yedek personel YOK, sadece karşılıklı yer değiştirme) ----
+  let nextStaffRotateMin = 0, staffRotateCount = 0, doctorRotCount = 0, merveCoffeeAt = 0;
+  const rotBags = {};
+  // Karıştırılmış torbadan sıradaki kişiyi seçer (aynı kişiler sürekli aynı yere gitmesin: rastgele + karıştırılmış sıra).
+  function rotNext(bagKey, items) {
+    if (!items.length) return null;
+    const ids = items.map(p => p.id);
+    let bag = (rotBags[bagKey] || []).filter(id => ids.includes(id));
+    if (!bag.length) {
+      bag = ids.slice();
+      for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
     }
-    s.pending = 'mola';
-    routeNow(s, pathToRoom(s.atRoom, BREAK_ROOM, seat));
+    const id = bag.pop(); rotBags[bagKey] = bag;
+    return items.find(p => p.id === id) || null;
   }
-  // Personeli gezici yapar: bütün odalara girip çıkar.
-  function sendToRover(s, now) {
-    clearStaffAction(s);
-    s.duty = 'rover'; s.dutyRoom = null; s.molaSlot = -1; s.roverVisits = 2;
-    s.room = s.atRoom || 'hall'; s.nextDecision = now + rand(100, 600);
-  }
-  function slotFree() {
-    const used = new Set(staff.filter(s => s.duty === 'mola' && s.molaSlot >= 0).map(s => s.molaSlot));
-    for (let i = 0; i < MOLA_SEATS.length; i++) if (!used.has(i)) return i;
-    return 0;
-  }
-  // Gezici personel: sırayla farklı odalara girer, içeride kısa süre dolanır, sonra başka odaya geçer.
-  function roverStep(s, now) {
-    const cur = s.atRoom;
-    if (cur && cur !== BREAK_ROOM && cur !== 'hall' && (s.roverVisits || 0) < 2 && rooms[cur]) {
-      const r = rooms[cur];
-      const padX = Math.min(0.6, r.w * 0.24), padY = Math.min(0.55, r.h * 0.26);
-      const tx = rand(r.x + padX, r.x + r.w - padX), ty = rand(r.y + padY, r.y + r.h - padY);
-      s.room = cur; s.dutyRoom = null; s.doing = null; s.pending = null; s.walkMul = 0.42;
-      routeNow(s, [{ x: tx * TILE, y: ty * TILE }]);
-      s.roverVisits = (s.roverVisits || 0) + 1;
-      s.nextDecision = now + 1400 + Math.random() * 1400;
-      return;
-    }
-    const choices = ROVER_ROOMS.filter(k => k !== cur && rooms[k]);
-    if (!choices.length) { s.nextDecision = now + 3000; return; }
-    const key = choices[Math.floor(Math.random() * choices.length)];
-    const r = rooms[key];
-    s.room = key; s.dutyRoom = null; s.doing = null; s.pending = 'duty'; s.destRoom = key; s.walkMul = 0.42;
-    const spot = [rand(r.x + 0.7, r.x + r.w - 0.7), rand(r.y + 0.8, r.y + r.h - 0.8)];
-    routeNow(s, pathToRoom(s.atRoom, key, spot));
-    s.roverVisits = 0;
-    s.nextDecision = now + 600;
-  }
-  let nextStaffRotateMin = 0, staffRotateCount = 0;
-  // HER 30 OYUN DAKIKASINDA ÇAĞRILIR: oda kadrolarını ve mola nöbetini değiştirir.
+  // Vezne (cashier / merve) rotasyon DIŞI: başka odaya gönderilmez, yalnız kendi kahve molasına gider.
+  const rotReady = p => !!(p && !p.pooled && !p.shuttleCommuter && !/^hasta/.test(p.id) && p.duty === 'room' && p.dutyRoom && p.atRoom === p.dutyRoom && !p.pending && !p.returning && !p.doing && p.dutyRole !== 'cashier' && p.dutyRoom !== 'cashier' && p.id !== 'merve');
   function rotateStaffDuties() {
     const now = performance.now();
     staffRotateCount++;
-    // --- 1) ODA DÖNGÜSÜ: her odadan 1 kişi çıkar, sıradaki odaya girer ---
-    // (Vezne'deki Merve sabit kalır; onun yanındaki 2 kişi döner. Her oda 1 verir, 1 alır -> hep 3 kişi.)
-    const movers = [];
-    STAFF_ROOMS.forEach((rk, i) => {
-      const occ = staff.filter(s => !s.pooled && s.duty === 'room' && s.dutyRoom === rk && !s.cashier && s.id !== 'merve');
-      if (!occ.length) { movers.push(null); return; }
-      movers.push(occ[(staffRotateCount + i) % occ.length]);
-    });
-    STAFF_ROOMS.forEach((rk, i) => {
-      const mover = movers[i]; if (!mover) return;
-      const dest = STAFF_ROOMS[(i + 1) % STAFF_ROOMS.length];
-      sendToDutyRoom(mover, dest, now);
-    });
-    // --- 2) MOLA DEĞİŞİMİ: 2 mola personeli ile 2 gezici yer değiştirir ---
-    const molaStaff = staff.filter(s => !s.pooled && s.duty === 'mola' && s.molaSlot >= 0);
-    const rovers = staff.filter(s => !s.pooled && s.duty === 'rover');
-    const n = Math.min(2, molaStaff.length, rovers.length);
-    for (let i = 0; i < n; i++) {
-      const sitter = molaStaff[i], rover = rovers[i];
-      const slot = sitter.molaSlot;
-      sendToMola(rover, slot, now);     // gezici oturur (mola hep dolu kalır)
-      sendToRover(sitter, now);         // mola personeli gezmeye çıkar
+    const workers = staff.filter(p => !p.pooled && !p.shuttleCommuter && !/^hasta/.test(p.id));
+    // 1) ADMIN ↔ SUPPORT: 1 admin personeli ile 1 support personeli odalarını karşılıklı değiştirir (admin 5, support 3 korunur).
+    const admins = workers.filter(p => rotReady(p) && p.dutyRoom === 'admin' && p.dutyRole === 'admin');
+    const supports = workers.filter(p => rotReady(p) && p.dutyRoom === 'support' && p.dutyRole === 'support');
+    let swapped = false;
+    if (admins.length && supports.length) {
+      const a = rotNext('admin', admins), b = rotNext('support', supports);
+      if (a && b) { sendStaffToRoom(a, 'support', 'support', 1.2, now); sendStaffToRoom(b, 'admin', 'admin', 1.2, now); swapped = true; }
     }
-    // --- 3) GÜVENLİK: mola sayısı her zaman 1..5 arasında ---
-    let molaCount = staff.filter(s => !s.pooled && !/^hasta/.test(s.id) && s.duty === 'mola').length;
-    if (molaCount < BREAK_MIN) {
-      const cand = staff.find(s => !s.pooled && s.duty === 'rover' && !/^hasta/.test(s.id));
-      if (cand) { sendToMola(cand, slotFree(), now); molaCount++; }
+    // 2) DOKTORLAR (4): dönüşümlü çiftler — 1. tur psychiatry ↔ neurology, 2. tur muayene2 ↔ consult (sonra başa döner).
+    const docPairs = [['psychiatry', 'neurology'], ['muayene2', 'consult']];
+    const pair = docPairs[doctorRotCount % docPairs.length]; doctorRotCount++;
+    const dA = workers.find(p => rotReady(p) && p.dutyRoom === pair[0] && p.dutyRole === 'doctor');
+    const dB = workers.find(p => rotReady(p) && p.dutyRoom === pair[1] && p.dutyRole === 'doctor');
+    if (dA && dB) { sendStaffToRoom(dA, pair[1], 'doctor', 1.2, now); sendStaffToRoom(dB, pair[0], 'doctor', 1.2, now); swapped = true; }
+    // 3) MUHASEBE (2 danışman): kendi aralarında oda içi yer değiştirir (2 kişi odada kalır).
+    const accs = workers.filter(p => rotReady(p) && p.dutyRoom === 'account' && p.dutyRole === 'consultant');
+    if (accs.length >= 2) {
+      const x = accs[0], y = accs[1];
+      const ax = x.x, ay = x.y, bx = y.x, by = y.y;
+      stopChat(x); stopChat(y);
+      x.walkMul = 1.1; y.walkMul = 1.1; x.stayUntilMin = 0; y.stayUntilMin = 0;
+      routeNow(x, [{ x: bx, y: by }]); routeNow(y, [{ x: ax, y: ay }]);
+      x.nextDecision = now + 600; y.nextDecision = now + 600;
     }
-    while (molaCount > BREAK_MAX) {
-      const extra = staff.find(s => !s.pooled && s.duty === 'mola' && !/^hasta/.test(s.id));
-      if (!extra) break;
-      sendToRover(extra, now); molaCount--;
-    }
+    // 4) Consult hemşiresi tek: doktor takasına karışmaz, odasında kalır.
     nextStaffRotateMin = gameMinutes + STAFF_ROTATE_MIN;
+    if (swapped) toast('30 dakika doldu: odalarda personel değişimi yapıldı.');
   }
 
-  // --- Başlangıç atamaları: 5 oda x 3 = 15 kişi + 3 mola + 2 gezici = 20 personel ---
-  const workerIds = [];
-  for (const rk of STAFF_ROOMS) { const ids = ACTIVE_ROOMS[rk] || []; for (let i = 0; i < ROOM_QUOTA && i < ids.length; i++) workerIds.push({ id: ids[i], room: rk }); }
-  for (const id of Object.values(ACTIVE_ROOMS).flat()) if (!workerIds.some(w => w.id === id)) workerIds.push({ id, room: null });
-  const flexList = workerIds.filter(w => !w.room).map(w => staff.find(x => x.id === w.id)).filter(Boolean);
-  const breakCount = Math.min(BREAK_MAX, Math.max(BREAK_MIN, flexList.length - ROVER_COUNT));
-  for (const w of workerIds) {
-    const p = staff.find(x => x.id === w.id); if (!p) continue;
-    activeWorkerIds.add(w.id); p.pooled = false; p.homeRoom = w.room || BREAK_ROOM;
-    if (w.room) {
-      p.duty = 'room'; p.dutyRoom = w.room; p.room = w.room; p.atRoom = w.room;
-      [p.x, p.y] = freePosInRoom(w.room); p.dir = 'down'; p.path = []; p.state = rooms[w.room].name;
-      p.nextDecision = performance.now() + rand(600, 3200);
-    }
+  // --- Başlangıç atamaları: 15 personel STAFF_SLOTS'a sırayla yerleşir (flex / mola / gezici yedek yok) ---
+  const usedIds = new Set();
+  for (const slot of STAFF_SLOTS) {
+    const members = ROLE_MEMBERS[slot.role] || [];
+    const id = members.find(x => !usedIds.has(x)); if (!id) continue;
+    usedIds.add(id);
+    const p = staff.find(x => x.id === id); if (!p) continue;
+    activeWorkerIds.add(id); p.pooled = false; p.duty = 'room'; p.dutyRole = slot.role; p.dutyRoom = slot.room; p.room = slot.room; p.atRoom = slot.room;
+    // Eski sabit-vezne bayrakları (pinned/cashier) temizlenir: Merve artık normal oda personeli gibi dolaşır (rotasyona girmez).
+    p.pinned = false; p.cashier = false; p.social = false;
+    [p.x, p.y] = freePosInRoom(slot.room); p.dir = 'down'; p.path = []; p.pending = null; p.doing = null; p.stayUntilMin = 0;
+    p.state = rooms[slot.room].name; p.nextDecision = performance.now() + rand(600, 3200);
   }
-  flexList.forEach((p, i) => {
-    if (i < breakCount) {
-      p.duty = 'mola'; p.dutyRoom = BREAK_ROOM; p.room = BREAK_ROOM; p.atRoom = BREAK_ROOM;
-      p.molaSlot = i; p.seat = MOLA_SEATS[i] || MOLA_SEATS[0];
-      p.x = p.seat[0] * TILE; p.y = p.seat[1] * TILE; p.dir = 'down'; p.path = [];
-      p.doing = 'mola'; p.actUntil = Infinity; p.state = rooms[BREAK_ROOM].name; p.nextDecision = performance.now() + 1e9;
-    } else {
-      p.duty = 'rover'; p.dutyRoom = null; p.room = 'hall'; p.atRoom = 'hall'; p.molaSlot = -1;
-      [p.x, p.y] = freePosInRoom('hall'); p.dir = 'down'; p.path = []; p.state = rooms.hall.name;
-      p.nextDecision = performance.now() + rand(800, 2600); p.roverVisits = 2;
-    }
-  });
+  // Danışman rol adı personel listesinde görünsün (aktif 2 danışman)
+  for (const id of ['okan', 'pers_2']) { const p = staff.find(x => x.id === id); if (p) p.role = 'Danışman'; }
   nextStaffRotateMin = gameMinutes + STAFF_ROTATE_MIN;
+  // Merve'nin kahve molası zamanlayıcısı (oyun dakikası): ~60-90 oyun dk'da bir kantine kahveye gidip veznesine döner.
+  merveCoffeeAt = gameMinutes + 45 + Math.floor(Math.random() * 30);
+
+  // ==========================================================================
+  //  HASTA YERLEŞİMİ (ÖNEMLİ — ASLA UNUTMA!)
+  //  --------------------------------------------------------------------------
+  //  HER ZAMAN SABİT SAYIDA HASTA (toplam 10):
+  //   • ANA HOL · BEKLEME (waiting) : 5 SOSYAL hasta — ANA HOL / kapı önünde beklemezler!
+  //       KANTİN OTURMA ALANI (lounge) ↔ MOLA ODASI (mola) arasında dönüşümlü takılırlar; koltuk/masa çevresinde
+  //       10-20 oyun dakikası kalıp sohbet eder, sonra diğerine geçerler. Aynı anda ~2-3'ü mola'da, 2-3'ü lounge'da;
+  //       mola'da her zaman 1-5 kişi bulunur, koltuklar çakışmaz.
+  //   • GÖRÜŞME ODASI     : 2 hasta  (kendi odasında)
+  //   • PSİKİYATRİ        : 1 hasta  (kendi odasında)
+  //   • NÖROLOJİ          : 1 hasta  (kendi odasında)
+  //   • MUAYENE ODASI 02  : 1 hasta  (kendi odasında)
+  //  Odalardaki hastalar kendi odalarının içinde rastgele noktalara yavaşça dolaşır (varışta STAY_MIN=10 dk sabit + sohbet).
+  //  HER 30 OYUN DAKİKASINDA: her hasta odasına dışarıdan YENİ bir hasta girer; yeni hasta varınca eski hasta çıkıp gider.
+  //  Hasta kadrosu (slot sayıları) hiçbir zaman eksilmez.
+  // ==========================================================================
   const patientPool = staff.filter(s => /^hasta/.test(s.id));
+  const PATIENT_SLOTS = [];
+  for (const [roomKey, count] of [['waiting', 5], ['consult', 2], ['psychiatry', 1], ['neurology', 1], ['muayene2', 1]]) {
+    for (let i = 0; i < count; i++) PATIENT_SLOTS.push({ room: roomKey, i });
+  }
   const activePatients = new Set();
+  const slotPatient = new Array(PATIENT_SLOTS.length).fill(null);
+  const patientRotCursor = {};
   let patientCursor = 0;
-  function spawnPatient(p, fresh) {
+  function pickNextPatient() {
+    const n = patientPool.length;
+    for (let k = 0; k < n; k++) { const p = patientPool[patientCursor % n]; patientCursor++; if (!activePatients.has(p.id) && p.pooled) return p; }
+    return null;
+  }
+  function resetPatient(p) {
+    if (p.seat) { releaseSeat(p.seat); p.seat = null; }
     p.pooled = false; p.poolExit = false; p.leaving = false; p.boarded = false; p.returning = false;
-    p.atRoom = 'waiting'; p.room = 'waiting'; p.doing = null; p.pending = null; p.seat = null; p.bubble = null; p.needAction = null; p.sleepUntilMin = 0;
-    p.needs = { coffee: 100, hunger: 100, energy: 100 }; p.nextNeedDropMin = gameMinutes + 30;
-    const r = rooms.waiting || rooms.hall;
-    const tx = r.x + rand(0.6, r.w - 0.6), ty = r.y + rand(0.5, r.h - 0.4);
-    p.dir = 'down'; p.moving = false;
-    if (fresh) {
-      p.x = 13.5 * TILE + rand(-18, 18); p.y = 34.05 * TILE + rand(0, 8);
-      routeNow(p, [{ x: 13.5 * TILE, y: 33.2 * TILE }, { x: 13.5 * TILE, y: 31.4 * TILE }, { x: 14.6 * TILE, y: 30.4 * TILE }, { x: tx * TILE, y: ty * TILE }]);
-    } else { p.x = tx * TILE; p.y = ty * TILE; p.path = []; }
-    p.nextDecision = performance.now() + rand(3000, 9000); p.chatBusy = false; p.walkMul = 1;
+    p.duty = null; p.doing = null; p.pending = null; p.seat = null; p.bubble = null; p.needAction = null; p.sleepUntilMin = 0; p.relieves = null; p.patientIncoming = null;
+    p.chatBusy = false; p.dir = 'down'; p.moving = false; p.nextNeedDropMin = gameMinutes + 30; p.social = false; p.stayUntilMin = 0;
+  }
+  // ---- SOSYAL HASTALAR (waiting 5): lounge ↔ mola; koltuklar tekil, mola 1-5 kuralı korunur ----
+  function socialCount(roomKey, exclude) {
+    return staff.filter(s => s.social && s !== exclude && !s.pooled && !s.boarded && !s.poolExit && s.room === roomKey).length;
+  }
+  // Yeni gelen / başlangıç sosyal hastası için hedef: ~2-3 mola, ~2-3 lounge (mola 1..5 aralığında kalır).
+  function socialPickDestForNew() {
+    const molaN = socialCount('mola'), loungeN = socialCount('lounge');
+    if (molaN < 2 && molaN <= loungeN) return 'mola';
+    if (loungeN < 2) return 'lounge';
+    if (molaN < 1) return 'mola';
+    if (molaN >= 4) return 'lounge';
+    return Math.random() < 0.5 ? 'mola' : 'lounge';
+  }
+  // Sosyal hastayı dışarıdan (ana giriş) doğrudan lounge veya mola'daki koltuğuna yürütür (ANA HOL'de beklemez).
+  function startSocialPatientWalkIn(p) {
+    let dest = socialPickDestForNew();
+    let spot = pickSeatSpot(dest);
+    if (!spot) { dest = dest === 'mola' ? 'lounge' : 'mola'; spot = pickSeatSpot(dest); }
+    if (!spot) spot = [rooms.mola.x + 2, rooms.mola.y + 2];
+    p.social = true; p.room = dest; p.destRoom = dest; p.dutyRoom = 'waiting'; p.seat = spot;
+    p.atRoom = 'hall'; p.walkMul = rand(1.15, 1.3);
+    p.x = 13.5 * TILE + rand(-16, 16); p.y = 34.05 * TILE + rand(0, 8);
+    routeNow(p, [{ x: 13.5 * TILE, y: 33.2 * TILE }, { x: 13.5 * TILE, y: 31.4 * TILE }, { x: spot[0] * TILE, y: spot[1] * TILE }]);
     activePatients.add(p.id);
   }
-  // başlangıç: ilk 10 hasta içeride
-  activePatients.clear();
-  patientPool.slice(0, 10).forEach(s => spawnPatient(s, false));
-  patientCursor = 10;
-  let nextPatientSwapMin = gameMinutes + 30;
-  function patientExitPath(s) {
-    const pts = [];
-    if (s.atRoom && s.atRoom !== 'waiting' && s.atRoom !== 'hall') {
-      const a = roomAccess(rooms[s.atRoom] || rooms.waiting, s.atRoom);
-      pts.push({ x: a.inside.x, y: a.inside.y }, { x: a.outside.x, y: a.outside.y }, { x: a.hallPt.x, y: a.hallPt.y });
-    } else {
-      const a = planAccess('waiting');
-      pts.push({ x: a.inside.x, y: a.inside.y }, { x: a.outside.x, y: a.outside.y });
+  // Sosyal hasta bir koltukta STAY_MIN (10 oyun dk) kalıp sohbet eder; süre dolunca lounge ↔ mola arasında geçer.
+  // Mola'da tek başına kalan hasta ayrılmaz (mola her zaman 1-5 kişi); lounge'da mola 3+ ise o da biraz daha kalır.
+  function socialPatientStep(s, now) {
+    const cur = s.atRoom;
+    if (cur !== 'lounge' && cur !== 'mola') { s.nextDecision = now + 800; return; }
+    // Mola'da fiziksel olarak oturan (yolda olmayan) başka sosyal hasta var mı? Mola asla boş kalmaz.
+    const othersAtMola = staff.filter(x => x !== s && x.social && !x.pooled && !x.boarded && !x.poolExit && x.atRoom === 'mola' && x.pending !== 'duty').length;
+    const assignedMola = socialCount('mola', s); // mola'da veya mola'ya gidiyor (room === 'mola')
+    let dest = null;
+    if (cur === 'mola') dest = othersAtMola >= 1 ? 'lounge' : null; // mola'da tek başınaysa ayrılma
+    else {
+      if (assignedMola < 2) dest = 'mola';
+      else if (assignedMola >= 3) dest = null;  // mola yeterince dolu; lounge'da biraz daha kal
+      else dest = Math.random() < 0.5 ? 'mola' : null;
     }
-    pts.push({ x: 13.5 * TILE, y: 31.6 * TILE }, { x: 13.5 * TILE, y: 33.4 * TILE }, { x: 13.5 * TILE, y: 34.05 * TILE });
-    return pts;
+    if (!dest) { s.stayUntilMin = gameMinutes + 6 + Math.floor(Math.random() * 6); s.nextDecision = now + 600; return; }
+    const oldSeat = s.seat;
+    if (oldSeat) { releaseSeat(oldSeat); s.seat = null; }
+    const spot = pickSeatSpot(dest);
+    if (!spot) { s.seat = oldSeat; s.stayUntilMin = gameMinutes + 6; s.nextDecision = now + 600; return; } // hedefte boş koltuk yok: kal
+    s.seat = spot; s.room = dest; s.destRoom = dest; s.pending = 'duty'; s.walkMul = rand(1.2, 1.4);
+    routeNow(s, pathToRoom(cur, dest, spot));
+    s.nextDecision = now + 600;
   }
+  // Dışarıdan ana girişten gelip odadaki yerine yürür (odalardaki hastalar: consult / psychiatry / neurology / muayene2).
+  // Rota navigasyonla doğrudan hedef koltuğa/noktaya çizilir (bekleme salonu kapısından gereksiz tur atılmaz).
+  function startPatientWalkIn(p, roomKey, pos) {
+    p.atRoom = 'hall'; p.dutyRoom = roomKey; p.room = roomKey;
+    p.x = 13.5 * TILE + rand(-16, 16); p.y = 34.05 * TILE + rand(0, 8);
+    routeNow(p, [{ x: 13.5 * TILE, y: 33.2 * TILE }, { x: 13.5 * TILE, y: 31.4 * TILE }, { x: pos[0], y: pos[1] }]);
+    activePatients.add(p.id);
+  }
+  function placePatient(slotIdx, fresh) {
+    const slot = PATIENT_SLOTS[slotIdx]; if (!slot) return;
+    const p = pickNextPatient(); if (!p) return;
+    resetPatient(p);
+    const roomKey = slot.room; p.dutyRoom = roomKey; p.room = roomKey; p.patientSlot = slotIdx;
+    if (roomKey === 'waiting') {
+      if (fresh) { startSocialPatientWalkIn(p); }
+      else {
+        // Başlangıç: sosyal hasta doğrudan lounge/mola koltuğunda (ANA HOL boş kalır)
+        let dest = socialPickDestForNew(); let spot = pickSeatSpot(dest);
+        if (!spot) { dest = dest === 'mola' ? 'lounge' : 'mola'; spot = pickSeatSpot(dest); }
+        if (!spot) spot = [rooms.mola.x + 2, rooms.mola.y + 2];
+        p.social = true; p.seat = spot; p.room = dest; p.destRoom = dest; p.dutyRoom = 'waiting';
+        p.x = spot[0] * TILE; p.y = spot[1] * TILE; p.atRoom = dest; p.path = []; p.walkMul = 0.55;
+        activePatients.add(p.id);
+      }
+    } else {
+      const pos = freePosInRoom(roomKey);
+      if (fresh) { p.walkMul = rand(1.15, 1.35); startPatientWalkIn(p, roomKey, pos); }
+      else { p.walkMul = rand(0.46, 0.6); p.x = pos[0]; p.y = pos[1]; p.atRoom = roomKey; p.path = []; activePatients.add(p.id); }
+    }
+    if (!fresh) p.stayUntilMin = gameMinutes + STAY_MIN; // başlangıçta yerleşik hastalar hemen yürümesin (sabit kalma + sohbet)
+    p.nextDecision = performance.now() + rand(700, 2400);
+    slotPatient[slotIdx] = p;
+  }
+  // 30 dakikada bir: odaya yeni hasta yürüyerek girer; odaya varınca eski hasta taburcu olur.
+  function replacePatient(slotIdx) {
+    const slot = PATIENT_SLOTS[slotIdx]; if (!slot) return;
+    const old = slotPatient[slotIdx];
+    const p = pickNextPatient(); if (!p) return;
+    resetPatient(p);
+    const roomKey = slot.room; p.room = roomKey; p.patientSlot = null; p.patientIncoming = slotIdx;
+    p.relieves = old || null;
+    if (roomKey === 'waiting') { startSocialPatientWalkIn(p); }
+    else {
+      p.dutyRoom = roomKey; p.walkMul = rand(1.15, 1.35);
+      const pos = freePosInRoom(roomKey);
+      startPatientWalkIn(p, roomKey, pos);
+    }
+    p.nextDecision = performance.now() + rand(700, 2400);
+  }
+  function finalizePatientArrival(p) {
+    const idx = p.patientIncoming; if (idx == null) return;
+    // Slotun O ANKİ sahibi eski hastadır (yolculuk 30 dk'lık turu aşsa bile zincirleme gelişte doğru kişi taburcu edilir).
+    const old = slotPatient[idx];
+    p.patientIncoming = null; p.relieves = null; p.patientSlot = idx; p.walkMul = 0.55;
+    slotPatient[idx] = p;
+    if (old && old !== p) {
+      if (old.patientSlot === idx) old.patientSlot = null;
+      removePatientObj(old);   // eski hasta artik kapidan cikabilir
+    }
+  }
+  function removePatientObj(p) {
+    if (!p) return;
+    const idx = p.patientSlot; if (idx != null && slotPatient[idx] === p) slotPatient[idx] = null;
+    p.patientSlot = null; p.patientIncoming = null; p.relieves = null;
+    activePatients.delete(p.id);
+    stopChat(p);
+    if (p.seat) { releaseSeat(p.seat); p.seat = null; }
+    p.poolExit = true; p.pending = null; p.doing = null; p.returning = false; p.needAction = null; p.bubble = null; p.chatBusy = false; p.walkMul = 1.25;
+    // Odasından/hollükten doğrudan ana girişe (navigasyonla kapılardan) ve dışarı
+    routeNow(p, [{ x: 13.5 * TILE, y: 31.2 * TILE }, { x: 13.5 * TILE, y: 33.4 * TILE }, { x: 13.5 * TILE, y: 34.05 * TILE }]);
+  }
+  // Başlangıç: 10 hasta (5 sosyal: ~2-3 mola + ~2-3 lounge; 2 görüşme + 1 psikiyatri + 1 nöroloji + 1 muayene 02)
+  for (let i = 0; i < PATIENT_SLOTS.length; i++) placePatient(i, false);
+  let nextPatientSwapMin = gameMinutes + 30;
+  // Hasta değişimleri kapı önünde yığılmasın diye odalar sırayla (4 oyun dk arayla) yenilenir.
+  const patientReplaceQueue = [];
   function rotatePatients() {
-    // içerideki 10 hasta çıkar
-    for (const id of [...activePatients]) {
-      const p = staff.find(x => x.id === id); if (!p) continue;
-      p.poolExit = true; p.pending = null; p.doing = null; p.returning = false; p.needAction = null; p.seat = null; p.bubble = null; routeNow(p, patientExitPath(p));
-      activePatients.delete(id);
+    const byRoom = {};
+    PATIENT_SLOTS.forEach((sl, i) => { (byRoom[sl.room] = byRoom[sl.room] || []).push(i); });
+    let k = 0;
+    for (const [roomKey, idxs] of Object.entries(byRoom)) {
+      const c = (patientRotCursor[roomKey] = ((patientRotCursor[roomKey] == null ? -1 : patientRotCursor[roomKey]) + 1) % idxs.length);
+      patientReplaceQueue.push({ slotIdx: idxs[c], at: gameMinutes + k * 3 });
+      k++;
     }
-    // yerine 10 yeni hasta girer (havuzdan sırayla)
-    const n = patientPool.length;
-    for (let i = 0; i < 10 && n > 0; i++) {
-      const p = patientPool[patientCursor % n]; patientCursor++;
-      spawnPatient(p, true);
-    }
-    toast('10 hasta taburcu oldu, yeni 10 hasta içeri alındı.');
+    toast('30 dakika doldu: her odaya yeni hasta girdi, eski hasta taburcu oldu.');
   }
   function toast(text) { const t = el('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
   function beginLeaving(s) {
@@ -2153,58 +2368,34 @@
   }
   function clampNeed(v){ return Math.max(0, Math.min(100, v)); }
   function updateNeeds(s, dt){
-    if(s.boarded || s.leaving || s.pooled || s.poolExit) return;
-    if(s.doing==='sleep'){
-      if(gameMinutes >= (s.sleepUntilMin||0)){
-        s.needs.energy = 100;
-        finishRoutine(s, performance.now());
-        s.needAction = null;
-      }
-      return;
-    }
-    // her 30 oyun dakikasında bir %10 düş
-    if (s.nextNeedDropMin == null) s.nextNeedDropMin = gameMinutes + 30;
-    while (gameMinutes >= s.nextNeedDropMin) {
-      s.needs.coffee = clampNeed(s.needs.coffee - 10);
-      s.needs.hunger = clampNeed(s.needs.hunger - 10);
-      s.needs.energy = clampNeed(s.needs.energy - 10);
-      s.nextNeedDropMin += 30;
-    }
-    if (s.needs.coffee >= 100 && s.needs.hunger >= 100) s.needs.energy = 100;
-    // aksiyon tamamlandiysa doldur
-    if(s.needAction==='coffee' && s.doing==='coffee'){ s.needs.coffee = 100; }
-    if(s.needAction==='eat' && s.doing==='coffee'){ s.needs.hunger = 100; }
-    if(s.needAction || s.pending || s.doing || s.path.length || s.pinned) return;
-    // 20% ve altinda tetikle; oncelik: hunger -> coffee -> energy
-    let need = null;
-    if (s.needs.hunger <= 20) need = 'eat';
-    else if (s.needs.coffee <= 20) need = 'coffee';
-    else if (s.needs.energy <= 20) need = 'sleep';
-    if (!need) return;
-    s.needAction = need;
-    if (need === 'sleep') {
-      const spot = [(rooms.lounge.x+6.0), (rooms.lounge.y+3.4)];
-      s.pending='sleep'; s.destRoom=rooms.lounge; routeNow(s, pathToRoom(s.atRoom, rooms.lounge, spot));
-      return;
-    }
-    // coffee/eat -> kantin (coffee machine / cashier)
-    const spot = need === 'coffee' ? ([rooms.lounge.x+2.0, rooms.lounge.y+3.5]) : ([rooms.lounge.x+3.5, rooms.lounge.y+4.6]);
-    s.pending = 'coffee'; s.destRoom = rooms.lounge; routeNow(s, pathToRoom(s.atRoom, rooms.lounge, spot));
+    // Yeni kadroda personel oda dışına (kahve/yemek/uyku) GÖNDERİLMEZ: oda kadroları bozulmasın.
+    // İhtiyaç barları yalnızca tick'teki 30 oyun dakikalık düşüşle azalmaya devam eder (UI'da görünür).
   }
+  // Görünür karakterler (aktif personel, hastalar, shuttleCommuter'lar) birbirinin üstüne binmesin.
+  // Koltukta sabit oturan (seat'i olan ve yürümeyen) kişiler, sabit (pinned/cashier), görünmeyen (pooled/boarded/poolExit) hariç.
+  // İtme sonrası konum navigasyonda duvara giriyorsa o itme uygulanmaz (x/y ayrı ayrı denenir).
   function separatePeople(){
-    for(let i=0;i<staff.length;i++){
-      const a=staff[i]; if(a.boarded || a.pooled) continue;
-      for(let j=i+1;j<staff.length;j++){
-        const b=staff[j]; if(b.boarded || b.pooled) continue;
-        // don't separate pinned merve from people just a bit; still keep spacing
-        let dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
-        const minD = 18;
-        if(d===0){ dx= (Math.random()-0.5); dy=(Math.random()-0.5); d=Math.hypot(dx,dy)||1; }
-        if(d < minD){
-          const push=(minD-d)/2; const ux=dx/d, uy=dy/d;
-          if(!a.pinned){ a.x -= ux*push; a.y -= uy*push; }
-          if(!b.pinned){ b.x += ux*push; b.y += uy*push; }
-        }
+    const minD = 20;
+    const seated = s => s.seat && !s.path.length && !s.pending && !s.returning && !s.shuttleCommuter;
+    const people = staff.filter(s => !s.pooled && !s.boarded && !s.poolExit && !s.pinned && !s.cashier && s.doing !== 'mola' && !seated(s));
+    const tryMove = (s, nx, ny) => {
+      if (navFree(nx, ny)) { s.x = nx; s.y = ny; return; }
+      if (navFree(nx, s.y)) { s.x = nx; return; }
+      if (navFree(s.x, ny)) s.y = ny;
+    };
+    for (let i = 0; i < people.length; i++) {
+      const a = people[i];
+      for (let j = i + 1; j < people.length; j++) {
+        const b = people[j];
+        // İki yürüyen (yolu olan) karakter karşılıklı itilmez: dar koridorde/geçişte kilitlenme olmasın.
+        // Bekleyen/sabit duran karakterler ise yürüyenlere de yer açar (minD ~20px).
+        if (a.path.length && b.path.length) continue;
+        let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        if (d >= minD) continue;
+        if (d === 0) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy) || 1; }
+        const push = (minD - d) / 2, ux = dx / d, uy = dy / d;
+        if (!a.pinned) tryMove(a, a.x - ux * push, a.y - uy * push);
+        if (!b.pinned) tryMove(b, b.x + ux * push, b.y + uy * push);
       }
     }
   }
@@ -2212,7 +2403,8 @@
     s.animT += dt / 1000;
     if (!s.path.length) { s.moving = false; return; }
     const target = s.path[0], dx = target.x - s.x, dy = target.y - s.y, d = Math.hypot(dx, dy);
-    const wm = (s.duty && (s.pending || s.returning)) ? 0.9 : (s.walkMul || 1);
+    // pending/returning yürüyüşlerinde taban hız 0.9; walkMul daha yüksekse (rotasyon doktorları ~1.2) o kullanılır.
+    const wm = (s.duty && (s.pending || s.returning)) ? Math.max(0.9, s.walkMul || 0) : (s.walkMul || 1);
     const step = dt * 0.05 * wm;
     s.moving = true;
     if (Math.abs(dx) > Math.abs(dy)) s.dir = dx > 0 ? 'right' : 'left'; else s.dir = dy > 0 ? 'down' : 'up';
@@ -2224,6 +2416,14 @@
   function onPathEnd(s) {
     const now = performance.now();
     s.moving = false;
+    // ---- SERVİS YOLCUSU (mevcut yedek personelden, ekstra karakter değil) servise bindi ----
+    if (s.shuttleCommuter) {
+      s.path = []; s.moving = false; s.pending = null; s.doing = null; s.returning = false; s.chatBusy = false;
+      s.boarded = true; s.pooled = true; s.shuttleCommuter = false; s.state = 'Serviste';
+      bus.riders = Math.min(BUS_CAP, bus.riders + 1);
+      playEffect(pickSound(soundBank.ping), 0.05);
+      return;
+    }
     if (s.poolExit) { s.poolExit = false; s.pooled = true; s.path = []; s.doing = null; s.pending = null; s.returning = false; return; }
     if (s.leaving) {
       s.boarded = true; s.state = 'Serviste';
@@ -2236,18 +2436,152 @@
     } else if (!s.pooled) {
       s.atRoom = s.room;
       s.state = rooms[s.room] ? rooms[s.room].name : s.state;
+      s.stayUntilMin = gameMinutes + STAY_MIN; // hedefe varış: en az STAY_MIN (10) oyun dakikası burada kalır + sohbet
+      // Yeni gelen hasta odasina vardi: artik eski hasta taburcu olabilir
+      if (s.patientIncoming != null) finalizePatientArrival(s);
     }
   }
-  function updateBus() {
-    const riders = staff.filter(s => s.boarded).length;
-    if (bus.state === 'called' && gameMinutes >= bus.departAt - 3) { bus.state = 'waiting'; bus.departAt = gameMinutes + 3; }
-    if (bus.state === 'waiting' && gameMinutes >= bus.departAt && riders > 0) { bus.state = 'departed'; bus.returnAt = gameMinutes + 12; toast(`Servis ${riders} çalışanla hareket etti.`); playEffect(pickSound(soundBank.mail), 0.08); }
-    if (bus.state === 'departed' && gameMinutes >= bus.returnAt) {
-      bus.state = 'waiting'; bus.departAt = gameMinutes + 10;
-      staff.filter(s => s.boarded).forEach(s => { s.boarded = false; s.leaving = false; s.path = []; s.state = rooms[s.room].name; [s.x, s.y] = roomPos(s.room); s.shift = gameMinutes + 60 + Math.floor(Math.random() * 90); s.nextDecision = performance.now() + rand(1500, 6000); });
-      toast('Servis durağa döndü, yeni vardiya başlıyor.');
+  // ---- SERVİS (10 kişilik) + YEDEK PERSONELDEN YOLCU SEÇİMİ ----
+  // Yeni personel/hasta kaydı eklenmez; mevcut staff listesindeki yedek (pooled) personel
+  // (hasta olmayan, aktif 15 kadro dışındaki dok_*/hems_*/pers_*/guv_*/yon_* vb.) kullanılır.
+  // Görev sırasında: shuttleCommuter=true, pooled=false -> haritada yürür, içeride personel sayılmaz (25'e dahil değil).
+  // Servise binince: boarded=true, pooled=true, shuttleCommuter=false -> görünmez, içeride sayılmaz.
+  const SHUTTLE_WALK_MUL = 1.45; // yürüme hızı 1.35-1.5 aralığı
+  let shuttleCursor = 0;
+  function shuttleEnRouteCount() { return staff.filter(s => s.shuttleCommuter && !s.pooled && !s.boarded).length; }
+  // 25 kişilik çekirdek kadro: aktif personel (15, dutyRole'lü) + slotlardaki hastalar (10, patientSlot'lu).
+  // Panelde/listede yalnız bu 25 görünür; servis yolcuları (yolda veya otobüste), gelen/giden yedek hastalar sayılmaz.
+  // Böylece panel "Personel" sayısı her an 15 + 10 = 25 kalır (yolcular yolda/otobüste iken de).
+  function corePeopleList() {
+    return staff.filter(s =>
+      (!!s.dutyRole && !s.pooled && !s.shuttleCommuter && !s.boarded) ||
+      (/^hasta/.test(s.id) && s.patientSlot != null && !s.poolExit && !s.pooled)
+    );
+  }
+  function corePeopleCount() { return corePeopleList().length; }
+  // Ana giriş / yan kapı ağızlarındaki servis yolcusu yoğunluğu (kapı önünde 3-4'ten fazla kümelenme olmasın).
+  function shuttleDoorCrowd() {
+    let n = 0;
+    for (const s of staff) {
+      if (s.pooled || s.boarded || !s.shuttleCommuter) continue;
+      if (s.y > 30.6 * TILE && s.y < 34.3 * TILE && Math.abs(s.x - 13.5 * TILE) < 70) { n++; continue; }
+      if (s.y >= 33.9 * TILE && s.y <= 36.2 * TILE && (Math.abs(s.x - 6.5 * TILE) < 60 || Math.abs(s.x - 26.5 * TILE) < 60)) n++;
     }
-    if (riders === staff.length && bus.state === 'waiting') bus.departAt = gameMinutes;
+    return n;
+  }
+  function pickShuttleStaff() {
+    const pool = staff.filter(s => !/^hasta/.test(s.id) && !activeWorkerIds.has(s.id) && s.pooled === true && !s.boarded && !s.shuttleCommuter && !s.leaving && !s.poolExit);
+    if (!pool.length) return null;
+    const start = shuttleCursor % pool.length;
+    shuttleCursor = (shuttleCursor + 1) % Math.max(1, pool.length);
+    return pool[start];
+  }
+  // Yolcu başlangıcı: ana girişin hemen içindeki lobi/koridor (foyer'in kapalı iç çekirdeği DIŞINDA,
+  // ana girişe doğrudan bağlı, navigasyonda serbest ve ulaşılabilir bölge). Duvardan/çekirdekten geçilmez.
+  function shuttleSpawnPos() {
+    for (let i = 0; i < 24; i++) {
+      const p = [13.5 * TILE + rand(-26, 20), rand(26.6, 30.4) * TILE];
+      if (!buildNavMask() || navFree(p[0], p[1])) return p;
+    }
+    return [13.5 * TILE, 29.5 * TILE];
+  }
+  function spawnShuttleCommuter() {
+    if (bus.state !== 'waiting') return false;
+    if (ENFORCE_MAX_PEOPLE && corePeopleCount() > MAX_PEOPLE) return false; // 25 kişilik çekirdek sınırı (15 personel + 10 hasta)
+    if (bus.riders + shuttleEnRouteCount() >= BUS_CAP) return false;
+    if (shuttleEnRouteCount() >= SHUTTLE_MAX_ENROUTE) return false;
+    if (shuttleDoorCrowd() >= 3) return false; // kapı önünde 3-4'ten fazla toplanma yok
+    const s = pickShuttleStaff(); if (!s) return false;
+    // geçici yürüyüş durumu (yedek personel; çekirdek kadro/panel dışı)
+    stopChat(s);
+    s.shuttleCommuter = true; s.pooled = false; s.boarded = false; s.leaving = false; s.poolExit = false; s.pinned = false;
+    s.path = []; s.moving = false; s.pending = null; s.doing = null; s.returning = false; s.seat = null; s.bubble = null;
+    s.chatBusy = false; s.relieves = null; s.needAction = null; s.sleepUntilMin = 0; s.social = false;
+    s.duty = null; s.dutyRoom = null; s.dutyRole = null; s.patientSlot = null; s.patientIncoming = null;
+    s.room = 'foyer'; s.atRoom = 'foyer'; s.destRoom = 'foyer';
+    s.walkMul = SHUTTLE_WALK_MUL; s.dir = 'down'; s.stayUntilMin = 0;
+    s.state = 'Servise yürüyor';
+    [s.x, s.y] = shuttleSpawnPos();
+    // sırayla SOL / SAĞ yandaki bariyerli açılır kapıdan çıkış
+    bus.gateToggle = !bus.gateToggle;
+    const left = bus.gateToggle;
+    const wps = [
+      { x: 13.5 * TILE, y: 31.4 * TILE },  // bina ana giriş kapısı (iç)
+      { x: 13.5 * TILE, y: 33.3 * TILE }   // ana giriş dışı
+    ];
+    if (left) {
+      wps.push(
+        { x: 6.5 * TILE, y: 34.15 * TILE },  // sol kapı önü (duvar hattı üstü)
+        { x: 6.5 * TILE, y: 35.5 * TILE },   // kapıdan dışarı
+        { x: 7.5 * TILE, y: 36.55 * TILE },  // ön yol
+        { x: 11.2 * TILE, y: 36.62 * TILE },
+        { x: 12.35 * TILE, y: 36.5 * TILE }  // servis kapısı
+      );
+    } else {
+      wps.push(
+        { x: 26.5 * TILE, y: 34.15 * TILE }, // sağ kapı önü
+        { x: 26.5 * TILE, y: 35.5 * TILE },  // kapıdan dışarı
+        { x: 25.2 * TILE, y: 36.55 * TILE }, // ön yol
+        { x: 15.6 * TILE, y: 36.62 * TILE },
+        { x: 13.5 * TILE, y: 36.5 * TILE }   // servis kapısı
+      );
+    }
+    routeNow(s, wps);
+    return true;
+  }
+  function releaseShuttleRiders() {
+    staff.forEach(s => {
+      if (!s.boarded) return;
+      s.boarded = false; s.pooled = true; s.shuttleCommuter = false; s.leaving = false; s.path = []; s.moving = false;
+      s.state = rooms[s.room] ? rooms[s.room].name : 'Personel';
+    });
+  }
+  // Servis durum makinesi (gerçek zamanlı dt; hız butonundan bağımsız akıcı animasyon)
+  function updateBus(dt, nowMs) {
+    const now = nowMs == null ? performance.now() : nowMs;
+    if (bus.state === 'waiting') {
+      const enRoute = shuttleEnRouteCount();
+      // Yolcular aralıklı ve az sayıda çıkar: aynı anda yolda en fazla SHUTTLE_MAX_ENROUTE (3), kapı ağzında < 3 kişi.
+      if (bus.riders + enRoute < BUS_CAP && enRoute < SHUTTLE_MAX_ENROUTE && now >= (bus.nextCommuterAt || 0)) {
+        if (spawnShuttleCommuter()) bus.nextCommuterAt = now + 1700 + Math.random() * 900; // ~1.7-2.6 sn arayla
+        else bus.nextCommuterAt = now + 900;
+      }
+      if (bus.riders >= BUS_CAP) {
+        bus.state = 'departing'; bus.phaseStart = now; bus.px = BUS_STOP_X;
+        toast(`Servis ${bus.riders} çalışanla hareket etti.`);
+        playEffect('kapi_zili', 0.07);
+      }
+    } else if (bus.state === 'departing') {
+      const t = clamp((now - bus.phaseStart) / BUS_DRIVE_MS, 0, 1);
+      bus.px = BUS_STOP_X + (BUS_OFF_RIGHT - BUS_STOP_X) * t;
+      if (t >= 1) { bus.state = 'departed'; bus.phaseStart = now; toast('Servis kampüsten ayrıldı.'); }
+    } else if (bus.state === 'departed') {
+      if (now - bus.phaseStart >= 800) {
+        releaseShuttleRiders(); // binenler havuza döner (bir kişi sonraki turda tekrar binebilir)
+        bus.state = 'arriving'; bus.color = (bus.color + 1) % BUS_PALETTE.length; bus.px = BUS_OFF_LEFT;
+        bus.riders = 0; bus.phaseStart = now;
+        toast('Yeni servis durağa geliyor.');
+      }
+    } else if (bus.state === 'arriving') {
+      const t = clamp((now - bus.phaseStart) / BUS_DRIVE_MS, 0, 1);
+      bus.px = BUS_OFF_LEFT + (BUS_STOP_X - BUS_OFF_LEFT) * t;
+      if (t >= 1) {
+        bus.px = BUS_STOP_X; bus.state = 'waiting'; bus.riders = 0;
+        bus.nextCommuterAt = now + 350; bus.phaseStart = now;
+      }
+    }
+    bus.x = bus.px;
+  }
+  // ShuttleCommuter'lar: sadece yürüme (stepPerson) + bariyer kapılarının açılması. Diğer sistemlere karışmazlar.
+  function updateCommuters(dt, nowMs) {
+    const simDt = dt * speed;
+    for (const s of staff) {
+      if (!s.shuttleCommuter || s.pooled || s.boarded) continue;
+      stepPerson(s, simDt);
+    }
+    const nearY = 33.9 * TILE, farY = 36.2 * TILE, R = 58;
+    commuterGateNear.left = staff.some(s => s.shuttleCommuter && !s.pooled && !s.boarded && Math.abs(s.x - 6.5 * TILE) < R && s.y > nearY && s.y < farY);
+    commuterGateNear.right = staff.some(s => s.shuttleCommuter && !s.pooled && !s.boarded && Math.abs(s.x - 26.5 * TILE) < R && s.y > nearY && s.y < farY);
   }
   function drawGate(tx, gy, open) {
     const gx = tx * TILE;
@@ -2260,6 +2594,9 @@
   function updateCar(dt) {
     const simDt = dt * speed;
     for (const g of Object.values(gates)) g.open = clamp(g.open + Math.sign(g.target - g.open) * simDt / 650, 0, 1);
+    // Bariyer kapıları: araç kapıya yaklaşıyorsa VEYA servise yürüyen commuter kapıya ~58px yaklaştıysa açılır.
+    const carGate = { right: false, left: false };
+    const applyGateTargets = () => { for (const key of ['right', 'left']) gates[key].target = (carGate[key] || commuterGateNear[key]) ? 1 : 0; };
     if (!car.active) {
       car.next -= simDt;
       if (car.next <= 0) {
@@ -2268,13 +2605,16 @@
         car.color = ['#b9503f', '#5b7fa8', '#6fa06a', '#c9b06a'][Math.floor(Math.random() * 4)];
         car.vertical = false;
       }
+      applyGateTargets();
       return;
     }
-    if (car.waitUntil > performance.now()) return;
+    if (car.waitUntil > performance.now()) { applyGateTargets(); return; }
     const here = carRoute[car.wp], target = carRoute[car.wp + 1];
-    if (!target) { car.active = false; car.next = rand(14000, 32000); return; }
+    if (!target) { car.active = false; car.next = rand(14000, 32000); applyGateTargets(); return; }
     // arms open while the car is at or approaching a gate
-    for (const key of ['right', 'left']) gates[key].target = here.gate === key || target.gate === key ? 1 : 0;
+    carGate.right = here.gate === 'right' || target.gate === 'right';
+    carGate.left = here.gate === 'left' || target.gate === 'left';
+    applyGateTargets();
     car.vertical = Math.abs(target.y - here.y) > Math.abs(target.x - here.x);
     const dx = target.x * TILE - car.x, dy = target.y * TILE - car.y, d = Math.hypot(dx, dy), step = simDt * 0.05;
     if (d <= step) {
@@ -2303,25 +2643,31 @@
     else box(w.x - 5, w.y - 14, 10, 14, w.color);
   }
   function updateEntrance(dt) {
-    const near = staff.some(s => ((s.leaving && !s.boarded) || s.poolExit || (!s.pooled && /^hasta/.test(s.id) && s.moving && s.y > 30.5 * TILE && s.y < 34.4 * TILE && Math.abs(s.x - 13.5 * TILE) < 60)) && !s.pooled && Math.hypot(s.x - 13.5 * TILE, s.y - 32.6 * TILE) < 60);
+    const near = staff.some(s => ((s.leaving && !s.boarded) || s.poolExit || (s.shuttleCommuter && !s.boarded) || (!s.pooled && /^hasta/.test(s.id) && s.moving && s.y > 30.5 * TILE && s.y < 34.4 * TILE && Math.abs(s.x - 13.5 * TILE) < 60)) && !s.pooled && Math.hypot(s.x - 13.5 * TILE, s.y - 32.6 * TILE) < 60);
     entrance.open = clamp(entrance.open + (near ? 1 : -1) * dt * speed / 350, 0, 1);
   }
   function updateUI() {
-    const ic = istanbulClock(); el('clock').textContent = ic.time;
+    const ic = istanbulClock();
+    el('clock').textContent = clockText(); // oyun saati (gameMinutes, 24 saatlik HH:MM, hızla ilerler)
     const cday = el('clock-day'); if (cday) cday.textContent = ic.day;
-    const dpill = el('date-pill'); if (dpill) dpill.textContent = ic.day + ' · ' + ic.date;
-    const insideList = staff.filter(s => !s.pooled);
+    const dpill = el('date-pill'); if (dpill) dpill.textContent = ic.day + ' · ' + ic.date; // gerçek İstanbul günü + tarihi
+    // Panel/liste: her an 25 çekirdek kişi (15 aktif personel + 10 slot hastası).
+    // Servis yolcuları (yolda veya otobüste), gelen/giden yedek hastalar içeride sayılmaz, listede görünmez.
+    const insideList = corePeopleList();
     const staffTotal = el('staff-total'); if (staffTotal) staffTotal.textContent = insideList.length;
-    const aboard = insideList.filter(s => s.boarded).length, leaving = insideList.filter(s => s.leaving && !s.boarded).length, working = insideList.length - aboard - leaving;
+    const aboard = bus.riders; // servisteki yolcu sayısı (yeni servis akışı: busRiders)
+    const leaving = insideList.filter(s => s.leaving && !s.boarded).length;
+    const working = Math.max(0, insideList.length - leaving);
     el('aboard-count').textContent = aboard; el('working-count').textContent = working; el('leaving-count').textContent = leaving;
-    const next = bus.state === 'departed' ? bus.returnAt : bus.departAt, left = Math.max(0, next - gameMinutes);
-    el('shift-label').textContent = bus.state === 'departed' ? `Servis ${left} dk. sonra döner` : left ? `Servis hareketine ${left} dk.` : 'Servis hareket etmeye hazır';
-    el('shift-progress').style.width = `${clamp((1 - left / 40) * 100, 0, 100)}%`;
-    el('bus-status').textContent = bus.state === 'departed' ? 'Servis yolda' : bus.state === 'called' ? 'Servis çağrıldı' : aboard ? 'Çalışanlar biniyor' : 'Durakta bekliyor';
-    el('bus-detail').textContent = bus.state === 'departed' ? 'Kampüs dışında · dönüş planlı' : 'Ana cadde önü · 8 kişilik';
-    el('bus-dot').classList.toggle('moving', bus.state === 'departed');
+    const onRoad = bus.state === 'departing' || bus.state === 'departed' || bus.state === 'arriving';
+    const busRiders = shuttleEnRouteCount();
+    el('shift-label').textContent = onRoad ? 'Servis yolda' : `Serviste ${aboard} / ${BUS_CAP} kişi`;
+    el('shift-progress').style.width = `${clamp(onRoad ? 100 : (aboard / BUS_CAP) * 100, 0, 100)}%`;
+    el('bus-status').textContent = onRoad ? 'Servis yolda' : (aboard > 0 || busRiders > 0) ? 'Çalışanlar biniyor' : 'Durakta bekliyor';
+    el('bus-detail').textContent = 'Ana cadde önü · 10 kişilik';
+    el('bus-dot').classList.toggle('moving', onRoad);
     const seats = el('seat-track'); seats.innerHTML = '';
-    for (let i = 0; i < 8; i++) { const seat = document.createElement('i'); if (i < aboard) seat.className = 'filled'; seats.append(seat); }
+    for (let i = 0; i < BUS_CAP; i++) { const seat = document.createElement('i'); if (i < aboard) seat.className = 'filled'; seats.append(seat); }
     insideList.forEach(s => { if (s.boarded) s.state = 'Serviste'; else if (s.leaving) s.state = 'Servise yürüyor'; else if (s.poolExit) s.state = 'Çıkışta'; else if (gameMinutes >= s.shift) s.state = 'Çıkışta'; else s.state = rooms[s.room].name; });
     const list = el('staff-list');
     list.innerHTML = insideList.map(s => `<div class="staff-row ${selected === s ? 'selected' : ''}" data-id="${s.id}"><span class="avatar" style="background:${s.color}20;color:${s.color}">${s.initials}</span><span class="staff-copy"><b>${s.name}</b><small>${s.role}</small></span><span class="staff-state ${s.leaving ? 'leaving' : ''} ${s.boarded ? 'boarded' : ''}">${s.state}</span></div>`).join('');
@@ -2341,11 +2687,11 @@
       normalizeRoomRefs();
       acc += dt * speed;
       while (acc >= 1000) {
-        acc -= 1000; gameMinutes++;
-        if (gameMinutes - lastNeedDecayAt >= 30) {
-          lastNeedDecayAt = gameMinutes;
+        acc -= 1000; gameMinutes += GAME_MIN_PER_SEC; // 1x: 1 gercek sn = +2 oyun dk; 2x: +4; 4x: +8
+        while (gameMinutes - lastNeedDecayAt >= 30) {
+          lastNeedDecayAt += 30; // her 30 oyun dakikasinda bir %10 dusus (atlama olmaz)
           staff.forEach(s => {
-            if (s.boarded || s.pooled || s.poolExit) return;
+            if (s.boarded || s.pooled || s.poolExit || s.shuttleCommuter) return;
             if (!s.needs) s.needs = { coffee:100, hunger:100, energy:100 };
             s.needs.coffee = clampNeed(s.needs.coffee - 10);
             s.needs.hunger = clampNeed(s.needs.hunger - 10);
@@ -2353,12 +2699,14 @@
           });
         }
         if (gameMinutes >= nextPatientSwapMin) { nextPatientSwapMin += 30; rotatePatients(); }
+        while (patientReplaceQueue.length && gameMinutes >= patientReplaceQueue[0].at) { const q = patientReplaceQueue.shift(); replacePatient(q.slotIdx); }
         if (gameMinutes >= nextStaffRotateMin) rotateStaffDuties();
       }
-      staff.forEach(s => { if (s.pooled) return; updateNeeds(s, dt * speed); stepPerson(s, dt * speed); });
+      // Ana personel + hasta döngüsü (servis yolcuları hariç; onlar updateCommuters ile yürür)
+      staff.forEach(s => { if (s.pooled || s.shuttleCommuter) return; updateNeeds(s, dt * speed); stepPerson(s, dt * speed); });
       const nowMs = performance.now();
       staff.forEach(s => {
-        if (s.leaving || s.boarded || s.pooled || s.poolExit) return;
+        if (s.leaving || s.boarded || s.pooled || s.poolExit || s.shuttleCommuter) return;
         if (s.doing && nowMs >= s.actUntil) finishRoutine(s, nowMs);
         else if (s.doing === 'phone' && nowMs >= (s.nextTalk || 0)) {
           s.nextTalk = nowMs + 4600;
@@ -2367,15 +2715,28 @@
         }
         else if (!s.doing && !s.path.length && nowMs >= (s.nextDecision || 0)) startRoutine(s, nowMs);
       });
+      updateCommuters(dt, nowMs); // servise yürüyen yedek personel + bariyer kapıları
+      separatePeople();           // görünür karakterler üst üste binmesin (mola/sabit/hasta dahil)
       updateChats(nowMs);
       ensureAudioLoops(nowMs);
       updateCashier(nowMs);
-      updateBus(); updateCar(dt); updateWalkers(dt); updateEntrance(dt);
+      updateBus(dt, nowMs); updateCar(dt); updateWalkers(dt); updateEntrance(dt);
     } else { staff.forEach(s => { s.animT += dt / 1000; }); }
     updateUI(); render(); requestAnimationFrame(tick);
   }
   // ---------- sound ----------
-  const audio = { on: true, started: false, ambient: null };
+  const audio = { on: true, started: false, unlocked: false, ambient: null, clock: null };
+  // Mobil (iOS Safari / Chrome) icin kanal basina tek, yeniden kullanilan HTMLAudioElement.
+  // Ilk kullanici hareketinde sessiz kisa bir wav ile unlock edilir; sonra sadece src/volume degisir.
+  const SILENT_WAV = 'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+  const audioUnlocked = new WeakSet();
+  const mainAudioEl = new Audio();
+  const bgAudioEl = new Audio();
+  const ambientEl = new Audio();
+  const clockEl = new Audio();
+  [mainAudioEl, bgAudioEl, ambientEl, clockEl].forEach(a => { try { a.preload = 'auto'; } catch (e) {} });
+  ambientEl.loop = true; clockEl.loop = true;
+  audio.ambient = ambientEl; audio.clock = clockEl;
   const soundBank = {
     typing: ['klavye_tiklama', 'keyboard_key_presses', 'single_key_type', 'mechanical_keyboard_tap', 'hard_laptop_keyboard_typing', 'laptop_keyboard_typing_sequence', 'slow_typing_on_a_keyboard', 'typing_on_a_laptop_keyboard', 'writing_on_a_laptop_keyboard', 'hard_single_key_press_in_a_laptop', 'single_key_press_in_a_laptop', 'laptop_backspace_typing_sequence'],
     paper: ['kagit_hisirtisi', 'paper_quick_movement', 'pages_of_paper_moving', 'crumpled_paper', 'paper_crinkle', 'paper_crumble', 'paper_crumpled_up', 'paper_debris_pour_in_office', 'papers_being_moved_or_wrinkling', 'paper_quick_slice', 'paper_scroll_in_an_office', 'pile_of_paper_trash', 'quick_paper_crumple_sound', 'stapling_paper', 'scissors_cutting_paper'],
@@ -2394,7 +2755,7 @@
     chalk: ['chalk_line_sound'],
     alarm: ['yangin_alarmi']
   };
-  function playEffect(name, volume = 0.1) { playFile(`assets/office/audio/${name}.wav`, volume); }
+  function playEffect(name, volume = 0.1) { return playFile(`assets/office/audio/${name}.wav`, volume); }
   const allVoiceWavs = ["f_coffee.wav","f_hello.wav","f_l01.wav","f_l02.wav","f_l03.wav","f_l04.wav","f_l05.wav","f_l06.wav","f_l07.wav","f_l08.wav","f_l09.wav","f_l10.wav","f_l11.wav","f_l12.wav","f_l13.wav","f_l14.wav","f_l15.wav","f_l16.wav","f_l17.wav","f_l18.wav","f_l19.wav","f_l20.wav","f_l21.wav","f_l22.wav","f_l23.wav","f_l24.wav","f_l25.wav","f_l26.wav","f_l27.wav","f_l28.wav","f_p1.wav","f_p2.wav","f_p3.wav","f_p4.wav","m_coffee.wav","m_hello.wav","m_l01.wav","m_l02.wav","m_l03.wav","m_l04.wav","m_l05.wav","m_l06.wav","m_l07.wav","m_l08.wav","m_l09.wav","m_l10.wav","m_l11.wav","m_l12.wav","m_l13.wav","m_l14.wav","m_l15.wav","m_l16.wav","m_l17.wav","m_l18.wav","m_l19.wav","m_l20.wav","m_l21.wav","m_l22.wav","m_l23.wav","m_l24.wav","m_l25.wav","m_l26.wav","m_l27.wav","m_l28.wav","m_p1.wav","m_p2.wav","m_p3.wav","m_p4.wav"];
   const allOfficeAudio = ["asansor_zili.wav","bildirim_ping.wav","chalk_line_sound.wav","chatting_with_a_laptop.wav","clear_mouse_clicks.wav","crumpled_paper.wav","duvar_saati.wav","e_posta_geldi.wav","fare_tiklama.wav","fast_signing_with_a_pen.wav","flask_bubble_loop.wav","hard_laptop_keyboard_typing.wav","hard_single_key_press_in_a_laptop.wav","hata_bipi.wav","kagit_hisirtisi.wav","kahve_makinesi.wav","kapi_zili.wav","keyboard_key_presses.wav","klavye_tiklama.wav","laptop_backspace_typing_sequence.wav","laptop_keyboard_typing_sequence.wav","mechanical_keyboard_tap.wav","office_ambience.wav","office_telephone_ring.wav","pages_of_paper_moving.wav","papers_being_moved_or_wrinkling.wav","paper_crinkle.wav","paper_crumble.wav","paper_crumpled_up.wav","paper_debris_pour_in_office.wav","paper_quick_movement.wav","paper_quick_slice.wav","paper_scroll_in_an_office.wav","pc_boot_chime.wav","pen_clicking_twice.wav","pen_marker_line.wav","phone_keyboard_bit.wav","pile_of_paper_trash.wav","quick_paper_crumple_sound.wav","sandalye_gicirtisi.wav","scissors_cutting_paper.wav","short_pencil_writing.wav","single_key_press_in_a_laptop.wav","single_key_type.wav","slow_typing_on_a_keyboard.wav","sohbet_mesaji.wav","stapling_paper.wav","telefon_zili.wav","typing_on_a_laptop_keyboard.wav","writing_on_a_laptop_keyboard.wav","yangin_alarmi.wav","yazici_calisiyor.wav"];
   const allRecordedSounds = [];
@@ -2415,115 +2776,332 @@
     nextRecordedAt = now + 8000 + Math.random()*12000;
   }
   let nextVoiceWavAt = 0;
-  let currentVoiceWav = null;
   function playBackgroundAudioMix(now){
-    if(!audio.on) return;
+    if(!audio.on || !audio.started) return;
     if(now < nextBgAudioAt) return;
-    // 1-3 ses aynı anda karışık
-    const count = 1 + Math.floor(Math.random()*3);
-    for(let i=0;i<count;i++){
-      const name = allOfficeAudio[Math.floor(Math.random()*allOfficeAudio.length)];
-      if(!name) continue;
-      const a = new Audio('assets/office/audio/' + name);
-      a.volume = 0.04 + Math.random()*0.08;
-      a.play().catch(()=>{});
-    }
+    // Tek arka plan kanali (bgAudioLoop) kullanilir; ust uste yeni Audio acilmaz.
     nextBgAudioAt = now + 2500 + Math.random()*4500;
+    if(!bgRunning) bgAudioLoop();
   }
   function playRandomVoiceWav(now){
-    if(!audio.on) return;
+    if(!audio.on || !audio.started) return;
     if(now < nextVoiceWavAt) return;
-    // ust uste binmesin
-    if(currentVoiceWav && !currentVoiceWav.ended && !currentVoiceWav.paused) { nextVoiceWavAt = now + 2000; return; }
+    if(!speechFree(now)) return;
     const name = allVoiceWavs[Math.floor(Math.random()*allVoiceWavs.length)];
     if(!name) return;
-    const a = new Audio('assets/office/voices/' + name);
-    a.volume = 0.55;
-    currentVoiceWav = a;
-    a.play().catch((e)=>{ console.warn('voice wav play failed', name, e); });
+    playMainFile('hastane_anonslari/' + name, 0.5, true);
     nextVoiceWavAt = now + 10000 + Math.random()*15000;
   }
-  let voiceChain = Promise.resolve();
+  // Efektler (playFile/playEffect) de ana kuyruga girer; varsayilan olarak oncelikli degildir.
   function playFile(path, volume) {
-    if (!audio.on) return Promise.resolve();
-    return new Promise((resolve) => {
-      const a = new Audio(path);
-      a.volume = volume;
-      const done = () => { resolve(); };
-      a.addEventListener('ended', done, { once: true });
-      a.addEventListener('error', done, { once: true });
-      a.play().catch(done);
-    });
+    return enqueueMain(path, volume, false);
   }
-  // ---- Ana ses kanali (anonslar + diyaloglar + sesler): tek sirada, ust uste binmez ----
+  // ---- Ana ses kanali (anonslar + diyaloglar + karakter konusmalari + efektler): tek sirada, ust uste binmez ----
   const ANONS_WAVS = ['01_ziyaret_saatleri.wav','02_takilma_male_2.wav','03_sigara_yasagi.wav','04_mavi_kod.wav','05_randevu_hatirlatma.wav','06_sessizlik_uyarisi.wav','07_kayip_esya.wav','08_kan_bagisi_cagrisi.wav','09_acil_cikis.wav','10_eczane_calisma.wav','11_megafon_danisma_cagri.wav','12_megafon_arac_cagri.wav','01_duyuru_female_1.wav'];
   const VOICE_WAVS = (() => { const out = []; for (const g of ['f', 'm']) { out.push(g + '_coffee.wav', g + '_hello.wav'); for (let i = 1; i <= 28; i++) out.push(g + '_l' + String(i).padStart(2, '0') + '.wav'); for (let i = 1; i <= 4; i++) out.push(g + '_p' + i + '.wav'); } return out; })();
-  let mainChain = Promise.resolve(), mainRunning = false, mainAudioEl = null, bgRunning = false, bgAudioEl = null;
-  function playMainFile(path, volume) {
-    const run = () => new Promise((resolve) => {
-      if (!audio.on) return resolve();
-      let done = false; const fin = () => { if (done) return; done = true; if (mainAudioEl === a) mainAudioEl = null; resolve(); };
-      const a = new Audio(path); a.volume = volume; mainAudioEl = a;
-      a.addEventListener('ended', fin, { once: true }); a.addEventListener('error', fin, { once: true });
-      a.play().catch(() => setTimeout(fin, 600));
-      setTimeout(fin, 22000);
+  // Iki oncelik kuyrugu: priority = anons / diyalog / karakter konusmasi, effects = playFile / playEffect.
+  // Ayni anda tek dosya mainAudioEl uzerinde calar; dosya bitince (ended/error/timeout) siradaki baslar.
+  const mainQueue = { priority: [], effects: [] };
+  let mainBusy = false, mainCurrent = null, mainRunning = false, bgRunning = false, bgCurrentCleanup = null;
+  function sleepMs(ms) { return new Promise(r => setTimeout(r, ms)); }
+  function pendingMainJobs() { return mainQueue.priority.length + mainQueue.effects.length; }
+  function enqueueMain(path, volume, priority, gapMs) {
+    if (!audio.on || !path) return Promise.resolve(false);
+    // Kuyruk uzunsa (bekleyen is > 6) yeni efektleri atla; anons/diyalog/konusma her zaman girer.
+    if (!priority && pendingMainJobs() > 6) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const v = Number(volume), gap = Number(gapMs);
+      const job = { path, volume: isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.6, gap: isFinite(gap) && gap > 0 ? gap : 0, resolve };
+      (priority ? mainQueue.priority : mainQueue.effects).push(job);
+      pumpMainQueue();
     });
-    mainChain = mainChain.then(run).catch(run);
-    return mainChain;
   }
-  function playFileQueued(path, volume) { return playMainFile(path, volume); }
+  function playMainFile(path, volume = 0.6, priority = true, gapMs = 0) { return enqueueMain(path, volume, priority !== false, gapMs); }
+  function playFileQueued(path, volume = 0.6) { return enqueueMain(path, volume, true); }
+  function clearMainQueue() {
+    const rest = mainQueue.priority.splice(0).concat(mainQueue.effects.splice(0));
+    for (const j of rest) { try { j.resolve(false); } catch (e) {} }
+  }
+  function stopMainPlayback() {
+    clearMainQueue();
+    if (mainCurrent && mainCurrent.cleanup) mainCurrent.cleanup();
+    try { mainAudioEl.pause(); } catch (e) {}
+  }
+  function safePlay(el) {
+    try { const p = el.play(); return (p && typeof p.then === 'function') ? p : Promise.resolve(); }
+    catch (e) { return Promise.reject(e); }
+  }
+  function pumpMainQueue() {
+    if (mainBusy) return;
+    if (!audio.on) { clearMainQueue(); return; }
+    const job = mainQueue.priority.shift() || mainQueue.effects.shift();
+    if (!job) return;
+    mainBusy = true;
+    playMainJob(job);
+  }
+  function playMainJob(job) {
+    const el = mainAudioEl;
+    let done = false, tries = 0, retryTimer = null, metaTimer = null, limitTimer = null;
+    const onEnded = () => fin();
+    const onError = () => fin();
+    const onMeta = () => {
+      clearTimeout(metaTimer);
+      let d = 0; try { d = el.duration; } catch (e) {}
+      clearTimeout(limitTimer);
+      // Dosyalar kesilmez: dogal bitis (ended) esastir; guvenlik zaman asimi = sure + 2 sn.
+      limitTimer = setTimeout(() => fin(), (isFinite(d) && d > 0 ? d * 1000 + 2000 : 20000));
+    };
+    const fin = () => {
+      if (done) return; done = true;
+      clearTimeout(retryTimer); clearTimeout(metaTimer); clearTimeout(limitTimer);
+      el.removeEventListener('ended', onEnded); el.removeEventListener('error', onError); el.removeEventListener('loadedmetadata', onMeta);
+      try { el.pause(); } catch (e) {}
+      if (mainCurrent && mainCurrent.cleanup === fin) mainCurrent = null;
+      mainBusy = false;
+      try { job.resolve(true); } catch (e) {}
+      Promise.resolve().then(pumpMainQueue);
+    };
+    mainCurrent = { path: job.path, volume: job.volume, cleanup: fin };
+    el.addEventListener('ended', onEnded);
+    el.addEventListener('error', onError);
+    el.addEventListener('loadedmetadata', onMeta);
+    metaTimer = setTimeout(() => fin(), 20000); // metadata hic gelmezse emniyet (dosyalar kesilmesin)
+    try { el.pause(); } catch (e) {}
+    el.src = job.path;
+    el.loop = false;
+    el.volume = job.volume;
+    el.muted = false;
+    const attempt = () => {
+      if (done) return;
+      if (!audio.on) { fin(); return; }
+      safePlay(el).catch((err) => {
+        if (done) return;
+        const name = (err && err.name) || '';
+        // NotAllowedError: kisa araliklarla 1-2 kez yeniden dene; yine olmazsa siradakine gec.
+        if ((name === 'NotAllowedError' || name === 'AbortError') && tries < 2) { tries++; retryTimer = setTimeout(attempt, 320); }
+        else fin();
+      });
+    };
+    if (job.gap > 0) retryTimer = setTimeout(() => { retryTimer = null; if (!done) attempt(); }, job.gap); // dosyalar arasi 250-400 ms nefes
+    else attempt();
+  }
+  // Shuffle-bag (karıştırılmış torba): torbadaki her dosya bir kez çalmadan tekrar etmez;
+  // torba bitince yeniden karıştırılır ve tur geçişinde aynı dosya art arda gelmez.
+  function makeShuffleBag(list) {
+    const bag = { src: (list || []).slice(), pool: [], last: null };
+    bag.next = () => {
+      if (!bag.src.length) return null;
+      if (!bag.pool.length) {
+        bag.pool = bag.src.slice();
+        for (let i = bag.pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = bag.pool[i]; bag.pool[i] = bag.pool[j]; bag.pool[j] = t; }
+        if (bag.pool.length > 1 && bag.last != null && bag.pool[bag.pool.length - 1] === bag.last) {
+          const t = bag.pool[0]; bag.pool[0] = bag.pool[bag.pool.length - 1]; bag.pool[bag.pool.length - 1] = t;
+        }
+      }
+      const item = bag.pool.pop(); bag.last = item; return item;
+    };
+    return bag;
+  }
+  // ---- ANA SIRA (mainAudioLoop): tek kanal mainAudioEl; anons / diyalog / f_ m_ sesleri / sohbet / efektler sirayla ----
+  // Seçim payları: ~%29 anons (13'lük shuffle-bag), ~%58 diyalog senaryosu (78'lik shuffle-bag), ~%13 f_/m_ (68'lik shuffle-bag).
+  // Dosyalar kesilmez; bir dosya bitmeden (ended) sonraki başlamaz; üst üste binme yoktur.
   async function mainAudioLoop() {
     if (mainRunning) return; mainRunning = true;
+    const anonsBag = makeShuffleBag(ANONS_WAVS);
+    const voiceBag = makeShuffleBag(VOICE_WAVS);
+    let scenarioBag = null;
+    const nextScenario = () => {
+      const list = scenarioFilesList();
+      if (!list.length) return null;
+      if (!scenarioBag || scenarioBag.src.length !== list.length) scenarioBag = makeShuffleBag(list); // tüm senaryolar bir turda bir kez
+      return scenarioBag.next();
+    };
     while (audio.started) {
-      if (!audio.on) { await new Promise(r => setTimeout(r, 900)); continue; }
-      if (window.__speechBusyUntil && performance.now() < window.__speechBusyUntil) { await new Promise(r => setTimeout(r, 400)); continue; }
-      const r = Math.random(); let path = null, vol = 0.6;
-      if (r < 0.30) { path = 'hastane_anonslari/' + ANONS_WAVS[Math.floor(Math.random() * ANONS_WAVS.length)]; vol = 0.62; }
-      else if (r < 0.76 && dialogueWavs.length) { path = dialogueWavs[Math.floor(Math.random() * dialogueWavs.length)]; vol = 0.58; }
-      else { path = 'hastane_anonslari/' + VOICE_WAVS[Math.floor(Math.random() * VOICE_WAVS.length)]; vol = 0.5; }
-      try { await playMainFile(path, vol); } catch (e) {}
-      await new Promise(r => setTimeout(r, 900 + Math.random() * 1600));
+      if (!audio.on) { await sleepMs(400); continue; }
+      // NOT: Burada konuşma balonu / sohbet beklenmez; tüm sesler aynı tek ana sıradan (mainQueue) FIFO geçer.
+      // Ana sıra anons/diyalog/ses dosyalarını arka arkaya oynatır; sohbet/efektler aradaki 250-400 ms boşluklarda
+      // veya dosya aralarında sıraya girerek çalar. Böylece üst üste binme olmaz, dosya atlanmaz, sessizlik uzamaz.
+      const r = Math.random();
+      try {
+        if (r < 0.29) {
+          // ~%29 anons: hastane_anonslari 13 dosyanın tamamı shuffle-bag ile sırayla (her biri tam çalar)
+          const name = anonsBag.next();
+          if (name) { await playMainFile('hastane_anonslari/' + name, 0.62, true); if (audio.on) await sleepMs(500 + Math.random() * 700); }
+        } else if (r < 0.87) {
+          // ~%58 diyalog senaryosu: seçilen senaryonun TÜM wav dosyaları listedeki sırayla, aralarda 250-400 ms
+          const files = nextScenario();
+          if (files && files.length) {
+            // Senaryonun TÜM dosyaları sırayla, aralarda 250-400 ms ile tek seferde kuyruğa girer:
+            // dosyalar arka arkaya çalar; sohbet/efekt ancak senaryo bitince araya girer (dosya atlanmaz, kesilmez).
+            while (audio.started && !audio.on) await sleepMs(300);
+            const jobs = [];
+            if (audio.on) for (let i = 0; i < files.length; i++) {
+              const gap = i === 0 ? 0 : (250 + Math.random() * 150);
+              jobs.push(playMainFile(files[i], 0.58, true, gap)); // tek dosya başarısız olsa da kalan dosyalar atlanmaz
+            }
+            if (jobs.length) await Promise.all(jobs);
+            if (audio.on && audio.started) await sleepMs(650 + Math.random() * 800);
+          } else {
+            // manifest henüz yüklenmediyse kısa seslerden devam et
+            const name = voiceBag.next();
+            if (name) { await playMainFile('hastane_anonslari/' + name, 0.5, true); if (audio.on) await sleepMs(500 + Math.random() * 700); }
+          }
+        } else {
+          // ~%13 hastane_anonslari/f_*.wav, m_*.wav (68 dosya) shuffle-bag ile sırayla
+          const name = voiceBag.next();
+          if (name) { await playMainFile('hastane_anonslari/' + name, 0.5, true); if (audio.on) await sleepMs(500 + Math.random() * 800); }
+        }
+      } catch (e) {}
     }
     mainRunning = false;
   }
+  // ---- ARKA PLAN KANALI (bgAudioLoop): tek kanal bgAudioEl; 52 ofis wav'ı shuffle-bag ile, kısık sesle, tam olarak çalar ----
+  function playBgTrack(name) {
+    return new Promise((resolve) => {
+      const el = bgAudioEl; let done = false, limitTimer = null, metaTimer = null, limitSet = false;
+      const clear = () => { clearTimeout(limitTimer); clearTimeout(metaTimer); };
+      const onMeta = () => {
+        if (done || limitSet) return;
+        let d = 0; try { d = el.duration; } catch (e) {}
+        if (!(isFinite(d) && d > 0)) return; // süre henüz yoksa bekle (ended yine de bitirir)
+        limitSet = true; clearTimeout(metaTimer);
+        // Dosya doğal bitişiyle (ended) biter; güvenlik zaman aşımı = süre + 2 sn (kesme yok)
+        limitTimer = setTimeout(fin, d * 1000 + 2000);
+      };
+      const fin = () => {
+        if (done) return; done = true; clear();
+        el.removeEventListener('ended', fin); el.removeEventListener('error', fin); el.removeEventListener('loadedmetadata', onMeta);
+        try { el.pause(); } catch (e) {}
+        if (bgCurrentCleanup === fin) bgCurrentCleanup = null;
+        resolve();
+      };
+      bgCurrentCleanup = fin;
+      el.addEventListener('ended', fin);
+      el.addEventListener('error', fin);
+      el.addEventListener('loadedmetadata', onMeta);
+      const base = 0.05 + Math.random() * 0.03; // 0.05 - 0.08 kısık arka plan
+      try { el.pause(); } catch (e) {}
+      el.src = 'assets/office/audio/' + name;
+      el.loop = false; el.volume = base; el.muted = false;
+      const attempt = (n) => {
+        if (done) return;
+        if (!audio.on) { fin(); return; }
+        safePlay(el).catch((err) => {
+          if (done) return;
+          const nm = (err && err.name) || '';
+          if ((nm === 'NotAllowedError' || nm === 'AbortError') && n < 2) setTimeout(() => attempt(n + 1), 320);
+          else fin();
+        });
+      };
+      attempt(0);
+      // metadata hiç gelmezse uzun dosyalar için emniyet zaman aşımı (240 sn); ended yine de bitirir
+      metaTimer = setTimeout(() => { if (!done) { if (!limitSet) { limitSet = true; limitTimer = setTimeout(fin, 240000); } } }, 3000);
+    });
+  }
   async function bgAudioLoop() {
     if (bgRunning) return; bgRunning = true;
+    const bag = makeShuffleBag(allOfficeAudio); // 52 dosyanın TAMAMI; tüm dosyalar bitmeden tekrar yok
     while (audio.started) {
-      if (!audio.on) { await new Promise(r => setTimeout(r, 900)); continue; }
-      const name = allOfficeAudio[Math.floor(Math.random() * allOfficeAudio.length)];
-      await new Promise((resolve) => {
-        let done = false; const fin = () => { if (done) return; done = true; if (bgAudioEl === a) bgAudioEl = null; resolve(); };
-        const a = new Audio('assets/office/audio/' + name); a.volume = 0.05 + Math.random() * 0.045; bgAudioEl = a;
-        a.addEventListener('ended', fin, { once: true }); a.addEventListener('error', fin, { once: true });
-        a.play().catch(() => setTimeout(fin, 900));
-        setTimeout(fin, 22000);
-      });
-      await new Promise(r => setTimeout(r, 25 + Math.random() * 85));
+      if (!audio.on) { await sleepMs(350); continue; }
+      const name = bag.next();
+      if (!name) { await sleepMs(400); continue; }
+      await playBgTrack(name);
+      await sleepMs(60 + Math.random() * 120);
     }
     bgRunning = false;
   }
   function ensureAudioLoops() {
-    if (!audio.started) { try { startAudio(); } catch (e) {} }
-    if (audio.started && !bgRunning) bgAudioLoop();
-    if (audio.started && !mainRunning) mainAudioLoop();
+    if (!audio.started || !audio.on) return;
+    ensureAmbientPlaying();
+    if (!bgRunning) bgAudioLoop();
+    if (!mainRunning) mainAudioLoop();
   }
   const pickSound = list => list[Math.floor(Math.random() * list.length)];
-  function startAudio() {
-    if (audio.started) return;
-    audio.started = true;
-    audio.ambient = new Audio('assets/office/audio/office_ambience.wav');
-    audio.ambient.loop = true;
-    audio.ambient.volume = 0.14;
-    audio.clock = new Audio('assets/office/audio/duvar_saati.wav');
-    audio.clock.loop = true;
-    audio.clock.volume = 0.035;
-    if (audio.on) { audio.ambient.play().catch(() => {}); audio.clock.play().catch(() => {}); }
-    ensureAudioLoops();
+  // Ortam donguleri (office_ambience / duvar_saati) ayni elemanlarla, kisik sesle surekli calar.
+  function ensureAmbientPlaying() {
+    if (!audio.started || !audio.on) return;
+    const tracks = [[ambientEl, 'assets/office/audio/office_ambience.wav', 0.06], [clockEl, 'assets/office/audio/duvar_saati.wav', 0.03]];
+    for (const [el, src, vol] of tracks) {
+      try {
+        if (el.dataset.kngSrc !== src) { el.dataset.kngSrc = src; el.src = src; el.loop = true; }
+        el.muted = false; el.volume = vol;
+        if (el.paused) {
+          const now = performance.now();
+          if (el._kngRetryAt && now < el._kngRetryAt) continue;
+          safePlay(el).catch(() => { el._kngRetryAt = performance.now() + 1200; });
+        }
+      } catch (e) {}
+    }
   }
-  document.addEventListener('pointerdown', startAudio, { once: true });
-  // autoplay aciksa otomatik baslat
-  try { startAudio(); } catch {}
-  setTimeout(()=>{ try{ startAudio(); }catch{} }, 1000);
+  // Bir elemani ilk kullanici hareketi icinde sessiz kisa wav ile senkron unlock eder.
+  // Muted kullanilmaz (Chrome muted autoplay'i jest olmadan da izin verebilir); dosya zaten sessizdir.
+  function unlockElement(el) {
+    if (!el) return Promise.resolve(false);
+    if (audioUnlocked.has(el)) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (ok) => {
+        if (settled) return; settled = true;
+        try { el.pause(); } catch (e) {}
+        if (ok) { audioUnlocked.add(el); el._kngRetryAt = 0; }
+        resolve(ok);
+      };
+      try {
+        el.muted = false; el.volume = 1; el.loop = false;
+        el.src = SILENT_WAV;
+        safePlay(el).then(() => finish(true)).catch(() => finish(false));
+        setTimeout(() => finish(false), 900);
+      } catch (e) { finish(false); }
+    });
+  }
+  function allAudioElements() { return [ambientEl, clockEl, bgAudioEl, mainAudioEl]; }
+  let audioStarting = false, audioStartPromise = null;
+  function startAudio() {
+    if (audio.started) {
+      if (audio.on) {
+        // Ilk unlock'ta basarisiz olan (nadir) bos elemanlari sonraki jestte tekrar dene
+        for (const el of allAudioElements()) {
+          if (audioUnlocked.has(el) || !el.paused) continue;
+          if (el === mainAudioEl && mainBusy) continue;
+          if (el === bgAudioEl && bgCurrentCleanup) continue;
+          unlockElement(el).then((ok) => {
+            if (!ok || !audio.on) return;
+            if (el === ambientEl || el === clockEl) delete el.dataset.kngSrc;
+            ensureAudioLoops();
+          });
+        }
+        ensureAudioLoops();
+        if (mainCurrent && mainAudioEl.paused) safePlay(mainAudioEl).catch(() => {});
+        if (bgRunning && bgCurrentCleanup && bgAudioEl.paused) safePlay(bgAudioEl).catch(() => {});
+      }
+      return Promise.resolve(true);
+    }
+    if (audioStarting) return audioStartPromise || Promise.resolve(false);
+    audioStarting = true;
+    audioStartPromise = Promise.all(allAudioElements().map(unlockElement)).then((results) => {
+      audioStarting = false; audioStartPromise = null;
+      if (!results.some(Boolean)) return false; // autoplay engelli: sonraki kullanici hareketini bekle
+      if (!audio.started) {
+        audio.started = true; audio.unlocked = true;
+        if (audio.on) ensureAudioLoops();
+      }
+      return true;
+    }).catch(() => { audioStarting = false; audioStartPromise = null; return false; });
+    return audioStartPromise;
+  }
+  // Ilk ve sonraki hareketlerde unlock + startAudio (ses kapaliyken de unlock edilir)
+  const audioGestureOpts = { passive: true };
+  function onAudioGesture() { try { startAudio(); } catch (e) {} }
+  for (const evName of ['pointerdown', 'touchstart', 'click', 'keydown']) document.addEventListener(evName, onAudioGesture, audioGestureOpts);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && audio.started && audio.on) {
+      ensureAudioLoops();
+      if (mainCurrent && mainAudioEl.paused) safePlay(mainAudioEl).catch(() => {});
+    }
+  });
+  // autoplay aciksa otomatik baslat; engellenirse ilk kullanici hareketinde unlock edilir
+  try { startAudio(); } catch (e) {}
+  setTimeout(() => { try { startAudio(); } catch (e) {} }, 1000);
   let nextActionSound = 0;
   // sounds that follow what the staff are doing
   function actionSounds(now) {
@@ -2812,21 +3390,44 @@
   el('zoom-in').addEventListener('click', () => zoom(1.25));
   el('zoom-out').addEventListener('click', () => zoom(0.8));
   el('zoom-reset').addEventListener('click', () => { cam = { zoom: 1, px: 0, py: 0 }; clampCam(); });
+  function updateSoundButton() {
+    const b = el('sound'); if (!b) return;
+    b.textContent = audio.on ? 'Ses' : 'Sessiz';
+    b.title = audio.on ? 'Sesi kapat' : 'Sesi aç';
+    b.setAttribute('aria-label', audio.on ? 'Ses açık, sesi kapat' : 'Ses kapalı, sesi aç');
+    b.setAttribute('aria-pressed', audio.on ? 'true' : 'false');
+    b.classList.toggle('off', !audio.on);
+  }
+  updateSoundButton();
   el('sound').addEventListener('click', () => {
     audio.on = !audio.on;
-    el('sound').textContent = audio.on ? 'ğŸ”Š' : 'ğŸ”‡';
-    for (const a of [audio.ambient, audio.clock, bgAudioEl, mainAudioEl]) {
-      if (!a) continue;
-      if (audio.on) a.play().catch(() => {}); else a.pause();
+    updateSoundButton();
+    if (!audio.on) {
+      // çalan her şeyi duraklat, ana kuyruğu boşalt
+      stopMainPlayback();
+      if (bgCurrentCleanup) bgCurrentCleanup();
+      for (const a of [ambientEl, clockEl, bgAudioEl, mainAudioEl]) { try { a.pause(); } catch (e) {} }
+    } else {
+      // aynı tıklama jesti içinde unlock/start; açıldıysa döngüleri sürdür ve kısa ping çal
+      startAudio().then((ok) => {
+        if (!ok || !audio.on) return;
+        ensureAudioLoops();
+        playEffect(pickSound(soundBank.ping), 0.1);
+      });
     }
-    if (audio.on) playEffect(pickSound(soundBank.ping), 0.1);
   });
-  el('call-bus').addEventListener('click', () => { if (bus.state === 'departed') { toast('Servis şu anda kampüs dışında.'); return; } bus.state = 'called'; bus.departAt = Math.min(bus.departAt, gameMinutes + 3); toast('Personel servisi ana cadde durağına çağrıldı.'); });
+  el('call-bus').addEventListener('click', () => {
+    if (bus.state !== 'waiting') { toast('Servis yolda; dönünce yeni yolcular binecek.'); return; }
+    const capLeft = BUS_CAP - bus.riders - shuttleEnRouteCount();
+    if (capLeft <= 0) { toast('Servis doldu, hareket etmek üzere.'); return; }
+    if (spawnShuttleCommuter()) { toast('Servise ek yolcu yönlendirildi.'); playEffect(pickSound(soundBank.ping), 0.06); }
+    else toast('Servise yönelecek yedek personel kalmadı.');
+  });
   el('sort-staff').addEventListener('click', () => { staff.sort((a, b) => Number(a.leaving) - Number(b.leaving) || a.name.localeCompare(b.name, 'tr')); updateUI(); toast('Personel listesi ada göre sıralandı.'); });
   window.addEventListener('resize', setup);
   setup();
   if (CUSTOM) { try { buildDoors(); } catch (err) { console.warn('Kapılar kurulamadı:', err); } }
-  window.__kng = { staff, rooms, gates, car, walkers, cam, fit, layout: { custom: CUSTOM, source: LAYOUT_SRC, data: LAYOUT }, nav: { free: (x, y) => navFree(x, y), ready: () => !!buildNavMask(), NAV }, audioDbg: () => ({ bg: bgAudioEl && bgAudioEl.src, main: mainAudioEl && mainAudioEl.src, bgRunning, mainRunning, mainChainBusy: !!(mainAudioEl) }) };
+  window.__kng = { staff, rooms, gates, car, walkers, bus, cam, fit, layout: { custom: CUSTOM, source: LAYOUT_SRC, data: LAYOUT }, nav: { free: (x, y) => navFree(x, y), ready: () => !!buildNavMask(), NAV, findPath: (sx, sy, tx, ty) => navFindPath(sx, sy, tx, ty), route: (sx, sy, wps) => routeWaypoints(sx, sy, wps) }, clockText: () => clockText(), gameMinutes: () => gameMinutes, mainAudioEl, bgAudioEl, scenarioFilesList, audioDbg: () => ({ bg: bgAudioEl && bgAudioEl.src, main: mainAudioEl && mainAudioEl.src, bgRunning, mainRunning, mainChainBusy: !!(mainCurrent || mainBusy), mainBusy, mainCurrent: mainCurrent && mainCurrent.path, pendingMain: pendingMainJobs(), mainPaused: mainAudioEl.paused, bgPaused: bgAudioEl.paused, ambientPaused: ambientEl.paused, clockPaused: clockEl.paused, started: audio.started, unlocked: audio.unlocked, on: audio.on, scenarios: scenarioFilesList().length }) };
   updateUI();
   if (CUSTOM) setTimeout(() => { try { toast(LAYOUT_SRC === 'preview' ? 'Editör önizlemesi uygulandı (tarayıcı kaydı).' : 'layout.js düzeni uygulandı.'); } catch (e) {} }, 900);
   requestAnimationFrame(tick);
