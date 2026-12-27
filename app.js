@@ -16,8 +16,8 @@
     toilet:     Object.assign(PR(128.58, 539.58, 247.62, 579.18), { name: 'BAY-BAYAN TUVALET', floor: 'tile' }),
     lifts:      Object.assign(PR(128.58, 499.98, 247.62, 539.58), { name: 'ASANSÖRLER', sub: '3 adet asansör', floor: 'tile' }),
     admin:      Object.assign(PR(128.58, 420.78, 247.62, 499.98), { name: 'PERSONEL / İDARİ', sub: 'İdari işler ve arşiv · tek oda', floor: 'carpet' }),
-    support:    Object.assign(PR(128.58, 381.18, 247.62, 420.78), { name: 'BAŞHEKİM ODASI', sub: 'Başhekim Kürşat Türkoğlu', floor: 'tile' }), // eski DESTEK BİRİMİ odası
-    foyer:      Object.assign(PR(128.58, 262.38, 247.62, 381.18), { name: '', floor: 'tile' }),
+    support:    Object.assign(PR(128.58, 356.5, 247.62, 420.78), { name: 'BAŞHEKİM ODASI', sub: 'Başhekim Kürşat Türkoğlu', floor: 'tile' }), // eski DESTEK BİRİMİ odası; aşağı doğru uzatıldı (saksı içeride)
+    foyer:      Object.assign(PR(128.58, 262.38, 247.62, 356.5), { name: '', floor: 'tile' }),
     mola:       Object.assign(PR(345.06, 618.78, 463.86, 671.58), { name: 'MOLA ODASI', sub: 'Personel dinlenme alanı · kenarlarda koltuklar', floor: 'wood' }),
     bahce:      Object.assign(PR(292.26, 671.58, 463.86, 724.38), { name: 'BAHÇE', floor: 'tile' }),
     consult:    Object.assign(PR(292.26, 539.58, 463.86, 618.78), { name: 'GÖRÜŞME ODASI', sub: 'Aile görüşmesi · merdivenler dahil tek oda', floor: 'wood' }),
@@ -608,7 +608,7 @@
       case 'toilet': return left(midY(539.58, 579.18));
       case 'lifts': return left(midY(499.98, 539.58));
       case 'admin': return left(midY(420.78, 460.38));
-      case 'support': return left(midY(381.18, 420.78));
+      case 'support': return left(midY(356.5, 420.78));
       case 'kantin': { const cx = midX(128.58, 173.22), cyN = PGY(658.38); return { inside: { x: cx, y: cyN + 16 }, outside: { x: cx, y: cyN - 14 }, via: [{ x: 300, y: 186 }, { x: 300, y: 241 }, { x: 393, y: 241 }], hallPt: { x: cxCor, y: 241 } }; }
       case 'buffet': { const cx = midX(247.62, 292.26), cyN = PGY(658.38); return { inside: { x: cx, y: cyN - 16 }, outside: { x: cx, y: cyN + 14 }, hallPt: { x: cxCor, y: cyN + 14 } }; }
       case 'mola': { const cy = midY(618.78, 671.58); return { inside: { x: PGX(345.06) + 16, y: cy }, outside: { x: PGX(345.06) - 14, y: cy }, via: [{ x: 472, y: cy }], hallPt: { x: cxCor, y: cy } }; }
@@ -1350,7 +1350,7 @@
     add('toilet', RL, midY(539.58, 579.18), false);
     add('lifts', RL, midY(499.98, 539.58), false);
     add('admin', RL, midY(420.78, 460.38), false);
-    add('support', RL, midY(381.18, 420.78), false);
+    add('support', RL, midY(356.5, 420.78), false);
     add('mola', RH, midY(618.78, 671.58), false);
     add('consult', RC, midY(579.18, 618.78), false);
     add('neurology', RC, midY(486.78, 539.58), false);
@@ -1383,9 +1383,9 @@
   const PLAN_WALLS = [
     // (kantin oturma alanı birleştirildi; danışma etrafı ve giriş yanındaki serbest duvarlar kaldırıldı)
     // psikiyatri / tuvalet / asansör / destek birimi / vezne / muhasebe: 4 tarafı kapalı duvarlar
-    [129,618.36,119.04,0.84],[129,578.76,119.04,0.84],[129,539.16,119.04,0.84],[129,380.76,119.04,0.84],
+    [129,618.36,119.04,0.84],[129,578.76,119.04,0.84],[129,539.16,119.04,0.84],[129,356.08,119.04,0.84],
     [247.2,657.96,0.84,66.0],[291.84,657.96,0.84,66.0],[292.68,380.76,171.6,0.84],
-    [128.16,140.04,0.84,584.76],[247.2,380.76,0.84,237.6],[291.84,380.76,0.84,238.44],[463.44,179.64,0.84,544.32],
+    [128.16,140.04,0.84,584.76],[247.2,356.08,0.84,262.28],[291.84,380.76,0.84,238.44],[463.44,179.64,0.84,544.32],
     [508.08,140.04,0.84,583.92],[344.64,618.36,0.84,52.8],[384.24,380.76,0.84,52.8],
     
     [129,723.96,379.92,0.84],[292.68,671.16,171.6,0.84],[248.04,657.96,44.64,0.84],[292.68,618.36,171.6,0.84],
@@ -1761,13 +1761,15 @@
     ]);
     rf(rooms.support, [
       { s: 'desk', dx: 0.4, dy: 0.45 }, { s: 'chair_office_down', dx: 0.55, dy: 1.3 }, { e: 'sp_PC1', dx: 0.45, dy: 0.4 },
-      { e: 'sp_printer', dx: 2.4, dy: 0.35 }, { s: 'filing_cabinet', dx: 4.7, dy: 0.3 }, { s: 'bookshelf', dx: 5.6, dy: 0.15 }, { s: 'plant_small', dx: 6.95, dy: 0.2 }
+      { e: 'sp_printer', dx: 2.4, dy: 0.35 }, { s: 'filing_cabinet', dx: 4.7, dy: 0.3 }, { s: 'bookshelf', dx: 5.6, dy: 0.15 }, { s: 'plant_small', dx: 6.95, dy: 0.2 },
+      { s: 'plant_big', dx: 0.2, dy: 2.95 } // saksı: Başhekim Odası aşağı uzatıldığı için artık odanın içinde
     ]);
     rf(rooms.foyer, [
-      { s: 'plant_big', dx: 0.2, dy: 0.25 }, { s: 'sofa', dx: 0.25, dy: 1.4 }, { s: 'coffee_table', dx: 0.3, dy: 2.75 },
-      { e: 'icon_030-waiting-chair', dx: 0.4, dy: 3.7 }, { s: 'plant_big', dx: 0.2, dy: 4.6 },
-      { s: 'sofa', dx: 3.0, dy: 0.25 }, { s: 'coffee_table', dx: 4.6, dy: 0.35 }, { s: 'clock', dx: 6.55, dy: 0.12 },
-      { s: 'chair_office_down', dx: 6.7, dy: 1.95 }, { s: 'plant_small', dx: 6.75, dy: 3.2 }, { s: 'plant_small', dx: 6.75, dy: 5.0 }
+      // Başhekim Odası aşağı uzatıldığı için foyer üst şeridi yeniden düzenlendi (plant_big artık Başhekim Odası'nda)
+      { s: 'sofa', dx: 0.25, dy: 0.35 }, { s: 'coffee_table', dx: 0.3, dy: 1.65 },
+      { e: 'icon_030-waiting-chair', dx: 0.4, dy: 2.6 }, { s: 'plant_big', dx: 0.2, dy: 3.5 },
+      { s: 'clock', dx: 6.55, dy: 0.16 }, { s: 'chair_office_down', dx: 6.7, dy: 0.95 },
+      { s: 'plant_small', dx: 6.75, dy: 2.2 }, { s: 'plant_small', dx: 6.75, dy: 3.8 }
     ]);
     rf(rooms.mola, [
       { s: 'sofa', dx: 0.4, dy: 0.35 }, { s: 'coffee_table', dx: 2.1, dy: 0.5 }, { s: 'sofa', dx: 3.7, dy: 0.35 },
@@ -1877,14 +1879,14 @@
       { e: 'desk_paper_ball', dx: 1.5, dy: 1.6 }, { s: 'chairBlueFront', dx: 6.2, dy: 3.0 }
     ]);
     rf(rooms.foyer, [
-      { e: 'csk_shopping_bag', dx: 1.9, dy: 0.35 }, { e: 'csk_cardboard', dx: 0.35, dy: 3.9 }, { e: 'desk_mug', dx: 2.9, dy: 0.55 }
+      { e: 'csk_shopping_bag', dx: 1.9, dy: 0.24 }, { e: 'csk_cardboard', dx: 1.55, dy: 4.7 }, { e: 'desk_mug', dx: 2.55, dy: 0.32 }
     ]);
     // İç avlu (foyer çekirdeği): duvarları kaldırıldı; koltuklar, sehpa ve sandalyeler kondu (aynı 'sofa' koltukları)
     rf(rooms.foyer, [
-      { s: 'sofa', dx: 2.95, dy: 1.94 }, { s: 'sofa', dx: 4.49, dy: 1.94 },
-      { s: 'coffee_table', dx: 3.87, dy: 3.44 },
-      { s: 'chairBlueFront', dx: 3.07, dy: 4.24 }, { s: 'chairOrangeFront', dx: 4.32, dy: 4.24 }, { s: 'chairPinkBack', dx: 5.37, dy: 4.29 }, { s: 'chairRedBack', dx: 5.92, dy: 4.29 },
-      { s: 'chairBlueFront', dx: 3.02, dy: 5.99 }, { s: 'sofa', dx: 4.17, dy: 5.94 }, { s: 'chairOrangeFront', dx: 5.77, dy: 5.99 }
+      { s: 'sofa', dx: 2.95, dy: 0.34 }, { s: 'sofa', dx: 4.49, dy: 0.34 },
+      { s: 'coffee_table', dx: 3.87, dy: 1.84 },
+      { s: 'chairBlueFront', dx: 3.07, dy: 2.64 }, { s: 'chairOrangeFront', dx: 4.32, dy: 2.64 }, { s: 'chairPinkBack', dx: 5.37, dy: 2.69 }, { s: 'chairRedBack', dx: 5.92, dy: 2.69 },
+      { s: 'chairBlueFront', dx: 3.02, dy: 4.39 }, { s: 'sofa', dx: 4.17, dy: 4.34 }, { s: 'chairOrangeFront', dx: 5.77, dy: 4.39 }
     ]);
     rf(rooms.admin, [
       { e: 'csk_cardboard', dx: 6.15, dy: 0.35 }, { e: 'csk_toilet_rolls', dx: 6.1, dy: 1.9 }, { e: 'desk_paper_ball', dx: 6.9, dy: 1.2 }
@@ -2333,7 +2335,8 @@
   //   • MUAYENE 02     : 1 doktor (dok_1) + 1 hasta        (hemşire yok)
   //   • GÖRÜŞME ODASI  : 1 doktor (dok_2) + 2 hasta          (hemşire yok; elif yedek/commuter havuzunda)
   //   • MUHASEBE       : 2 danışman (okan, pers_2) — yalnız bu odada
-  //   • BAŞHEKİM ODASI : 1 kişi — Başhekim Kürşat Türkoğlu (arada Merve ziyarete gelir); pers_1, pers_4, pers_5 PERSONEL / İDARİ odasında
+  //   • BAŞHEKİM ODASI : 1 kişi — Başhekim Kürşat Türkoğlu (arada Merve ziyarete gelir)
+  //   • DANIŞMA         : 2 kişi — Zeynep Aksoy + Gizem Arslan (danışma görevlileri; her zaman danışmada)
   //   • PERSONEL/İDARİ : 5 idari personel (yon_1..yon_4 + Başhekim Kürşat Türkoğlu, rol 'admin'); Kürşat rotasyona girmez
   //   • VEZNE (cashier): 1 vezne görevlisi — Merve Yılmaz TÜRKOĞLU (merve) — rotasyona girmez, odasında kalır;
   //       odasında rastgele dolaşır/10 dk bekler, ~60-90 oyun dk'da bir kantin oturma alanına kahveye gidip döner
@@ -2362,9 +2365,10 @@
   const DUTY_ROLE = {
     aylin:'doctor', murat:'doctor', dok_1:'doctor', dok_2:'doctor',
     okan:'consultant', pers_2:'consultant',
-    pers_1:'admin', pers_4:'admin', pers_5:'admin', // eski destek personeli artik PERSONEL / İDARİ odasinda (Bashekim Odasi'nda yalnizca Kursat kalir)
-    yon_1:'admin', yon_2:'admin', yon_3:'admin', yon_4:'admin', // admin odasinda 7 kisi: yon_1..4 + pers_1,pers_4,pers_5
-    kursat:'support', // Bashekim Odasi'nda TEK kisi: Bashekim Kursat Türkoğlu
+    pers_5:'admin', // PERSONEL / İDARİ: yon_1..4 + pers_5 (5 kisi)
+    yon_1:'admin', yon_2:'admin', yon_3:'admin', yon_4:'admin',
+    kursat:'support', // BAŞHEKİM ODASI: TEK kişi — Başhekim Kürşat Türkoğlu (arada Merve gelir)
+    zeynep:'reception', gizem:'reception', // DANIŞMA: her zaman 2 danışma görevlisi (Zeynep Aksoy + Gizem Arslan)
     merve:'cashier'
   };
   // Rol -> oda slotları (hangi odada kaç kişi) — toplam 15 oda slotu (flex/mola/gezici yok)
@@ -2380,9 +2384,9 @@
     { room:'admin',      role:'admin' },
     { room:'admin',      role:'admin' },
     { room:'admin',      role:'admin' },
-    { room:'admin',      role:'admin' },
-    { room:'admin',      role:'admin' },
-    { room:'admin',      role:'admin' }, // admin odasi 7 kisi (yon_1..4 + pers_1,pers_4,pers_5)
+    { room:'admin',      role:'admin' }, // admin odasi 5 kisi (yon_1..4 + pers_5)
+    { room:'reception',  role:'reception' }, // DANIŞMA: 1. danışma görevlisi
+    { room:'reception',  role:'reception' }, // DANIŞMA: 2. danışma görevlisi (her zaman 2)
     { room:'cashier',    role:'cashier' }
   ];
   const ROLE_MEMBERS = {};
