@@ -25,7 +25,7 @@
     muayene2:   Object.assign(PR(292.26, 433.98, 463.86, 486.78), { name: 'MUAYENE ODASI 02', floor: 'tile' }),
     cashier:    Object.assign(PR(292.26, 381.18, 384.66, 433.98), { name: 'VEZNE', floor: 'wood' }),
     account:    Object.assign(PR(384.66, 381.18, 463.86, 433.98), { name: 'MUHASEBE', floor: 'tile' }),
-    reception:  Object.assign(PR(305.46, 341.58, 384.66, 381.18), { name: 'DANIŞMA', sub: 'Karşılama · yönlendirme', floor: 'tile' }),
+    reception:  Object.assign(PR(305.46, 341.58, 463.86, 381.18), { name: 'DANIŞMA', sub: 'Karşılama · yönlendirme · sağ duvara kadar uzatıldı', floor: 'tile' }),
     waiting:    Object.assign(PR(318.66, 262.38, 463.86, 341.58), { name: 'ANA HOL · BEKLEME', sub: 'Aydınlık ortak alan · danışmaya açık görüş', floor: 'tile' }),
     hall:       Object.assign(PR(318.66, 262.38, 463.86, 341.58), { name: 'ANA HOL · BEKLEME', floor: 'tile' })
   };
@@ -1717,7 +1717,13 @@
       { s: 'coffee_table', dx: 5.35, dy: 4.25 }
     ]);
     rf(rooms.reception, [
-      { s: 'chairRedBack', dx: 3.2, dy: 1.6 }, { s: 'filing_cabinet', dx: 3.85, dy: 1.35 }, { s: 'coffee_table', dx: 4.05, dy: 1.78 }
+      { s: 'chairRedBack', dx: 3.2, dy: 1.6 }, { s: 'filing_cabinet', dx: 3.85, dy: 1.35 }, { s: 'coffee_table', dx: 4.05, dy: 1.78 },
+      // Danışma sağ duvara kadar uzatıldı: yeni sağ bölüme ikinci danışma masası, sandalyeler, dolaplar, sehpa, bitki ve su sebili
+      { s: 'desk', dx: 5.25, dy: 0.45 }, { s: 'chair_office_down', dx: 5.4, dy: 1.35 }, { e: 'sp_PC1', dx: 5.3, dy: 0.4 },
+      { e: 'desk_monitor', dx: 5.35, dy: 0.4 }, { e: 'desk_keyboard', dx: 5.4, dy: 0.95 }, { e: 'csk_tissue', dx: 6.1, dy: 0.55 },
+      { s: 'plant_small', dx: 6.75, dy: 0.15 }, { s: 'filing_cabinet', dx: 7.45, dy: 0.3 }, { s: 'filing_cabinet', dx: 8.2, dy: 0.3 },
+      { s: 'chairRedBack', dx: 6.55, dy: 1.65 }, { s: 'chairOrangeFront', dx: 7.3, dy: 1.65 }, { s: 'coffee_table', dx: 7.95, dy: 1.82 },
+      { s: 'water_dispenser', dx: 9.1, dy: 1.45 }, { s: 'plant_small', dx: 9.5, dy: 0.25 }, { s: 'clock', dx: 8.95, dy: 0.1 }
     ]);
     rf(rooms.cashier, [
       // (mavi koltuklar kaldırıldı)
