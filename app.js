@@ -237,6 +237,17 @@
   loadSeq('lamp', 'cozy_architect_lamp', 4, 4);
   loadSeq('flask', 'bubbling_erlenmeyer_flask', 6, 6);
   const vehBus = new Image(); vehBus.onload = () => { vehBus.ready = true; }; vehBus.src = 'assets/oyun/veh_bus.png';
+  // Servis otobüsü çeşitleri (assets/yeni/Bus Station): her servis değişiminde sıradaki araç gelir.
+  // 0: yeşil/beyaz (Bus5), 1: sarı (Bus1), 2: kırmızı (Bus2), 3: mavi (Bus3)
+  const BUS_IMG_SRC = [
+    'assets/yeni/Bus Station/Bus Station/Bus5.png',
+    'assets/yeni/Bus Station/Bus Station/Bus1.png',
+    'assets/yeni/Bus Station/Bus Station/Bus2.png',
+    'assets/yeni/Bus Station/Bus Station/Bus3.png'
+  ];
+  const busImgs = BUS_IMG_SRC.map(src => { const im = new Image(); im.onload = () => { im.ready = true; }; im.src = src; return im; });
+  // Sokak lambası (assets/yeni/Bus Station) — cadde kenarına konur
+  const vehLamp = new Image(); vehLamp.onload = () => { vehLamp.ready = true; }; vehLamp.src = 'assets/yeni/Bus Station/Bus Station/Street lamp2.png';
   const vehCars = new Image(); vehCars.onload = () => { vehCars.ready = true; }; vehCars.src = 'assets/oyun/veh_cars.png';
   load('sprite:julia', 'assets/office/sprites/Julia-Idle.png');
   load('sprite:redIdle', 'assets/office/characters/office_worker_red_idle.png');
@@ -1816,9 +1827,20 @@
       if (c && c.state === 'parked') { c._refilled = false; c.state = 'leaving'; stripBusy = true; }
     }
   }
+  // Sokak lambaları: ANA CADDE kenarında (yaya kaldırımı hizası) eşit aralıklarla; otobüs durağı ve kapı boşlukları boş bırakılır.
+  const streetLampXs = [268, 345, 575, 640, 705, 765]; // otobüs durağı, kapı boşlukları ve otopark girişi şeridi dışında
+  function streetLamps() {
+    if (!vehLamp.ready) return;
+    const lw = 45, lh = 93, baseY = Math.round(36.13 * TILE); // lamba tabanı kaldırım/cadde sınırında
+    for (const lx of streetLampXs) {
+      ctx.fillStyle = 'rgba(18,24,30,0.25)'; ctx.fillRect(lx + 16, baseY - 3, 14, 4);
+      ctx.drawImage(vehLamp, lx, baseY - lh, lw, lh);
+    }
+  }
   function vehicles() {
     for (const [color, tx] of parked) drawCar(tx * TILE, 33.62 * TILE, false, color); // duvara yanaştırıldı
     for (const c of stripCars) { if (c.state !== 'gone') drawCar(c.x - 12.5, c.y - 24, true, c.color); } // otopark girişi şeridi: 5 araç (sırası gelen gider, yenisi gelir)
+    streetLamps(); // sokak lambaları
     if (car.active) {
       const w = car.vertical ? 25 : 48, h = car.vertical ? 48 : 25;
       drawCar(car.x - w / 2, car.y - h / 2, car.vertical, car.color);
@@ -1988,8 +2010,15 @@
     if (bus.state === 'departed') return;
     const x = bus.px * TILE, y = bus.y * TILE;
     const col = BUS_PALETTE[((bus.color % BUS_PALETTE.length) + BUS_PALETTE.length) % BUS_PALETTE.length];
-    // Modern sehir otobusu (assets/oyun/veh_bus.png = Bus Station Bus5) — renk tonunda
-    if (vehBus.ready) {
+    // Servis otobüsü çeşitleri: Bus5 (yeşil/beyaz) -> Bus1 (sarı) -> Bus2 (kırmızı) -> Bus3 (mavi) -> tekrar
+    const busIm = busImgs.length ? busImgs[((bus.color % busImgs.length) + busImgs.length) % busImgs.length] : null;
+    if (busIm && busIm.ready) {
+      const w = 172, h = Math.round(w * busIm.naturalHeight / busIm.naturalWidth);
+      const topY = Math.round(y + 59 - h); // tekerler/alt kenar hep aynı hizada dursun
+      ctx.fillStyle = 'rgba(18,24,30,0.34)';
+      ctx.fillRect(Math.round(x - 16), Math.round(y + 46), w - 12, 12);
+      ctx.drawImage(busIm, Math.round(x - 16), topY, w, h);
+    } else if (vehBus.ready) {
       const w = 172, h = Math.round(w * vehBus.naturalHeight / vehBus.naturalWidth);
       ctx.fillStyle = 'rgba(18,24,30,0.34)';
       ctx.fillRect(Math.round(x - 16), Math.round(y + 46), w - 12, 12);
