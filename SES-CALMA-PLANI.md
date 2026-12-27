@@ -1,12 +1,14 @@
 # SES ÇALMA PLANI — MT Beyin Hastanesi Simülasyonu
 
+> **Güncelleme:** Duvar saati sesi (`duvar_saati.wav`) oyundan tamamen kaldırıldı (artık çalınmıyor). Arka plan sesleri daha da kısıldı: ofis arka plan torbası ses seviyesi **0.016–0.032**, ortam döngüsü (`office_ambience.wav`) **0.025**. Ofis arka planı torbası artık **51** dosyadır (52 değil).
+
 Bu dosya `HastaneSim/app.js` içindeki ses sistemiyle **birebir uyumlu** olacak şekilde, klasörlerdeki gerçek dosyalar ve `hastane_diyaloglari/manifest_files.json` okunarak üretilmiştir.
 
 ## 1. Doğrulanan sayılar
 
 | Klasör / kaynak | Dosya sayısı | Toplam süre | Kodda karşılığı |
 |---|---:|---:|---|
-| `assets/office/audio` (ofis arka plan + efektler) | 52 wav | 3 dk 44.0 sn | `allOfficeAudio` (52 dosya), `soundBank` |
+| `assets/office/audio` (ofis arka plan + efektler) | 51 wav (duvar_saati.wav kaldırıldı) | — | `allOfficeAudio` (51 dosya), `soundBank` |
 | `hastane_anonslari` — anonslar | 13 wav | 1 dk 41.3 sn | `ANONS_WAVS` (13) |
 | `hastane_anonslari` — f_/m_ sesleri | 68 wav | 2 dk 21.7 sn | `VOICE_WAVS` / `allVoiceWavs` (68 / 68) |
 | `hastane_diyaloglari` — diyalog senaryoları | 78 senaryo / 435 wav | 27 dk 39.3 sn | `scenarioFilesList()`, `manifest_files.json` + `dialogue_manifest.js` |
@@ -15,12 +17,12 @@ Bu dosya `HastaneSim/app.js` içindeki ses sistemiyle **birebir uyumlu** olacak 
 
 ## 1b. Shuffle-bag tur kuralı (kesin garanti — dört ayrı torba)
 
-Kodda **dört ayrı shuffle-bag** vardır (`makeShuffleBag`): anons **13**, diyalog senaryosu **78**, f_/m_ sesi **68**, ofis arka planı **52**. Her torba kendi listesinin tamamıyla doldurulup karıştırılır; torbadaki her öğe bir kez çıkmadan yeniden dolmaz. Tur bitince torba yeniden doldurulur ve tur geçişinde son çalan öğe ilk sıraya gelmeyecek şekilde takas edilir (art arda aynı öğe gelmez).
+Kodda **dört ayrı shuffle-bag** vardır (`makeShuffleBag`): anons **13**, diyalog senaryosu **78**, f_/m_ sesi **68**, ofis arka planı **51**. Her torba kendi listesinin tamamıyla doldurulup karıştırılır; torbadaki her öğe bir kez çıkmadan yeniden dolmaz. Tur bitince torba yeniden doldurulur ve tur geçişinde son çalan öğe ilk sıraya gelmeyecek şekilde takas edilir (art arda aynı öğe gelmez).
 
 - **13 anons:** Bir anons tekrar çalmadan önce **13 anonsun TAMAMI** bir kez çalmış olur (13'lük torba; aynı ses torbada tekrar etmez).
 - **78 diyalog senaryosu:** Bir senaryo tekrar çalmadan önce **78 senaryonun TAMAMI** birer kez oynanmış olur (78'lik torba; 47 ve 48 de torbadadır). Seçilen senaryonun **435 wav'ın tamamı** kendi senaryosu içinde listedeki sırayla, atlanmadan çalar (senaryo başına dosyalar `files` sırasıyla, aralarda 250-400 ms).
 - **68 f_/m sesi:** Aynı ses tekrar etmeden önce **68 dosyanın TAMAMI** bir kez çalar (68'lik torba).
-- **52 ofis arka plan sesi:** Her zaman karışık; **52 dosyanın TAMAMI** bir turda bir kez, tam ve kesilmeden, kısık sesle (0.05-0.08), arka arkaya/kesintisiz çalar (52'lik torba).
+- **51 ofis arka plan sesi:** Her zaman karışık; **51 dosyanın TAMAMI** bir turda bir kez, tam ve kesilmeden, kısık sesle (0.016-0.032 — çok kısık), arka arkaya/kesintisiz çalar (51'lik torba).
 - **Karışım oranı korunur:** Ana sıra döngüsü her turda `r = Math.random()` ile kategori seçer: ~%29 anons, ~%58 diyalog senaryosu, ~%13 f_/m_ sesi; seçilen kategori **kendi torbasından sıradaki öğeyi** alır. Shuffle-bag kuralı bu seçim oranlarını değiştirmez.
 
 ## 2. Ses mimarisi
@@ -32,12 +34,12 @@ mainAudioEl  <-- mainQueue (FIFO)            bgAudioEl  <-- bgAudioLoop (shuffle
   └─ effects : playEffect / playFile (kuyruk > 6 ise atlanır)
 
 ORTAM DÖNGÜLERİ (kısık, sürekli)
-ambientEl (office_ambience.wav, loop, 0.06)   clockEl (duvar_saati.wav, loop, 0.03)
+ambientEl (office_ambience.wav, loop, 0.025)   // duvar_saati.wav kaldırıldı
 ```
 
 - **Tek ana sıra:** Tüm anonslar, diyalog senaryoları, f_/m_ sesleri, konuşma balonları (`speakLine` → `playFileQueued`) ve efektler (`playEffect`/`playFile` → `enqueueMain`, önceliksiz) **tek bir `mainAudioEl`** üzerinden sırayla çalar. Aynı anda iki ses asla üst üste binmez.
 - **Tek arka plan kanalı:** `bgAudioLoop` yalnızca `bgAudioEl` kullanır; her seferinde yeni `Audio` nesnesi açılmaz.
-- **Ortam döngüleri:** `ambientEl` (`office_ambience.wav`) ve `clockEl` (`duvar_saati.wav`) ayrı, sabit ve kısık sesle döngüde çalar (`ensureAmbientPlaying`).
+- **Ortam döngüsü:** Yalnızca `ambientEl` (`office_ambience.wav`) sabit ve çok kısık sesle (0.025) döngüde çalar (`ensureAmbientPlaying`). Duvar saati sesi (`duvar_saati.wav`) oyundan tamamen kaldırıldı (çalınmıyor; `clockEl` yok).
 - **Mobil unlock:** `unlockElement` ilk kullanıcı hareketinde (`pointerdown`, `touchstart`, `click`, `keydown`) her kanalı sessiz kısa `SILENT_WAV` ile açar (`audioUnlocked`), ardından gerçek kaynak/volume atanır. `audio.started` true olunca `ensureAudioLoops()` üç kanalı da başlatır.
 - **Ses düğmesi:** `Ses` / `Sessiz`. Kapatınca `stopMainPlayback()` (ana kuyruk boşaltılır, çalan durdurulur) + bg/ambient/clock duraklatılır; açınca `startAudio()` → `ensureAudioLoops()` ve kısa `bildirim_ping` efekti (`soundBank.ping`, 0.1).
 
@@ -50,9 +52,8 @@ ambientEl (office_ambience.wav, loop, 0.06)   clockEl (duvar_saati.wav, loop, 0.
 | f_/m_ sesleri (68) | `hastane_anonslari/f_*.wav`, `m_*.wav` (`VOICE_WAVS` = `allVoiceWavs`) | 0.50 | **68'lik shuffle-bag**: aynı ses tekrar etmeden önce 68 dosyanın tamamı bir kez çalar. | ~%13 (kalan) |
 | Konuşma balonları (`speakLine`) | `line.audio` (manifest senaryo wav'ı) veya Gemini TTS / `assets/office/voices/*.wav` | 0.72 (audio) / 0.60 (fallback) | Ana sıraya **priority** olarak girer (`playFileQueued`). `speechFree` / `activeSpeech` / `window.__speechBusyUntil` balon süresini yönetir. `proximityChats` aynı anda en fazla **3** sohbet çifti açar (mesafe ≤ 44 px, `nextConvoAt` 1100-2000 ms). | — |
 | Efektler (`playEffect`, `playFile`, `soundBank`) | `assets/office/audio/*.wav` | 0.025 - 0.12 (çağrıya göre) | Ana sıraya **effects** (önceliksiz) olarak girer; `pendingMainJobs() > 6` ise yeni efekt atlanır. Anons/diyalog/ses/konuşma daima önce çalar. | — |
-| Ofis arka planı (52) | `assets/office/audio/` `allOfficeAudio` | 0.05 - 0.08 (her dosyada rastgele `0.05 + rand*0.03`) | **52'lik shuffle-bag** (`bgAudioLoop`): 52 dosyanın tamamı bir turda bir kez, tam ve kesilmeden çalar; her zaman karışık/kesintisiz (12 sn kesme kaldırıldı, güvenlik zaman aşımı `süre + 2 sn`, dosyalar arası 60-180 ms). | Arka plan kanalı |
-| Ortam döngüsü `office_ambience.wav` | `ambientEl`, `loop=true` | 0.06 | Sürekli döngü (`ensureAmbientPlaying`); ayrıca 52'lik arka plan torbasında da tam olarak bir kez çalar. | — |
-| Duvar saati `duvar_saati.wav` | `clockEl`, `loop=true` | 0.03 | Sürekli döngü; ayrıca 52'lik arka plan torbasında da tam olarak bir kez çalar. | — |
+| Ofis arka planı (51) | `assets/office/audio/` `allOfficeAudio` | 0.05 - 0.08 (her dosyada rastgele `0.016 + rand*0.016` (çok kısık)) | **51'lik shuffle-bag** (`bgAudioLoop`): 51 dosyanın tamamı bir turda bir kez, tam ve kesilmeden çalar; her zaman karışık/kesintisiz (12 sn kesme kaldırıldı, güvenlik zaman aşımı `süre + 2 sn`, dosyalar arası 60-180 ms). | Arka plan kanalı |
+| Ortam döngüsü `office_ambience.wav` | `ambientEl`, `loop=true` | 0.06 | Sürekli döngü (`ensureAmbientPlaying`); ayrıca 51'lik arka plan torbasında da tam olarak bir kez çalar. | — |
 
 ### Çalma kuralları (özet)
 
@@ -61,7 +62,7 @@ ambientEl (office_ambience.wav, loop, 0.06)   clockEl (duvar_saati.wav, loop, 0.
 - **Kuyruk taşması:** `enqueueMain`: önceliksiz (efekt) iş yalnızca `pendingMainJobs() <= 6` iken kuyruğa girer; öncelikli işler (anons/diyalog/f_/m_/konuşma) her zaman girer.
 - **Senaryo bütünlüğü:** Senaryo seçilince tüm dosyaları `gap` (ilk dosya 0, sonrakiler 250-400 ms) ile art arda kuyruğa eklenir; tek dosya hata verse bile kalanlar oynatılır.
 - **Ses kapalıyken:** Ana sıra döngüsü bekler; senaryo yarıda kaldıysa açılınca kaldığı dosyadan devam eder. Arka plan döngüsü de bekler ve açılınca torbadaki sıradaki dosyadan sürer.
-- **Shuffle-bag garantisi:** `makeShuffleBag(list)`: torba boşalınca kaynak listenin tümü karıştırılır; tur geçişinde son çalan dosya ilk sıraya gelmeyecek şekilde takas edilir. Böylece **tüm dosyalar bitmeden tekrar yok** ve art arda aynı dosya gelmez. Dört ayrı torba: anons 13, senaryo 78, voice 68, ofis arka planı 52 (bkz. bölüm 1b).
+- **Shuffle-bag garantisi:** `makeShuffleBag(list)`: torba boşalınca kaynak listenin tümü karıştırılır; tur geçişinde son çalan dosya ilk sıraya gelmeyecek şekilde takas edilir. Böylece **tüm dosyalar bitmeden tekrar yok** ve art arda aynı dosya gelmez. Dört ayrı torba: anons 13, senaryo 78, voice 68, ofis arka planı 51 (bkz. bölüm 1b).
 
 ## 4. Efekt kategorileri (`soundBank`) ve çağrı noktaları
 
@@ -90,62 +91,61 @@ Doğrudan `playEffect(...)` çağrıları:
 - `kapi_zili.wav` — app.js satır 1255, 2550, 2627
 - `telefon_zili.wav` — app.js satır 877
 
-## 5. `assets/office/audio` — 52 dosyanın tamamı (arka plan torbası + efekt kullanımı)
+## 5. `assets/office/audio` — 51 dosyanın tamamı (arka plan torbası + efekt kullanımı; `duvar_saati.wav` kaldırıldı)
 
 | # | Dosya | Süre | Arka plan torbası | Efekt kullanımı (`soundBank` / `playEffect`) |
 |---:|---|---:|---|---|
-| 1 | `asansor_zili.wav` | 1.2 sn | ✓ (1/52) | soundBank.lift |
-| 2 | `bildirim_ping.wav` | 0.5 sn | ✓ (1/52) | soundBank.ping |
-| 3 | `chalk_line_sound.wav` | 1.1 sn | ✓ (1/52) | soundBank.chalk |
-| 4 | `chatting_with_a_laptop.wav` | 17.0 sn | ✓ (1/52) | soundBank.chat |
-| 5 | `clear_mouse_clicks.wav` | 1.0 sn | ✓ (1/52) | soundBank.mouse |
-| 6 | `crumpled_paper.wav` | 1.1 sn | ✓ (1/52) | soundBank.paper |
-| 7 | `duvar_saati.wav` | 2.2 sn | ✓ (1/52) | — (yalnızca arka plan) |
-| 8 | `e_posta_geldi.wav` | 0.7 sn | ✓ (1/52) | soundBank.mail |
-| 9 | `fare_tiklama.wav` | 0.1 sn | ✓ (1/52) | soundBank.mouse |
-| 10 | `fast_signing_with_a_pen.wav` | 2.8 sn | ✓ (1/52) | soundBank.pen |
-| 11 | `flask_bubble_loop.wav` | 1.2 sn | ✓ (1/52) | soundBank.coffee |
-| 12 | `hard_laptop_keyboard_typing.wav` | 10.5 sn | ✓ (1/52) | soundBank.typing |
-| 13 | `hard_single_key_press_in_a_laptop.wav` | 0.3 sn | ✓ (1/52) | soundBank.typing |
-| 14 | `hata_bipi.wav` | 0.5 sn | ✓ (1/52) | soundBank.error |
-| 15 | `kagit_hisirtisi.wav` | 0.8 sn | ✓ (1/52) | soundBank.paper |
-| 16 | `kahve_makinesi.wav` | 3.0 sn | ✓ (1/52) | soundBank.coffee, doğrudan playEffect |
-| 17 | `kapi_zili.wav` | 1.2 sn | ✓ (1/52) | soundBank.door, doğrudan playEffect |
-| 18 | `keyboard_key_presses.wav` | 1.6 sn | ✓ (1/52) | soundBank.typing |
-| 19 | `klavye_tiklama.wav` | 1.6 sn | ✓ (1/52) | soundBank.typing |
-| 20 | `laptop_backspace_typing_sequence.wav` | 10.9 sn | ✓ (1/52) | soundBank.typing |
-| 21 | `laptop_keyboard_typing_sequence.wav` | 13.4 sn | ✓ (1/52) | soundBank.typing |
-| 22 | `mechanical_keyboard_tap.wav` | 0.1 sn | ✓ (1/52) | soundBank.typing |
-| 23 | `office_ambience.wav` | 42.1 sn | ✓ (1/52) | — (yalnızca arka plan) |
-| 24 | `office_telephone_ring.wav` | 1.1 sn | ✓ (1/52) | soundBank.phone |
-| 25 | `pages_of_paper_moving.wav` | 1.5 sn | ✓ (1/52) | soundBank.paper |
-| 26 | `paper_crinkle.wav` | 3.1 sn | ✓ (1/52) | soundBank.paper |
-| 27 | `paper_crumble.wav` | 1.7 sn | ✓ (1/52) | soundBank.paper |
-| 28 | `paper_crumpled_up.wav` | 4.1 sn | ✓ (1/52) | soundBank.paper |
-| 29 | `paper_debris_pour_in_office.wav` | 4.7 sn | ✓ (1/52) | soundBank.paper |
-| 30 | `paper_quick_movement.wav` | 0.9 sn | ✓ (1/52) | soundBank.paper |
-| 31 | `paper_quick_slice.wav` | 0.3 sn | ✓ (1/52) | soundBank.paper |
-| 32 | `paper_scroll_in_an_office.wav` | 1.5 sn | ✓ (1/52) | soundBank.paper |
-| 33 | `papers_being_moved_or_wrinkling.wav` | 6.5 sn | ✓ (1/52) | soundBank.paper |
-| 34 | `pc_boot_chime.wav` | 1.8 sn | ✓ (1/52) | — (yalnızca arka plan) |
-| 35 | `pen_clicking_twice.wav` | 1.6 sn | ✓ (1/52) | soundBank.pen |
-| 36 | `pen_marker_line.wav` | 1.2 sn | ✓ (1/52) | soundBank.pen |
-| 37 | `phone_keyboard_bit.wav` | 8.4 sn | ✓ (1/52) | soundBank.phone |
-| 38 | `pile_of_paper_trash.wav` | 1.3 sn | ✓ (1/52) | soundBank.paper |
-| 39 | `quick_paper_crumple_sound.wav` | 1.3 sn | ✓ (1/52) | soundBank.paper |
-| 40 | `sandalye_gicirtisi.wav` | 0.7 sn | ✓ (1/52) | soundBank.chair |
-| 41 | `scissors_cutting_paper.wav` | 2.9 sn | ✓ (1/52) | soundBank.paper |
-| 42 | `short_pencil_writing.wav` | 0.9 sn | ✓ (1/52) | soundBank.pen |
-| 43 | `single_key_press_in_a_laptop.wav` | 0.3 sn | ✓ (1/52) | soundBank.typing |
-| 44 | `single_key_type.wav` | 1.2 sn | ✓ (1/52) | soundBank.typing |
-| 45 | `slow_typing_on_a_keyboard.wav` | 23.8 sn | ✓ (1/52) | soundBank.typing |
-| 46 | `sohbet_mesaji.wav` | 0.1 sn | ✓ (1/52) | soundBank.chat |
-| 47 | `stapling_paper.wav` | 1.2 sn | ✓ (1/52) | soundBank.paper |
-| 48 | `telefon_zili.wav` | 2.7 sn | ✓ (1/52) | soundBank.phone, doğrudan playEffect |
-| 49 | `typing_on_a_laptop_keyboard.wav` | 19.6 sn | ✓ (1/52) | soundBank.typing |
-| 50 | `writing_on_a_laptop_keyboard.wav` | 9.3 sn | ✓ (1/52) | soundBank.typing |
-| 51 | `yangin_alarmi.wav` | 3.0 sn | ✓ (1/52) | soundBank.alarm |
-| 52 | `yazici_calisiyor.wav` | 2.4 sn | ✓ (1/52) | soundBank.printer |
+| 1 | `asansor_zili.wav` | 1.2 sn | ✓ (1/51) | soundBank.lift |
+| 2 | `bildirim_ping.wav` | 0.5 sn | ✓ (1/51) | soundBank.ping |
+| 3 | `chalk_line_sound.wav` | 1.1 sn | ✓ (1/51) | soundBank.chalk |
+| 4 | `chatting_with_a_laptop.wav` | 17.0 sn | ✓ (1/51) | soundBank.chat |
+| 5 | `clear_mouse_clicks.wav` | 1.0 sn | ✓ (1/51) | soundBank.mouse |
+| 6 | `crumpled_paper.wav` | 1.1 sn | ✓ (1/51) | soundBank.paper |
+| 8 | `e_posta_geldi.wav` | 0.7 sn | ✓ (1/51) | soundBank.mail |
+| 9 | `fare_tiklama.wav` | 0.1 sn | ✓ (1/51) | soundBank.mouse |
+| 10 | `fast_signing_with_a_pen.wav` | 2.8 sn | ✓ (1/51) | soundBank.pen |
+| 11 | `flask_bubble_loop.wav` | 1.2 sn | ✓ (1/51) | soundBank.coffee |
+| 12 | `hard_laptop_keyboard_typing.wav` | 10.5 sn | ✓ (1/51) | soundBank.typing |
+| 13 | `hard_single_key_press_in_a_laptop.wav` | 0.3 sn | ✓ (1/51) | soundBank.typing |
+| 14 | `hata_bipi.wav` | 0.5 sn | ✓ (1/51) | soundBank.error |
+| 15 | `kagit_hisirtisi.wav` | 0.8 sn | ✓ (1/51) | soundBank.paper |
+| 16 | `kahve_makinesi.wav` | 3.0 sn | ✓ (1/51) | soundBank.coffee, doğrudan playEffect |
+| 17 | `kapi_zili.wav` | 1.2 sn | ✓ (1/51) | soundBank.door, doğrudan playEffect |
+| 18 | `keyboard_key_presses.wav` | 1.6 sn | ✓ (1/51) | soundBank.typing |
+| 19 | `klavye_tiklama.wav` | 1.6 sn | ✓ (1/51) | soundBank.typing |
+| 20 | `laptop_backspace_typing_sequence.wav` | 10.9 sn | ✓ (1/51) | soundBank.typing |
+| 21 | `laptop_keyboard_typing_sequence.wav` | 13.4 sn | ✓ (1/51) | soundBank.typing |
+| 22 | `mechanical_keyboard_tap.wav` | 0.1 sn | ✓ (1/51) | soundBank.typing |
+| 23 | `office_ambience.wav` | 42.1 sn | ✓ (1/51) | — (yalnızca arka plan) |
+| 24 | `office_telephone_ring.wav` | 1.1 sn | ✓ (1/51) | soundBank.phone |
+| 25 | `pages_of_paper_moving.wav` | 1.5 sn | ✓ (1/51) | soundBank.paper |
+| 26 | `paper_crinkle.wav` | 3.1 sn | ✓ (1/51) | soundBank.paper |
+| 27 | `paper_crumble.wav` | 1.7 sn | ✓ (1/51) | soundBank.paper |
+| 28 | `paper_crumpled_up.wav` | 4.1 sn | ✓ (1/51) | soundBank.paper |
+| 29 | `paper_debris_pour_in_office.wav` | 4.7 sn | ✓ (1/51) | soundBank.paper |
+| 30 | `paper_quick_movement.wav` | 0.9 sn | ✓ (1/51) | soundBank.paper |
+| 31 | `paper_quick_slice.wav` | 0.3 sn | ✓ (1/51) | soundBank.paper |
+| 32 | `paper_scroll_in_an_office.wav` | 1.5 sn | ✓ (1/51) | soundBank.paper |
+| 33 | `papers_being_moved_or_wrinkling.wav` | 6.5 sn | ✓ (1/51) | soundBank.paper |
+| 34 | `pc_boot_chime.wav` | 1.8 sn | ✓ (1/51) | — (yalnızca arka plan) |
+| 35 | `pen_clicking_twice.wav` | 1.6 sn | ✓ (1/51) | soundBank.pen |
+| 36 | `pen_marker_line.wav` | 1.2 sn | ✓ (1/51) | soundBank.pen |
+| 37 | `phone_keyboard_bit.wav` | 8.4 sn | ✓ (1/51) | soundBank.phone |
+| 38 | `pile_of_paper_trash.wav` | 1.3 sn | ✓ (1/51) | soundBank.paper |
+| 39 | `quick_paper_crumple_sound.wav` | 1.3 sn | ✓ (1/51) | soundBank.paper |
+| 40 | `sandalye_gicirtisi.wav` | 0.7 sn | ✓ (1/51) | soundBank.chair |
+| 41 | `scissors_cutting_paper.wav` | 2.9 sn | ✓ (1/51) | soundBank.paper |
+| 42 | `short_pencil_writing.wav` | 0.9 sn | ✓ (1/51) | soundBank.pen |
+| 43 | `single_key_press_in_a_laptop.wav` | 0.3 sn | ✓ (1/51) | soundBank.typing |
+| 44 | `single_key_type.wav` | 1.2 sn | ✓ (1/51) | soundBank.typing |
+| 45 | `slow_typing_on_a_keyboard.wav` | 23.8 sn | ✓ (1/51) | soundBank.typing |
+| 46 | `sohbet_mesaji.wav` | 0.1 sn | ✓ (1/51) | soundBank.chat |
+| 47 | `stapling_paper.wav` | 1.2 sn | ✓ (1/51) | soundBank.paper |
+| 48 | `telefon_zili.wav` | 2.7 sn | ✓ (1/51) | soundBank.phone, doğrudan playEffect |
+| 49 | `typing_on_a_laptop_keyboard.wav` | 19.6 sn | ✓ (1/51) | soundBank.typing |
+| 50 | `writing_on_a_laptop_keyboard.wav` | 9.3 sn | ✓ (1/51) | soundBank.typing |
+| 51 | `yangin_alarmi.wav` | 3.0 sn | ✓ (1/51) | soundBank.alarm |
+| 52 | `yazici_calisiyor.wav` | 2.4 sn | ✓ (1/51) | soundBank.printer |
 
 ## 6. `hastane_anonslari` — 13 anons
 
@@ -1121,8 +1121,8 @@ Ana sıra diyalog torbasında **senaryo** bazında 78'lik shuffle-bag ile seçil
 
 ## 9. Kod doğrulaması
 
-- `allOfficeAudio` = 52 dosya (klasördeki tüm wav'lar; eksik/fazla yok).
+- `allOfficeAudio` = 51 dosya (klasördeki wav'lardan `duvar_saati.wav` kaldırıldı; kalan tüm wav'lar tam).
 - `ANONS_WAVS` = 13 dosya; `VOICE_WAVS` = `allVoiceWavs` = 68 dosya.
 - `scenarioFilesList()` = 78 senaryo / 435 wav (manifest_files.json + dialogue_manifest.js birleşik, id ve dosya bazında tekilleştirilmiş; 47_ozel_merve ve 48_sert_diyalog_cift dahil).
-- `makeShuffleBag` dört ayrı torba için kullanılır: anons (13), diyalog senaryosu (78), f_/m_ (68), arka plan (52).
+- `makeShuffleBag` dört ayrı torba için kullanılır: anons (13), diyalog senaryosu (78), f_/m_ (68), arka plan (51; `duvar_saati.wav` kaldırıldı).
 - `node --check app.js` temizdir.

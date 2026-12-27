@@ -2793,10 +2793,10 @@
   const mainAudioEl = new Audio();
   const bgAudioEl = new Audio();
   const ambientEl = new Audio();
-  const clockEl = new Audio();
-  [mainAudioEl, bgAudioEl, ambientEl, clockEl].forEach(a => { try { a.preload = 'auto'; } catch (e) {} });
-  ambientEl.loop = true; clockEl.loop = true;
-  audio.ambient = ambientEl; audio.clock = clockEl;
+  // NOT: duvar saati sesi (duvar_saati.wav) kullanıcı isteğiyle oyundan tamamen kaldırıldı.
+  [mainAudioEl, bgAudioEl, ambientEl].forEach(a => { try { a.preload = 'auto'; } catch (e) {} });
+  ambientEl.loop = true;
+  audio.ambient = ambientEl;
   const soundBank = {
     typing: ['klavye_tiklama', 'keyboard_key_presses', 'single_key_type', 'mechanical_keyboard_tap', 'hard_laptop_keyboard_typing', 'laptop_keyboard_typing_sequence', 'slow_typing_on_a_keyboard', 'typing_on_a_laptop_keyboard', 'writing_on_a_laptop_keyboard', 'hard_single_key_press_in_a_laptop', 'single_key_press_in_a_laptop', 'laptop_backspace_typing_sequence'],
     paper: ['kagit_hisirtisi', 'paper_quick_movement', 'pages_of_paper_moving', 'crumpled_paper', 'paper_crinkle', 'paper_crumble', 'paper_crumpled_up', 'paper_debris_pour_in_office', 'papers_being_moved_or_wrinkling', 'paper_quick_slice', 'paper_scroll_in_an_office', 'pile_of_paper_trash', 'quick_paper_crumple_sound', 'stapling_paper', 'scissors_cutting_paper'],
@@ -2817,7 +2817,7 @@
   };
   function playEffect(name, volume = 0.1) { return playFile(`assets/office/audio/${name}.wav`, volume); }
   const allVoiceWavs = ["f_coffee.wav","f_hello.wav","f_l01.wav","f_l02.wav","f_l03.wav","f_l04.wav","f_l05.wav","f_l06.wav","f_l07.wav","f_l08.wav","f_l09.wav","f_l10.wav","f_l11.wav","f_l12.wav","f_l13.wav","f_l14.wav","f_l15.wav","f_l16.wav","f_l17.wav","f_l18.wav","f_l19.wav","f_l20.wav","f_l21.wav","f_l22.wav","f_l23.wav","f_l24.wav","f_l25.wav","f_l26.wav","f_l27.wav","f_l28.wav","f_p1.wav","f_p2.wav","f_p3.wav","f_p4.wav","m_coffee.wav","m_hello.wav","m_l01.wav","m_l02.wav","m_l03.wav","m_l04.wav","m_l05.wav","m_l06.wav","m_l07.wav","m_l08.wav","m_l09.wav","m_l10.wav","m_l11.wav","m_l12.wav","m_l13.wav","m_l14.wav","m_l15.wav","m_l16.wav","m_l17.wav","m_l18.wav","m_l19.wav","m_l20.wav","m_l21.wav","m_l22.wav","m_l23.wav","m_l24.wav","m_l25.wav","m_l26.wav","m_l27.wav","m_l28.wav","m_p1.wav","m_p2.wav","m_p3.wav","m_p4.wav"];
-  const allOfficeAudio = ["asansor_zili.wav","bildirim_ping.wav","chalk_line_sound.wav","chatting_with_a_laptop.wav","clear_mouse_clicks.wav","crumpled_paper.wav","duvar_saati.wav","e_posta_geldi.wav","fare_tiklama.wav","fast_signing_with_a_pen.wav","flask_bubble_loop.wav","hard_laptop_keyboard_typing.wav","hard_single_key_press_in_a_laptop.wav","hata_bipi.wav","kagit_hisirtisi.wav","kahve_makinesi.wav","kapi_zili.wav","keyboard_key_presses.wav","klavye_tiklama.wav","laptop_backspace_typing_sequence.wav","laptop_keyboard_typing_sequence.wav","mechanical_keyboard_tap.wav","office_ambience.wav","office_telephone_ring.wav","pages_of_paper_moving.wav","papers_being_moved_or_wrinkling.wav","paper_crinkle.wav","paper_crumble.wav","paper_crumpled_up.wav","paper_debris_pour_in_office.wav","paper_quick_movement.wav","paper_quick_slice.wav","paper_scroll_in_an_office.wav","pc_boot_chime.wav","pen_clicking_twice.wav","pen_marker_line.wav","phone_keyboard_bit.wav","pile_of_paper_trash.wav","quick_paper_crumple_sound.wav","sandalye_gicirtisi.wav","scissors_cutting_paper.wav","short_pencil_writing.wav","single_key_press_in_a_laptop.wav","single_key_type.wav","slow_typing_on_a_keyboard.wav","sohbet_mesaji.wav","stapling_paper.wav","telefon_zili.wav","typing_on_a_laptop_keyboard.wav","writing_on_a_laptop_keyboard.wav","yangin_alarmi.wav","yazici_calisiyor.wav"];
+  const allOfficeAudio = ["asansor_zili.wav","bildirim_ping.wav","chalk_line_sound.wav","chatting_with_a_laptop.wav","clear_mouse_clicks.wav","crumpled_paper.wav","e_posta_geldi.wav","fare_tiklama.wav","fast_signing_with_a_pen.wav","flask_bubble_loop.wav","hard_laptop_keyboard_typing.wav","hard_single_key_press_in_a_laptop.wav","hata_bipi.wav","kagit_hisirtisi.wav","kahve_makinesi.wav","kapi_zili.wav","keyboard_key_presses.wav","klavye_tiklama.wav","laptop_backspace_typing_sequence.wav","laptop_keyboard_typing_sequence.wav","mechanical_keyboard_tap.wav","office_ambience.wav","office_telephone_ring.wav","pages_of_paper_moving.wav","papers_being_moved_or_wrinkling.wav","paper_crinkle.wav","paper_crumble.wav","paper_crumpled_up.wav","paper_debris_pour_in_office.wav","paper_quick_movement.wav","paper_quick_slice.wav","paper_scroll_in_an_office.wav","pc_boot_chime.wav","pen_clicking_twice.wav","pen_marker_line.wav","phone_keyboard_bit.wav","pile_of_paper_trash.wav","quick_paper_crumple_sound.wav","sandalye_gicirtisi.wav","scissors_cutting_paper.wav","short_pencil_writing.wav","single_key_press_in_a_laptop.wav","single_key_type.wav","slow_typing_on_a_keyboard.wav","sohbet_mesaji.wav","stapling_paper.wav","telefon_zili.wav","typing_on_a_laptop_keyboard.wav","writing_on_a_laptop_keyboard.wav","yangin_alarmi.wav","yazici_calisiyor.wav"];
   const allRecordedSounds = [];
   function collectRecordedSounds(){
     const bank = (typeof soundBank!=='undefined' && soundBank) ? soundBank : {};
@@ -3039,7 +3039,7 @@
       el.addEventListener('ended', fin);
       el.addEventListener('error', fin);
       el.addEventListener('loadedmetadata', onMeta);
-      const base = 0.05 + Math.random() * 0.03; // 0.05 - 0.08 kısık arka plan
+      const base = 0.016 + Math.random() * 0.016; // 0.016 - 0.032 çok kısık arka plan (daha da kısıldı)
       try { el.pause(); } catch (e) {}
       el.src = 'assets/office/audio/' + name;
       el.loop = false; el.volume = base; el.muted = false;
@@ -3077,10 +3077,10 @@
     if (!mainRunning) mainAudioLoop();
   }
   const pickSound = list => list[Math.floor(Math.random() * list.length)];
-  // Ortam donguleri (office_ambience / duvar_saati) ayni elemanlarla, kisik sesle surekli calar.
+  // Ortam dongusu: yalnizca office_ambience (duvar saati sesi kaldirildi), cok kisik sesle surekli calar.
   function ensureAmbientPlaying() {
     if (!audio.started || !audio.on) return;
-    const tracks = [[ambientEl, 'assets/office/audio/office_ambience.wav', 0.06], [clockEl, 'assets/office/audio/duvar_saati.wav', 0.03]];
+    const tracks = [[ambientEl, 'assets/office/audio/office_ambience.wav', 0.025]]; // duvar saati sesi kaldırıldı; ortam sesi daha kısık
     for (const [el, src, vol] of tracks) {
       try {
         if (el.dataset.kngSrc !== src) { el.dataset.kngSrc = src; el.src = src; el.loop = true; }
@@ -3114,7 +3114,7 @@
       } catch (e) { finish(false); }
     });
   }
-  function allAudioElements() { return [ambientEl, clockEl, bgAudioEl, mainAudioEl]; }
+  function allAudioElements() { return [ambientEl, bgAudioEl, mainAudioEl]; }
   let audioStarting = false, audioStartPromise = null;
   function startAudio() {
     if (audio.started) {
@@ -3126,7 +3126,7 @@
           if (el === bgAudioEl && bgCurrentCleanup) continue;
           unlockElement(el).then((ok) => {
             if (!ok || !audio.on) return;
-            if (el === ambientEl || el === clockEl) delete el.dataset.kngSrc;
+            if (el === ambientEl) delete el.dataset.kngSrc;
             ensureAudioLoops();
           });
         }
@@ -3466,7 +3466,7 @@
       // çalan her şeyi duraklat, ana kuyruğu boşalt
       stopMainPlayback();
       if (bgCurrentCleanup) bgCurrentCleanup();
-      for (const a of [ambientEl, clockEl, bgAudioEl, mainAudioEl]) { try { a.pause(); } catch (e) {} }
+      for (const a of [ambientEl, bgAudioEl, mainAudioEl]) { try { a.pause(); } catch (e) {} }
     } else {
       // aynı tıklama jesti içinde unlock/start; açıldıysa döngüleri sürdür ve kısa ping çal
       startAudio().then((ok) => {
@@ -3487,7 +3487,7 @@
   window.addEventListener('resize', setup);
   setup();
   if (CUSTOM) { try { buildDoors(); } catch (err) { console.warn('Kapılar kurulamadı:', err); } }
-  window.__kng = { staff, rooms, gates, car, walkers, bus, cam, fit, layout: { custom: CUSTOM, source: LAYOUT_SRC, data: LAYOUT }, nav: { free: (x, y) => navFree(x, y), ready: () => !!buildNavMask(), NAV, findPath: (sx, sy, tx, ty) => navFindPath(sx, sy, tx, ty), route: (sx, sy, wps) => routeWaypoints(sx, sy, wps) }, clockText: () => clockText(), gameMinutes: () => gameMinutes, mainAudioEl, bgAudioEl, scenarioFilesList, audioDbg: () => ({ bg: bgAudioEl && bgAudioEl.src, main: mainAudioEl && mainAudioEl.src, bgRunning, mainRunning, mainChainBusy: !!(mainCurrent || mainBusy), mainBusy, mainCurrent: mainCurrent && mainCurrent.path, pendingMain: pendingMainJobs(), mainPaused: mainAudioEl.paused, bgPaused: bgAudioEl.paused, ambientPaused: ambientEl.paused, clockPaused: clockEl.paused, started: audio.started, unlocked: audio.unlocked, on: audio.on, scenarios: scenarioFilesList().length }) };
+  window.__kng = { staff, rooms, gates, car, walkers, bus, cam, fit, layout: { custom: CUSTOM, source: LAYOUT_SRC, data: LAYOUT }, nav: { free: (x, y) => navFree(x, y), ready: () => !!buildNavMask(), NAV, findPath: (sx, sy, tx, ty) => navFindPath(sx, sy, tx, ty), route: (sx, sy, wps) => routeWaypoints(sx, sy, wps) }, clockText: () => clockText(), gameMinutes: () => gameMinutes, mainAudioEl, bgAudioEl, scenarioFilesList, audioDbg: () => ({ bg: bgAudioEl && bgAudioEl.src, main: mainAudioEl && mainAudioEl.src, bgRunning, mainRunning, mainChainBusy: !!(mainCurrent || mainBusy), mainBusy, mainCurrent: mainCurrent && mainCurrent.path, pendingMain: pendingMainJobs(), mainPaused: mainAudioEl.paused, bgPaused: bgAudioEl.paused, ambientPaused: ambientEl.paused, clockPaused: null /* duvar saati sesi kaldırıldı */, started: audio.started, unlocked: audio.unlocked, on: audio.on, scenarios: scenarioFilesList().length }) };
   updateUI();
   if (CUSTOM) setTimeout(() => { try { toast(LAYOUT_SRC === 'preview' ? 'Editör önizlemesi uygulandı (tarayıcı kaydı).' : 'layout.js düzeni uygulandı.'); } catch (e) {} }, 900);
   requestAnimationFrame(tick);
