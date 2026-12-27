@@ -65,7 +65,9 @@
     { id: 'kaan', name: 'Dr. Kaan Aydın', role: 'Acil hekimi', initials: 'KA', color: '#d05a5a', room: 'psychiatry', shift: 17 * 60, sheet: 'red', gender:'m', age:40, image:'assets/characters/erkek_doktor.png' },
     { id: 'ipek', name: 'İpek Sönmez', role: 'Hemşire', initials: 'İS', color: '#d77b8c', room: 'neurology', shift: 17 * 60, sheet: 'red', gender:'f', age:27, image:'assets/characters/hemsire.png' },
     { id: 'tolga', name: 'Tolga Erdem', role: 'Güvenlik', initials: 'TE', color: '#8a8f98', room: 'hall', shift: 17 * 60, gender:'m', age:34, image:'assets/characters/guvenlik.png' },
-    { id: 'merve', name: 'Merve Yılmaz TÜRKOĞLU', role: 'Vezne Görevlisi', initials: 'MT', color: '#d98ab0', room: 'cashier', shift: 17 * 60, cashier: true, gender:'f', age:35, image:'assets/characters/danisma.png', pinned:true },
+    { id: 'merve', name: 'Merve Yılmaz TÜRKOĞLU', role: 'Vezne Görevlisi', initials: 'MT', color: '#d98ab0', room: 'cashier', shift: 17 * 60, cashier: true, gender:'f', age:35, image:'assets/characters/danisma.png', pinned:true, spouse:'kursat', spouseName:'Kürşat Türkoğlu' },
+    // Kürşat Türkoğlu: 38 yaşında, hastanenin BAŞHEKİMİ; Merve Türkoğlu ile evli. Başhekim odası: PERSONEL / İDARİ (rotasyona girmez, odasında kalır).
+    { id: 'kursat', name: 'Kürşat Türkoğlu', role: 'Başhekim', initials: 'KT', color: '#3568a8', room: 'admin', shift: 17 * 60, gender:'m', age:38, image:'assets/characters/erkek_doktor.png', spouse:'merve', spouseName:'Merve Türkoğlu' },
     { id: 'zeynep', name: 'Zeynep Aksoy', role: 'Danışma Görevlisi', initials: 'ZA', color: '#c98fb5', room: 'reception', shift: 17 * 60, gender:'f', age:26, image:'assets/characters/gemini_danisma_walk.png' },
     { id: 'elif', name: 'Elif Kaya', role: 'Hemşire', initials: 'EK', color: '#e7a27a', room: 'muayene2', shift: 17 * 60, gender:'f', age:28, image:'assets/characters/hemsire_walk.png' },
     { id: 'gizem', name: 'Gizem Arslan', role: 'Danışma Görevlisi', initials: 'GA', color: '#b98fd5', room: 'reception', shift: 17 * 60, gender:'f', age:24, image:'assets/characters/danisma_walk.png' },
@@ -103,7 +105,7 @@
   })();
   const BUILTIN_ROOMS = Object.fromEntries(Object.entries(rooms).map(([k, r]) => [k, { ...r }]));
   const BUILTIN_STAFF = staff.map(s => ({ ...s }));
-  const staffGender = { aylin: 'f', murat: 'm', selin: 'f', emre: 'm', deniz: 'f', okan: 'm', elif: 'f', baris: 'm', kaan: 'm', ipek: 'f', zeynep: 'f', burak: 'm', melis: 'f', tolga: 'm', merve: 'f', ceren: 'f', gizem: 'f', dilara: 'f', buse: 'f', temizlik: 'f', cocuk: 'm' };
+  const staffGender = { aylin: 'f', murat: 'm', kursat: 'm', selin: 'f', emre: 'm', deniz: 'f', okan: 'm', elif: 'f', baris: 'm', kaan: 'm', ipek: 'f', zeynep: 'f', burak: 'm', melis: 'f', tolga: 'm', merve: 'f', ceren: 'f', gizem: 'f', dilara: 'f', buse: 'f', temizlik: 'f', cocuk: 'm' };
   function layoutInitials(name) {
     const parts = String(name || '').trim().split(/\s+/).filter(w => w && !/^(dr|uzm|op|doç|prof|doc)\.?$/i.test(w));
     return ((parts[0] ? parts[0][0] : '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toLocaleUpperCase('tr-TR');
@@ -2222,7 +2224,7 @@
   //   • GÖRÜŞME ODASI  : 1 doktor (dok_2) + 2 hasta          (hemşire yok; elif yedek/commuter havuzunda)
   //   • MUHASEBE       : 2 danışman (okan, pers_2) — yalnız bu odada
   //   • DESTEK BİRİMİ  : 3 personel (pers_1, pers_4, pers_5)
-  //   • PERSONEL/İDARİ : 5 idari personel (yon_1..yon_5, rol 'admin'; isimleri Yönetici kalır)
+  //   • PERSONEL/İDARİ : 5 idari personel (yon_1..yon_4 + Başhekim Kürşat Türkoğlu, rol 'admin'); Kürşat rotasyona girmez
   //   • VEZNE (cashier): 1 vezne görevlisi — Merve Yılmaz TÜRKOĞLU (merve) — rotasyona girmez, odasında kalır;
   //       odasında rastgele dolaşır/10 dk bekler, ~60-90 oyun dk'da bir kantin oturma alanına kahveye gidip döner
   //   • DANIŞMA (reception): bu kadroda görevli yok (oda boş kalır)
@@ -2251,7 +2253,7 @@
     aylin:'doctor', murat:'doctor', dok_1:'doctor', dok_2:'doctor',
     okan:'consultant', pers_2:'consultant',
     pers_1:'support', pers_4:'support', pers_5:'support',
-    yon_1:'admin', yon_2:'admin', yon_3:'admin', yon_4:'admin', yon_5:'admin',
+    yon_1:'admin', yon_2:'admin', yon_3:'admin', yon_4:'admin', kursat:'admin', // yon_5 yedek havuza alindi; admin odasinda 5. kisi Bashekim Kursat
     merve:'cashier'
   };
   // Rol -> oda slotları (hangi odada kaç kişi) — toplam 15 oda slotu (flex/mola/gezici yok)
@@ -2323,7 +2325,7 @@
     staffRotateCount++;
     const workers = staff.filter(p => !p.pooled && !p.shuttleCommuter && !/^hasta/.test(p.id));
     // 1) ADMIN ↔ SUPPORT: 1 admin personeli ile 1 support personeli odalarını karşılıklı değiştirir (admin 5, support 3 korunur).
-    const admins = workers.filter(p => rotReady(p) && p.dutyRoom === 'admin' && p.dutyRole === 'admin');
+    const admins = workers.filter(p => rotReady(p) && p.dutyRoom === 'admin' && p.dutyRole === 'admin' && p.id !== 'kursat'); // Başhekim Kürşat odasında kalır
     const supports = workers.filter(p => rotReady(p) && p.dutyRoom === 'support' && p.dutyRole === 'support');
     let swapped = false;
     if (admins.length && supports.length) {
@@ -2952,13 +2954,13 @@
       const av = head ? '<img src="' + head + '" alt="">' : s.initials;
       return '<div class="staff-row ' + (selected === s ? 'selected' : '') + '" data-id="' + s.id + '">'
         + '<span class="avatar" style="background:' + s.color + '20;color:' + s.color + '">' + av + '</span>'
-        + '<span class="staff-copy"><b>' + s.name + '</b><small>' + s.role + '</small></span>'
+        + '<span class="staff-copy"><b>' + s.name + '</b><small>' + s.role + (s.spouseName ? ' · Eşi: ' + s.spouseName : '') + '</small></span>'
         + '<span class="staff-state ' + (s.leaving ? 'leaving' : '') + ' ' + (s.boarded ? 'boarded' : '') + '">' + s.state + '</span></div>';
     }).join('');
     list.querySelectorAll('.staff-row').forEach(row => row.addEventListener('click', () => select(staff.find(s => s.id === row.dataset.id))));
     const cnt = el('inside-count'); if (cnt) cnt.textContent = insideList.length;
   }
-  function select(s) { selected = s; if (s) s.bubble = null; updateUI(); playEffect(pickSound(soundBank.mouse), 0.07); if (s) { const g=s.gender==='f'?'Kadın':'Erkek'; const age=s.age?(', '+s.age+' yaş'):''; const msg=s.name+' | '+s.role+' | '+g+age; toast(msg); } }
+  function select(s) { selected = s; if (s) s.bubble = null; updateUI(); playEffect(pickSound(soundBank.mouse), 0.07); if (s) { const g=s.gender==='f'?'Kadın':'Erkek'; const age=s.age?(', '+s.age+' yaş'):''; const msg=s.name+' | '+s.role+' | '+g+age+(s.spouseName?' | Eşi: '+s.spouseName:''); toast(msg); } }
   function normalizeRoomRefs(){
     for(const s of staff){
       if(s.atRoom && typeof s.atRoom!=='string'){ const k=Object.keys(rooms).find(x=>rooms[x]===s.atRoom); if(k) s.atRoom=k; }
