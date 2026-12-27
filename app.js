@@ -1302,6 +1302,8 @@
       box(x, y, TILE, TILE, ['#62686b', '#6d7273', '#656b6d'][(tx + ty) % 3]);
       box(x, y + 30, TILE, 2, '#858a89');
     }
+    // sağ şeritteki sarı kesik çizgi (otopark girişi) — kullanıcı isteğiyle geri konuldu
+    for (let ty = 3; ty < 31; ty += 3) box(26 * TILE + 15, ty * TILE + 5, 3, 14, '#d9c982');
     // ---- ön bahçe: girişten itibaren kesintisiz gri zemin (otoparkla birleşik, yeşillik yok) ----
     box(0, 32 * TILE, W, 7 * TILE, '#5b5f63');
     box(0, 32 * TILE, W, 1 * TILE, '#62666b');
@@ -1310,10 +1312,13 @@
     // indir-bindir cebi (otopark alani sikistirildi)
     box(8.2 * TILE, 34.25 * TILE, 10.4 * TILE, 2, '#e6e3d8');
     txt('İNDİR-BİNDİR', 13.4 * TILE, 34.92 * TILE, '#d8dcd9', 5, 'center');
-    box(16.3 * TILE, 33.05 * TILE, 8.5 * TILE, 2, '#e6e3d8');
-    box(16.3 * TILE, 34.9 * TILE, 8.5 * TILE, 2, '#e6e3d8');
-    for (let i = 0; i <= 4; i++) box((16.3 + i * 2.125) * TILE, 33.05 * TILE, 2, 1.87 * TILE, '#e6e3d8');
-    box(3 * TILE, 35.0 * TILE, 22 * TILE, 2, '#6f7377');
+    // Alt otopark: beyaz çizgiler ve araçlar aşağıdaki duvara (barikat duvarına) doğru yanaştırıldı
+    box(16.3 * TILE, 33.42 * TILE, 8.5 * TILE, 2, '#e6e3d8');
+    box(16.3 * TILE, 35.06 * TILE, 8.5 * TILE, 2, '#e6e3d8');
+    for (let i = 0; i <= 4; i++) box((16.3 + i * 2.125) * TILE, 33.42 * TILE, 2, 1.66 * TILE, '#e6e3d8');
+    // Alt otoparkta da sarı kesik çizgiler (park sıraları arasında, şeritteki sarı çizgiler gibi)
+    for (let i = 0; i <= 4; i++) { const x = (16.3 + i * 2.125) * TILE + 1; for (let yy = 0; yy < 3; yy++) box(x, (33.62 + yy * 0.48) * TILE, 3, 0.28 * TILE, '#e8c95a'); }
+    box(3 * TILE, 35.08 * TILE, 22 * TILE, 2, '#6f7377');
     box(25 * TILE, 32 * TILE, 3 * TILE, 3.2 * TILE, '#4c4f53');
     box(25 * TILE + 2, 32 * TILE, 2, 3.2 * TILE, '#d9c982');
     const wallY = 35.15 * TILE;
@@ -1689,10 +1694,6 @@
       { s: 'sofa', dx: 4.3, dy: 4.2 }, { s: 'coffee_table', dx: 6.45, dy: 4.35 }, { s: 'chairOrangeBack', dx: 2.55, dy: 4.45 }, { s: 'chairPinkBack', dx: 1.85, dy: 4.45 },
       { s: 'filing_cabinet', dx: 6.9, dy: 3.5 }
     ]);
-    rf(rooms.mola, [
-      { s: 'sofa', dx: 7.6, dy: 0.55 }, { s: 'coffee_table', dx: 9.6, dy: 0.8 }, { s: 'chairOrangeFront', dx: 8.1, dy: 2.4 },
-      { s: 'chairBlueFront', dx: 9.05, dy: 2.4 }, { s: 'filing_cabinet', dx: 9.95, dy: 1.9 }
-    ]);
     rf(rooms.waiting, [
       { s: 'chairRedBack', dx: 6.7, dy: 0.95 }, { s: 'chairBlueFront', dx: 7.6, dy: 0.95 }, { s: 'sofa', dx: 3.25, dy: 4.05 },
       { s: 'coffee_table', dx: 5.35, dy: 4.25 }
@@ -1776,18 +1777,41 @@
     return '#3f4348';
   }
   const parked = [['#5b7fa8', 16.6], ['#6fa06a', 18.7], ['#c9b06a', 20.8], ['#b9503f', 22.9]];
-  // Sağ taraftaki "OTOPARK GİRİŞİ" şeridi (x 25..28T): YUKARIDAN AŞAĞI UZUNLAMASINA 5 sıra park halinde araç.
-  // Eşit aralıklı; şeritteki sarı çizgi/işaretler kaldırıldı. (Hastane koridorunda araç yoktur.)
-  const parkingEntranceCars = (() => {
-    const cx = 26.5 * TILE;                     // şeridin tam ortası
-    const cols = ['#5b7fa8', '#6fa06a', '#c9b06a', '#b9503f', '#5b7fa8'];
-    const out = [];
-    for (let i = 0; i < 5; i++) { const cyT = 3.4 + (27.0 - 3.4) * i / 4; out.push([cols[i], cx, cyT * TILE]); }
-    return out;
-  })();
+  // Sağ taraftaki "OTOPARK GİRİŞİ" şeridi (x 25..28T): YUKARIDAN AŞAĞI UZUNLAMASINA 5 park yeri.
+  // SIRASI GELEN ARAÇ aşağı doğru hareket edip şeritten çıkar; yerine başka renkte yeni bir araç gelip park eder.
+  const stripSpots = [];
+  for (let i = 0; i < 5; i++) stripSpots.push({ x: 26.5 * TILE, y: (3.4 + (27.0 - 3.4) * i / 4) * TILE });
+  const STRIP_PALETTE = ['#5b7fa8', '#6fa06a', '#c9b06a', '#b9503f'];
+  const stripCars = stripSpots.map((sp, i) => ({ x: sp.x, y: sp.y, color: (i === 4 ? '#5b7fa8' : STRIP_PALETTE[i]), state: 'parked', slot: i }));
+  let stripNextSlot = 0, stripNextAt = 0, stripColorCursor = 1, stripGateNear = false, stripBusy = false;
+  function updateStripCars(dt, nowMs) {
+    if (stripNextAt === 0) stripNextAt = gameMinutes + 14 + Math.floor(Math.random() * 10);
+    let near = false;
+    for (const c of stripCars) {
+      if (c.state === 'parked' || c.state === 'gone') continue;
+      const step = dt * speed * 0.05 * 2.4; // akıcı sürüş
+      if (c.state === 'leaving') {
+        c.y += step; // aşağı (sağ bariyer kapısından dışarı) gider
+        if (c.y > 38.6 * TILE) { c.state = 'gone'; stripBusy = false; }
+      } else if (c.state === 'arriving') {
+        c.y -= step; // aşağıdan gelip boşalan yere park eder
+        if (c.y <= c.targetY) { c.y = c.targetY; c.state = 'parked'; stripBusy = false; stripNextAt = gameMinutes + 18 + Math.floor(Math.random() * 12); }
+      }
+      if (c.y > 33.9 * TILE && c.y < 36.4 * TILE) near = true; // sağ bariyer kapısı açılsın
+    }
+    stripGateNear = near;
+    // Sıradaki araç: aşağı inip çıkar, hemen ardından yeni renk araç aynı yere gelir
+    for (const c of stripCars) {
+      if (c.state === 'gone' && !c._refilled) { c._refilled = true; c.color = STRIP_PALETTE[stripColorCursor++ % STRIP_PALETTE.length]; c.y = 38.6 * TILE; c.targetY = stripSpots[c.slot].y; c.state = 'arriving'; stripBusy = true; }
+    }
+    if (!stripBusy && gameMinutes >= stripNextAt) {
+      const c = stripCars[stripNextSlot % 5]; stripNextSlot++;
+      if (c && c.state === 'parked') { c._refilled = false; c.state = 'leaving'; stripBusy = true; }
+    }
+  }
   function vehicles() {
-    for (const [color, tx] of parked) drawCar(tx * TILE, 33.25 * TILE, false, color);
-    for (const [color, cx, cy] of parkingEntranceCars) drawCar(cx - 12.5, cy - 24, true, color); // sağdaki otopark girişinde yukarıdan aşağı 5 araç (uzunlamasına)
+    for (const [color, tx] of parked) drawCar(tx * TILE, 33.62 * TILE, false, color); // duvara yanaştırıldı
+    for (const c of stripCars) { if (c.state !== 'gone') drawCar(c.x - 12.5, c.y - 24, true, c.color); } // otopark girişi şeridi: 5 araç (sırası gelen gider, yenisi gelir)
     if (car.active) {
       const w = car.vertical ? 25 : 48, h = car.vertical ? 48 : 25;
       drawCar(car.x - w / 2, car.y - h / 2, car.vertical, car.color);
@@ -2656,7 +2680,7 @@
     for (const g of Object.values(gates)) g.open = clamp(g.open + Math.sign(g.target - g.open) * simDt / 650, 0, 1);
     // Bariyer kapıları: araç kapıya yaklaşıyorsa VEYA servise yürüyen commuter kapıya ~58px yaklaştıysa açılır.
     const carGate = { right: false, left: false };
-    const applyGateTargets = () => { for (const key of ['right', 'left']) gates[key].target = (carGate[key] || commuterGateNear[key]) ? 1 : 0; };
+    const applyGateTargets = () => { for (const key of ['right', 'left']) gates[key].target = (carGate[key] || commuterGateNear[key] || (key === 'right' && stripGateNear)) ? 1 : 0; };
     if (!car.active) {
       car.next -= simDt;
       if (car.next <= 0) {
@@ -2706,6 +2730,35 @@
     const near = staff.some(s => ((s.leaving && !s.boarded) || s.poolExit || (s.shuttleCommuter && !s.boarded) || (!s.pooled && /^hasta/.test(s.id) && s.moving && s.y > 30.5 * TILE && s.y < 34.4 * TILE && Math.abs(s.x - 13.5 * TILE) < 60)) && !s.pooled && Math.hypot(s.x - 13.5 * TILE, s.y - 32.6 * TILE) < 60);
     entrance.open = clamp(entrance.open + (near ? 1 : -1) * dt * speed / 350, 0, 1);
   }
+  // Karakterin kafa resmi (avatar): sprite sayfasının ilk karesinin üst-orta dilimi PNG dataURL olarak (önbellekli).
+  const staffHeadCache = new Map();
+  function staffHeadSrc(s) {
+    const key = s.id + '|' + (s.image || '') + '|' + p16ForStaff(s);
+    if (staffHeadCache.has(key)) return staffHeadCache.get(key);
+    let src = null;
+    try {
+      let im = null, cw = 0, ch = 0, sx = 0, sy = 0, sw = 0, sh = 0;
+      if (s.image) {
+        let cim = customCharImgs.get(s.image);
+        if (!cim) { cim = new Image(); cim.src = s.image; customCharImgs.set(s.image, cim); }
+        if (cim.complete && cim.naturalWidth) {
+          cw = cim.naturalWidth; ch = cim.naturalHeight;
+          if (cw >= 128 && ch >= 128) { const cell = Math.floor(ch / 4); im = cim; sw = cell; sh = cell; sx = 0; sy = 0; }
+          else { im = cim; sw = cw; sh = ch; sx = 0; sy = 0; }
+        }
+      }
+      if (!im) { const p16 = img['p16:' + p16ForStaff(s)]; if (p16 && p16.ready) { im = p16; sw = p16.naturalWidth || 32; sh = p16.naturalHeight || 32; sx = 0; sy = 0; } }
+      if (!im && img.char && img.char.ready) { im = img.char; sw = 32; sh = 32; sx = 0; sy = 0; }
+      if (im && sw > 0 && sh > 0) {
+        const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96;
+        const c2 = cv.getContext('2d'); c2.imageSmoothingEnabled = false;
+        c2.drawImage(im, sx + sw * 0.20, sy + sh * 0.01, sw * 0.60, sh * 0.58, 0, 0, 96, 96);
+        src = cv.toDataURL('image/png');
+      }
+    } catch (e) { src = null; }
+    if (src) staffHeadCache.set(key, src);
+    return src;
+  }
   function updateUI() {
     const ic = istanbulClock();
     el('clock').textContent = clockText(); // oyun saati (gameMinutes, 24 saatlik HH:MM, hızla ilerler)
@@ -2730,7 +2783,14 @@
     for (let i = 0; i < BUS_CAP; i++) { const seat = document.createElement('i'); if (i < aboard) seat.className = 'filled'; seats.append(seat); }
     insideList.forEach(s => { if (s.boarded) s.state = 'Serviste'; else if (s.leaving) s.state = 'Servise yürüyor'; else if (s.poolExit) s.state = 'Çıkışta'; else if (gameMinutes >= s.shift) s.state = 'Çıkışta'; else s.state = rooms[s.room].name; });
     const list = el('staff-list');
-    list.innerHTML = insideList.map(s => `<div class="staff-row ${selected === s ? 'selected' : ''}" data-id="${s.id}"><span class="avatar" style="background:${s.color}20;color:${s.color}">${s.initials}</span><span class="staff-copy"><b>${s.name}</b><small>${s.role}</small></span><span class="staff-state ${s.leaving ? 'leaving' : ''} ${s.boarded ? 'boarded' : ''}">${s.state}</span></div>`).join('');
+    list.innerHTML = insideList.map(s => {
+      const head = staffHeadSrc(s);
+      const av = head ? '<img src="' + head + '" alt="">' : s.initials;
+      return '<div class="staff-row ' + (selected === s ? 'selected' : '') + '" data-id="' + s.id + '">'
+        + '<span class="avatar" style="background:' + s.color + '20;color:' + s.color + '">' + av + '</span>'
+        + '<span class="staff-copy"><b>' + s.name + '</b><small>' + s.role + '</small></span>'
+        + '<span class="staff-state ' + (s.leaving ? 'leaving' : '') + ' ' + (s.boarded ? 'boarded' : '') + '">' + s.state + '</span></div>';
+    }).join('');
     list.querySelectorAll('.staff-row').forEach(row => row.addEventListener('click', () => select(staff.find(s => s.id === row.dataset.id))));
     const cnt = el('inside-count'); if (cnt) cnt.textContent = insideList.length;
   }
@@ -2775,6 +2835,7 @@
       });
       updatePatientJourney(nowMs); // hasta yolculuğu: danışma -> doktor -> kantin -> vezne -> çıkış
       updateCommuters(dt, nowMs); // servise yürüyen yedek personel + bariyer kapıları
+      updateStripCars(dt, nowMs); // sağ otopark girişi şeridi: sırası gelen araç gider, yenisi park eder
       separatePeople();           // görünür karakterler üst üste binmesin (mola/sabit/hasta dahil)
       updateChats(nowMs);
       ensureAudioLoops(nowMs);
