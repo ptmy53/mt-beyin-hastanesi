@@ -1302,7 +1302,6 @@
       box(x, y, TILE, TILE, ['#62686b', '#6d7273', '#656b6d'][(tx + ty) % 3]);
       box(x, y + 30, TILE, 2, '#858a89');
     }
-    for (let ty = 3; ty < 31; ty += 3) box(26 * TILE + 15, ty * TILE + 5, 3, 14, '#d9c982');
     // ---- ön bahçe: girişten itibaren kesintisiz gri zemin (otoparkla birleşik, yeşillik yok) ----
     box(0, 32 * TILE, W, 7 * TILE, '#5b5f63');
     box(0, 32 * TILE, W, 1 * TILE, '#62666b');
@@ -1777,18 +1776,18 @@
     return '#3f4348';
   }
   const parked = [['#5b7fa8', 16.6], ['#6fa06a', 18.7], ['#c9b06a', 20.8], ['#b9503f', 22.9]];
-  // Sol taraftaki dikey yol (koridor) üzerinde 5 sıra park halinde araç: aşağı doğru eşit aralıklarla.
-  const corridorCars = (() => {
-    const cx = (PGX(247.62) + PGX(292.26)) / 2;       // koridorun tam ortası
-    const y0 = PGY(658.38) + 86, y1 = PGY(381.18) - 74; // üstten alta eşit aralık
+  // Sağ taraftaki "OTOPARK GİRİŞİ" şeridi (x 25..28T): YUKARIDAN AŞAĞI UZUNLAMASINA 5 sıra park halinde araç.
+  // Eşit aralıklı; şeritteki sarı çizgi/işaretler kaldırıldı. (Hastane koridorunda araç yoktur.)
+  const parkingEntranceCars = (() => {
+    const cx = 26.5 * TILE;                     // şeridin tam ortası
     const cols = ['#5b7fa8', '#6fa06a', '#c9b06a', '#b9503f', '#5b7fa8'];
     const out = [];
-    for (let i = 0; i < 5; i++) out.push([cols[i], cx, y0 + (y1 - y0) * i / 4]);
+    for (let i = 0; i < 5; i++) { const cyT = 3.4 + (27.0 - 3.4) * i / 4; out.push([cols[i], cx, cyT * TILE]); }
     return out;
   })();
   function vehicles() {
     for (const [color, tx] of parked) drawCar(tx * TILE, 33.25 * TILE, false, color);
-    for (const [color, cx, cy] of corridorCars) drawCar(cx - 24, cy - 12, false, color); // sol yolda 5 sıra araç
+    for (const [color, cx, cy] of parkingEntranceCars) drawCar(cx - 12.5, cy - 24, true, color); // sağdaki otopark girişinde yukarıdan aşağı 5 araç (uzunlamasına)
     if (car.active) {
       const w = car.vertical ? 25 : 48, h = car.vertical ? 48 : 25;
       drawCar(car.x - w / 2, car.y - h / 2, car.vertical, car.color);
