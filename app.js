@@ -850,8 +850,9 @@
     // ODA PERSONELİ (15 aktif personelin tamamı odalarında): rastgele noktalar arasında yavaşça dolaşır.
     const home = s.dutyRoom || s.room; const r = rooms[home]; if (!r) return;
     if (s.atRoom !== home) { sendStaffToRoom(s, home, s.dutyRole || 'staff', 1.1, now); return; }
-    // MERVE (vezne / cashier): odasında dolaşır; ~60-90 oyun dk'da bir kantin oturma alanına kahveye gider,
-    // ~8-12 sn kahve içer ve finishRoutine ile tekrar vezne odasına (cashier) döner. Rotasyona girmez.
+    // MERVE (vezne / cashier): hasta vezneye geldiyse tezgahın arkasında hastanın tam karşısında durur (cashierBusy);
+    // boş zamanında odasında dolaşır, ~3 saatte bir kantine kahveye gider ve vezneye döner. Rotasyona girmez.
+    if (s.id === 'merve' && s.cashierBusy) { s.nextDecision = now + 350; return; }
     if (s.id === 'merve' && s.dutyRole === 'cashier' && gameMinutes >= (merveCoffeeAt || 0)) {
       merveCoffeeAt = gameMinutes + 180 + Math.floor(Math.random() * 40); // ~3-3.5 oyun saati (sık sık çıkmasın)
       s.pending = 'coffee'; s.destRoom = 'lounge'; s.seat = null; s.needAction = null;
@@ -957,14 +958,88 @@
     {id:'chat_02', text:'Parayı eksik getirmişsiniz, böyle olmaz!'},
     {id:'chat_03', text:'Lütfen sakin olun, herkese tek tek bakıyorum!'}
   ];
+  // ==========================================================================
+  //  VEZNE SERVİSİ (Merve Yılmaz <-> hasta):
+  //   • Hasta vezneye gelince tezgahın önündeki müşteri noktasında durur; Merve vezne odasında
+  //     değilse (ör. kahve molasında) Merve gelene kadar orada bekler.
+  //   • Merve tezgahın arkasında hastanın TAM KARŞISINA gelir (aynı x, hasta yukarı / Merve aşağı bakar).
+  //   • Diyalog: Hasta "Ne kadar ücret çıktı?" sorar → Merve her seferinde FARKLI bir fiyat söyler
+  //     → hasta "Parayı ödedim." deyip (en az 1 saat kuralı da tamamsa) hastaneden çıkar.
+  // ==========================================================================
+  const CASHIER_PRICES = [180, 225, 260, 310, 340, 395, 420, 460, 500, 540, 575, 610, 650, 700, 740, 790, 825, 870, 910, 950];
+  let cashierLastPrice = 0, cashierService = null;
+  function cashierSpotPatient() { return [rooms.cashier.x + 1.35, rooms.cashier.y + 2.62]; }
+  function cashierSpotMerve() { return [rooms.cashier.x + 1.35, rooms.cashier.y + 1.78]; }
+  function cashierNextPrice() {
+    let v = cashierLastPrice, tries = 0;
+    while (v === cashierLastPrice && tries++ < 40) v = CASHIER_PRICES[Math.floor(Math.random() * CASHIER_PRICES.length)];
+    cashierLastPrice = v; return v;
+  }
+  function updateCashierService(now) {
+    const merve = staff.find(s => s.id === 'merve'); if (!merve) return;
+    const ps = cashierSpotPatient(), ms = cashierSpotMerve();
+    const px = ps[0] * TILE, py = ps[1] * TILE, mx = ms[0] * TILE, my = ms[1] * TILE;
+    if (cashierService) { const p = cashierService.p; if (!p || p.pooled || p.poolExit || p.pStage !== 'cashier') cashierService = null; }
+    // Veznede odemeyi bekleyen ilk hasta
+    let waiting = null;
+    for (let i = 5; i < 10; i++) { const p = slotPatient[i]; if (p && !p.pooled && !p.poolExit && p.pStage === 'cashier' && !p.cashierPaid) { waiting = p; break; } }
+    const merveHere = merve.atRoom === 'cashier';
+    if (waiting || cashierService) {
+      merve.cashierBusy = true;
+      if (!merveHere) {
+        // Merve vezneye gelene kadar hasta orada bekler (kahve molasindaysa bitince doner)
+        if (!merve.pending && !merve.returning && !merve.path.length && !merve.doing) {
+          merve.nextDecision = now + 200;
+          sendStaffToRoom(merve, 'cashier', 'cashier', 1.0, now);
+        }
+      } else if (!merve.pending && !merve.doing && !merve.path.length && Math.hypot(merve.x - mx, merve.y - my) > 5) {
+        // Vezne odasindaysa tezgahin arkasindaki yerine gec
+        merve.walkMul = 0.55; merve.dir = 'down';
+        routeNow(merve, [{ x: mx, y: my }]);
+      }
+    } else {
+      merve.cashierBusy = false;
+    }
+    if (waiting) {
+      if (!cashierService) {
+        const merveReady = merveHere && !merve.pending && !merve.path.length && Math.hypot(merve.x - mx, merve.y - my) < 14;
+        const patReady = !waiting.path.length && !waiting.pending && Math.hypot(waiting.x - px, waiting.y - py) < 22;
+        if (merveReady && patReady) cashierService = { p: waiting, phase: 'ask', nextAt: now + 120 };
+      }
+      if (cashierService) {
+        const p = cashierService.p;
+        if (now >= cashierService.nextAt) {
+          if (cashierService.phase === 'ask') {
+            // Hasta sorar; tam karsilikli dururlar
+            p.dir = 'up'; merve.dir = 'down';
+            p.bubble = { text: 'Ne kadar ücret çıktı?', until: now + 2500 };
+            cashierService.phase = 'answer'; cashierService.nextAt = now + 2600;
+          } else if (cashierService.phase === 'answer') {
+            const price = cashierNextPrice();
+            merve.dir = 'down';
+            merve.bubble = { text: price + ' lira ödeyeceksiniz.', until: now + 3200 };
+            cashierService.phase = 'paid'; cashierService.nextAt = now + 3300;
+          } else if (cashierService.phase === 'paid') {
+            p.dir = 'up';
+            p.bubble = { text: 'Parayı ödedim.', until: now + 2600 };
+            p.cashierPaid = true;
+            p.stageUntil = Math.max((p.arrivedAtMin || gameMinutes) + P_MIN_STAY, gameMinutes + 2); // en az 1 saat kurali korunur
+            cashierService.phase = 'done'; cashierService.nextAt = now + 2800;
+          } else if (cashierService.phase === 'done') {
+            if (now >= cashierService.nextAt || !p || p.pStage !== 'cashier' || p.pooled) cashierService = null;
+          }
+        }
+      }
+    }
+  }
   function updateCashier(now){
-    // Yeni kadroda vezne görevlisi (sabit Merve) yok; cashier odası boş kalır. Fonksiyon zararsız/boş bırakıldı.
+    updateCashierService(now);
   }
   const MAX_CONVERSATIONS = 3; // aynı anda en fazla 3 sohbet çifti (ses tek sırada akar)
   function proximityChats(now) {
     if (conversations.length >= MAX_CONVERSATIONS || now < nextConvoAt) return;
     for (const [key, r] of Object.entries(rooms)) {
-      if (key === 'hall') continue;
+      if (key === 'hall' || key === 'cashier') continue; // vezne diyalogu asagida ozel yonetilir
       const list = staff.filter(s => !s.pooled && !s.shuttleCommuter && !s.leaving && !s.boarded && !s.pinned && !s.poolExit && s.room === key && s.atRoom === key && !s.pending && !s.doing && !s.returning && !s.chatBusy);
       if (list.length < 2) continue;
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
@@ -2286,7 +2361,7 @@
     p.pooled = false; p.poolExit = false; p.leaving = false; p.boarded = false; p.returning = false;
     p.duty = null; p.dutyRole = null; p.doing = null; p.pending = null; p.seat = null; p.bubble = null; p.needAction = null; p.sleepUntilMin = 0;
     p.holding = false; p.relieves = null; p.patientIncoming = null; p.social = false;
-    p.chatBusy = false; p.dir = 'down'; p.moving = false; p.molaHold = false;
+    p.chatBusy = false; p.dir = 'down'; p.moving = false; p.molaHold = false; p.cashierPaid = false; p.cashierPhase = null;
     if (!p.needs) p.needs = { coffee: 100, hunger: 100, energy: 100 };
     p.walkMul = 0.55;
   }
@@ -2360,9 +2435,9 @@
       playEffect('kahve_makinesi', 0.045);
     }
     else if (p.pStage === 'toCashier') {
-      p.pStage = 'cashier'; p.seat = null;
+      p.pStage = 'cashier'; p.seat = null; p.cashierPaid = false; p.cashierPhase = 'waitMerve'; p.dir = 'up';
       p.stageUntil = Math.max(gameMinutes + P_CASHIER_MIN + Math.floor(Math.random() * 3), (p.arrivedAtMin || gameMinutes) + P_MIN_STAY);
-      p.bubble = { text: 'Veznede ödeme yapıyor...', until: now + 2500 };
+      p.bubble = { text: "Vezneye geldi, Merve'yi bekliyor...", until: now + 2500 };
     }
   }
   // Danışmada işi biten hastayı, muayenesi bitip yeni hasta bekleyen doktor odasına gönderir.
@@ -2428,12 +2503,12 @@
           p.seat = null; // koltuk serbest (takeSeat seat alanına bakar)
           p.pStage = 'toCashier'; p.room = 'cashier'; p.destRoom = 'cashier';
           p.pending = 'duty'; p.walkMul = rand(1.1, 1.28);
-          const spot = freePosInRoom('cashier');
-          routeNow(p, pathToRoom(p.atRoom || 'lounge', 'cashier', [spot[0] / TILE, spot[1] / TILE]));
+          const cp = cashierSpotPatient();
+          routeNow(p, pathToRoom(p.atRoom || 'lounge', 'cashier', [cp[0], cp[1]]));
           p.bubble = { text: 'Vezneye gidiyor...', until: now + 2500 };
         }
       } else if (p.pStage === 'cashier') {
-        if (gameMinutes >= p.stageUntil) exitPatient(p);
+        if (p.cashierPaid && gameMinutes >= p.stageUntil) exitPatient(p); // odeme (Parayı ödedim) sonrasi cikar
       }
     }
     // Doktor odalarındaki hastaların muayene bitişi
@@ -2462,8 +2537,8 @@
         const cs = pickCanteenSeat(p); p.pStage = 'canteen'; p.stageUntil = gameMinutes + 3 + k * 2;
         p.room = cs.dest; p.destRoom = cs.dest; p.seat = cs.spot; p.x = cs.spot[0] * TILE; p.y = cs.spot[1] * TILE; p.atRoom = cs.dest; p.path = [];
       } else {
-        p.pStage = 'cashier'; p.stageUntil = gameMinutes + 3 + k * 2; p.room = 'cashier'; p.dutyRoom = 'cashier';
-        const pos = freePosInRoom('cashier'); p.x = pos[0]; p.y = pos[1]; p.atRoom = 'cashier'; p.path = []; p.walkMul = 0.55;
+        p.pStage = 'cashier'; p.cashierPaid = false; p.cashierPhase = 'waitMerve'; p.stageUntil = gameMinutes + 3 + k * 2; p.room = 'cashier'; p.dutyRoom = 'cashier';
+        const cp0 = cashierSpotPatient(); p.x = cp0[0] * TILE; p.y = cp0[1] * TILE; p.atRoom = 'cashier'; p.path = []; p.walkMul = 0.55; p.dir = 'up';
       }
       p.stayUntilMin = gameMinutes + STAY_MIN; p.nextDecision = performance.now() + rand(700, 2400);
       activePatients.add(p.id); slotPatient[slotIdx] = p;
