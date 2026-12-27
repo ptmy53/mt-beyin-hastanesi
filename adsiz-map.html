@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MT Beyin Hastanesi — Harita (adsız.tmj)</title>
+  <style>
+    :root{--ink:#152126;--muted:#6a7b83;--line:#d7e3e1;--bg:#eef4f2;--card:#fbfdfc;--accent:#1f8a70;}
+    *{box-sizing:border-box} body{margin:0;font-family:Georgia,"Times New Roman",serif;color:var(--ink);background:linear-gradient(180deg,#f4f8f7,#e9efee);}
+    .wrap{max-width:1600px;margin:0 auto;padding:18px 18px 28px}
+    .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+    .eyebrow{margin:0 0 6px;font:700 11px/1.2 Arial,sans-serif;letter-spacing:.22em;color:#7a8a87}
+    h1{margin:0;font-size:40px;line-height:1;font-weight:500}
+    .sub{margin:8px 0 0;color:var(--muted);font:14px/1.5 Arial,sans-serif}
+    .pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:10px 14px;font:700 12px/1 Arial,sans-serif;color:#49605d}
+    .layout{display:grid;grid-template-columns:1fr 290px;gap:16px;align-items:start}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px rgba(21,33,38,.05);overflow:hidden}
+    .card-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .card-head h2{margin:0;font:700 12px/1 Arial,sans-serif;letter-spacing:.14em;color:#56706d}
+    .canvas-wrap{padding:12px;overflow:auto;background:#cfdad7;max-height:78vh}
+    canvas{display:block;background:#93a7a0;border-radius:8px;image-rendering:pixelated;image-rendering:crisp-edges;transform-origin:top left}
+    .side{padding:14px}
+    .side h3{margin:0 0 10px;font:700 11px/1 Arial,sans-serif;letter-spacing:.14em;color:#56706d}
+    .legend{display:flex;flex-direction:column;gap:8px;font:13px/1.4 Arial,sans-serif;color:#41565a}
+    .legend label{display:flex;align-items:center;gap:8px;cursor:pointer}
+    .legend input{accent-color:var(--accent)}
+    .sw{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.12);flex:0 0 14px}
+    .meta{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font:12px/1.7 Arial,sans-serif;color:var(--muted)}
+    .meta b{color:#31474b}
+    .btns{display:flex;gap:8px;flex-wrap:wrap}
+    button{appearance:none;border:1px solid var(--line);background:#fff;color:#2f4a4d;padding:8px 10px;border-radius:10px;font:700 12px/1 Arial,sans-serif;cursor:pointer}
+    button:hover{border-color:#9fc7bb;color:var(--accent)}
+    .note{margin-top:10px;padding:10px 12px;background:#f3f8f6;border:1px solid #dbe8e4;border-radius:10px;font:12px/1.6 Arial,sans-serif;color:#4a6461}
+    @media (max-width:980px){.layout{grid-template-columns:1fr} h1{font-size:30px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <p class="eyebrow">MT BEYİN HASTANESİ · ADSIZ.TMJ ŞABLONU</p>
+        <h1>Hastane yerleşim haritası</h1>
+        <p class="sub">Bu sayfa <code>adsız.tmj</code> dosyanı temel alır: senin çizdiğin zemin/duvar katmanı + tamamlanan Objeler/Karakterler/Odalar katmanları.</p>
+      </div>
+      <div class="pill" id="status">Yükleniyor…</div>
+    </div>
+    <div class="layout">
+      <section class="card">
+        <div class="card-head">
+          <h2>HARİTA ÖNİZLEME</h2>
+          <div class="btns">
+            <button id="zoomOut">−</button>
+            <button id="zoomIn">+</button>
+            <button id="fit">Sığdır</button>
+            <button id="one">1:1</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvasWrap"><canvas id="map"></canvas></div>
+      </section>
+      <aside class="card">
+        <div class="card-head"><h2>KONTROL</h2></div>
+        <div class="side">
+          <h3>KATMANLAR</h3>
+          <div class="legend" id="layers"></div>
+          <div class="meta" id="meta"></div>
+          <div class="note">Düzenlemeye devam etmek için bu dosyayı Tiled'da aç: <b>tiled/adsiz.tmj</b> veya masaüstündeki <b>adsız.tmj</b>.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <script src="adsiz-data.js"></script>
+  <script>
+  (() => {
+    const map = window.ADSIZ_MAP;
+    const tilesets = window.ADSIZ_TILESETS || {};
+    const canvas = document.getElementById('map');
+    const ctx = canvas.getContext('2d');
+    const status = document.getElementById('status');
+    const meta = document.getElementById('meta');
+    const layersEl = document.getElementById('layers');
+    const wrap = document.getElementById('canvasWrap');
+    let zoom = 1;
+
+    // bounds
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    for (const L of map.layers) {
+      if (L.type==='tilelayer' && L.chunks) for(const c of L.chunks){ minX=Math.min(minX,c.x); minY=Math.min(minY,c.y); maxX=Math.max(maxX,c.x+c.width); maxY=Math.max(maxY,c.y+c.height); }
+      if (L.type==='objectgroup' && (L.objects||[]).length) for(const o of L.objects){ minX=Math.min(minX,Math.floor((o.x||0)/16)); minY=Math.min(minY,Math.floor((o.y||0)/16)-2); maxX=Math.max(maxX,Math.ceil(((o.x||0)+(o.width||16))/16)); maxY=Math.max(maxY,Math.ceil(((o.y||0)+(o.height||16))/16)); }
+    }
+    if(!isFinite(minX)){ minX=0;minY=0;maxX=map.width||64;maxY=map.height||40; }
+    const pad=2; minX-=pad; minY-=pad; maxX+=pad; maxY+=pad;
+    const W=(maxX-minX)*16, H=(maxY-minY)*16;
+    canvas.width=W; canvas.height=H;
+
+    // build gid lookup
+    const gidMap = new Map();
+    const tileImages = new Map(); // key: src|image -> Promise<Image>
+    function loadImage(src){
+      if(tileImages.has(src)) return tileImages.get(src);
+      const p = new Promise((resolve)=>{ const im=new Image(); im.onload=()=>resolve(im); im.onerror=()=>resolve(null); im.src=src; });
+      tileImages.set(src,p); return p;
+    }
+    function resolveImagePath(ts, localImage){
+      if(!localImage) return null;
+      let p = localImage.replace(/^\.\//,'');
+      // embedded tilesets may reference img/... or assets/... relative to tiled/
+      if(p.startsWith('http') || p.startsWith('data:')) return p;
+      return 'tiled/' + p;
+    }
+
+    // prepare tilesets (external + embedded)
+    const prepared = [];
+    function addTs(ref, ts){
+      if(!ts) return;
+      const entry = {firstgid: ref.firstgid, ts, tiles: new Map(), sheet:null, sheetSrc:null};
+      if(ts.image){
+        entry.sheetSrc = resolveImagePath(ts, ts.image);
+      } else {
+        for(const t of (ts.tiles||[])){
+          const img = t.image || '';
+          entry.tiles.set(ref.firstgid + (t.id||0), {src: resolveImagePath(ts, img), w:t.imagewidth||ts.tilewidth||16, h:t.imageheight||ts.tileheight||16});
+        }
+      }
+      prepared.push(entry);
+    }
+    for (const ref of map.tilesets){
+      if(ref.source){ addTs(ref, tilesets[ref.source]); }
+      else { addTs(ref, ref); } // embedded
+    }
+    // sort desc by firstgid for lookup
+    const byFirst = [...prepared].sort((a,b)=>b.firstgid-a.firstgid);
+    function findTs(gid){ return byFirst.find(p=>gid>=p.firstgid); }
+
+    async function getTile(gid){
+      if(!gid) return null;
+      const raw = gid & 0x1FFFFFFF;
+      const flipH = gid & 0x80000000;
+      const flipV = gid & 0x40000000;
+      const flipD = gid & 0x20000000;
+      const key = gid;
+      if(gidMap.has(key)) return gidMap.get(key);
+      const p = (async()=>{
+        const ent = findTs(raw);
+        if(!ent) return null;
+        const ts = ent.ts;
+        if(ts.image){
+          const img = await loadImage(ent.sheetSrc);
+          if(!img) return null;
+          const local = raw - ent.firstgid;
+          const cols = ts.columns || 1;
+          const tw=ts.tilewidth, th=ts.tileheight;
+          const sx=(local%cols)*tw, sy=Math.floor(local/cols)*th;
+          return {img,sx,sy,sw:tw,sh:th,w:tw,h:th,flipH,flipV,flipD};
+        } else {
+          const info = ent.tiles.get(raw);
+          if(!info) return null;
+          const img = await loadImage(info.src);
+          if(!img) return null;
+          return {img,sx:0,sy:0,sw:img.naturalWidth,sh:img.naturalHeight,w:info.w,h:info.h,flipH,flipV,flipD};
+        }
+      })();
+      gidMap.set(key,p); return p;
+    }
+
+    function drawTile(t, dx, dy){
+      if(!t) return;
+      ctx.save();
+      const w=t.w, h=t.h;
+      let x=dx, y=dy;
+      ctx.translate(x + (t.flipH?w:0), y + (t.flipV?h:0));
+      ctx.scale(t.flipH?-1:1, t.flipV?-1:1);
+      if(t.flipD){ ctx.translate(h,0); ctx.rotate(Math.PI/2); ctx.drawImage(t.img,t.sx,t.sy,t.sw,t.sh,0,0,h,w); }
+      else ctx.drawImage(t.img,t.sx,t.sy,t.sw,t.sh,0,0,w,h);
+      ctx.restore();
+    }
+
+    const layerVisible = new Map();
+    map.layers.forEach((l,i)=>layerVisible.set(i, l.visible!==false));
+
+    function buildLayerUI(){
+      layersEl.innerHTML='';
+      map.layers.forEach((L,i)=>{
+        const label=document.createElement('label');
+        const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=layerVisible.get(i);
+        cb.onchange=()=>{ layerVisible.set(i,cb.checked); render(); };
+        const name=document.createElement('span'); name.textContent = L.name + ' (' + L.type.replace('tilelayer','karo').replace('objectgroup','obje') + ')';
+        label.append(cb,name); layersEl.appendChild(label);
+      });
+    }
+
+    async function render(){
+      ctx.clearRect(0,0,W,H);
+      ctx.fillStyle='#8ea39a'; ctx.fillRect(0,0,W,H);
+      // grid background subtle
+      for (const [idx,L] of map.layers.entries()){
+        if(!layerVisible.get(idx)) continue;
+        if(L.type==='tilelayer'){
+          const chunks = L.chunks || [];
+          for(const c of chunks){
+            const data=c.data||[]; const cw=c.width, ch=c.height;
+            for(let i=0;i<data.length;i++){
+              const gid=data[i]; if(!gid) continue;
+              const tx=i%cw, ty=Math.floor(i/cw);
+              const dx=(c.x + tx - minX)*16;
+              const dy=(c.y + ty - minY)*16;
+              const t = await getTile(gid);
+              if(!t) continue;
+              // if tile larger than 16 (e.g. 32x32 tileset), anchor bottom-left on grid cell
+              const drawY = dy + 16 - t.h;
+              drawTile(t, dx, drawY);
+            }
+          }
+        } else if(L.type==='objectgroup'){
+          const objs=[...(L.objects||[])].sort((a,b)=>(a.y||0)-(b.y||0));
+          for(const o of objs){
+            const dx=(o.x||0) - minX*16;
+            const dy=(o.y||0) - minY*16;
+            if(o.gid){
+              const t = await getTile(o.gid);
+              if(t) { drawTile(t, dx, dy - t.h + (o.height||t.h)); continue; }
+            }
+            // rectangle object (oda/alan)
+            if(o.width && o.height){
+              ctx.save();
+              ctx.strokeStyle='rgba(60,110,160,.55)'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+              ctx.strokeRect(dx,dy,o.width,o.height);
+              ctx.fillStyle='rgba(70,130,180,.08)'; ctx.fillRect(dx,dy,o.width,o.height);
+              ctx.setLineDash([]);
+              ctx.fillStyle='#35586a'; ctx.font='bold 11px Arial'; ctx.fillText(o.name||'Alan', dx+6, dy+14);
+              ctx.restore();
+            } else {
+              ctx.fillStyle='#e85'; ctx.beginPath(); ctx.arc(dx,dy,4,0,Math.PI*2); ctx.fill();
+              ctx.fillStyle='#333'; ctx.font='10px Arial'; ctx.fillText(o.name||'', dx+6, dy-6);
+            }
+          }
+        }
+      }
+      status.textContent = 'Hazır · ' + map.layers.length + ' katman · ' + prepared.length + ' tileset';
+    }
+
+    function applyZoom(z){
+      zoom=Math.max(0.2, Math.min(4, z));
+      canvas.style.width = (W*zoom)+'px';
+      canvas.style.height = (H*zoom)+'px';
+    }
+    function fit(){
+      const r = wrap.getBoundingClientRect();
+      const z = Math.min((r.width-24)/W, (r.height-24)/H, 2);
+      applyZoom(z);
+    }
+
+    document.getElementById('zoomIn').onclick=()=>applyZoom(zoom*1.2);
+    document.getElementById('zoomOut').onclick=()=>applyZoom(zoom/1.2);
+    document.getElementById('fit').onclick=fit;
+    document.getElementById('one').onclick=()=>applyZoom(1);
+
+    buildLayerUI();
+    meta.innerHTML = '<b>Dosya:</b> adsız.tmj<br><b>Boyut:</b> '+W+'×'+H+' px ('+Math.round(W/16)+'×'+Math.round(H/16)+' karo)<br><b>Katman:</b> '+map.layers.length+'<br><b>Tileset:</b> '+prepared.length+'<br><b>Mod:</b> sonsuz (chunk) harita';
+    fit();
+    status.textContent='Görseller yükleniyor…';
+    render().catch(e=>{ console.error(e); status.textContent='Hata: '+e.message; });
+  })();
+  </script>
+</body>
+</html>

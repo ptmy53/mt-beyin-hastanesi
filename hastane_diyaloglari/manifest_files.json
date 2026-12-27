@@ -1,0 +1,504 @@
+[
+  {
+    "id": "01_resepsiyon_hasta_kaydi",
+    "files": [
+      "hastane_diyaloglari/01_resepsiyon_hasta_kaydi/01_female_1.wav",
+      "hastane_diyaloglari/01_resepsiyon_hasta_kaydi/02_female_2.wav",
+      "hastane_diyaloglari/01_resepsiyon_hasta_kaydi/03_female_1.wav",
+      "hastane_diyaloglari/01_resepsiyon_hasta_kaydi/04_female_2.wav",
+      "hastane_diyaloglari/01_resepsiyon_hasta_kaydi/05_female_1.wav",
+      "hastane_diyaloglari/01_resepsiyon_hasta_kaydi/06_female_2.wav",
+      "hastane_diyaloglari/01_resepsiyon_hasta_kaydi/07_female_1.wav"
+    ]
+  },
+  {
+    "id": "02_hemsire_doktor_nobet_devir",
+    "files": [
+      "hastane_diyaloglari/02_hemsire_doktor_nobet_devir/01_female_1.wav",
+      "hastane_diyaloglari/02_hemsire_doktor_nobet_devir/02_male_1.wav",
+      "hastane_diyaloglari/02_hemsire_doktor_nobet_devir/03_female_1.wav",
+      "hastane_diyaloglari/02_hemsire_doktor_nobet_devir/04_male_1.wav",
+      "hastane_diyaloglari/02_hemsire_doktor_nobet_devir/05_female_1.wav",
+      "hastane_diyaloglari/02_hemsire_doktor_nobet_devir/06_male_1.wav",
+      "hastane_diyaloglari/02_hemsire_doktor_nobet_devir/07_female_1.wav"
+    ]
+  },
+  {
+    "id": "03_laboratuvar_sonuclari",
+    "files": [
+      "hastane_diyaloglari/03_laboratuvar_sonuclari/01_male_2.wav",
+      "hastane_diyaloglari/03_laboratuvar_sonuclari/02_female_2.wav",
+      "hastane_diyaloglari/03_laboratuvar_sonuclari/03_male_2.wav",
+      "hastane_diyaloglari/03_laboratuvar_sonuclari/04_female_2.wav",
+      "hastane_diyaloglari/03_laboratuvar_sonuclari/05_male_2.wav",
+      "hastane_diyaloglari/03_laboratuvar_sonuclari/06_female_2.wav",
+      "hastane_diyaloglari/03_laboratuvar_sonuclari/07_male_2.wav"
+    ]
+  },
+  {
+    "id": "04_randevu_planlama",
+    "files": [
+      "hastane_diyaloglari/04_randevu_planlama/01_female_3.wav",
+      "hastane_diyaloglari/04_randevu_planlama/02_male_2.wav",
+      "hastane_diyaloglari/04_randevu_planlama/03_female_3.wav",
+      "hastane_diyaloglari/04_randevu_planlama/04_male_2.wav",
+      "hastane_diyaloglari/04_randevu_planlama/05_female_3.wav",
+      "hastane_diyaloglari/04_randevu_planlama/06_male_2.wav",
+      "hastane_diyaloglari/04_randevu_planlama/07_female_3.wav",
+      "hastane_diyaloglari/04_randevu_planlama/08_male_2.wav",
+      "hastane_diyaloglari/04_randevu_planlama/09_female_3.wav"
+    ]
+  },
+  {
+    "id": "05_taburcu_talimatlari",
+    "files": [
+      "hastane_diyaloglari/05_taburcu_talimatlari/01_male_1.wav",
+      "hastane_diyaloglari/05_taburcu_talimatlari/02_male_3.wav",
+      "hastane_diyaloglari/05_taburcu_talimatlari/03_male_1.wav",
+      "hastane_diyaloglari/05_taburcu_talimatlari/04_male_3.wav",
+      "hastane_diyaloglari/05_taburcu_talimatlari/05_male_1.wav",
+      "hastane_diyaloglari/05_taburcu_talimatlari/06_female_3.wav",
+      "hastane_diyaloglari/05_taburcu_talimatlari/07_male_3.wav"
+    ]
+  },
+  {
+    "id": "06_fatura_sigorta_islemleri",
+    "files": [
+      "hastane_diyaloglari/06_fatura_sigorta_islemleri/01_male_3.wav",
+      "hastane_diyaloglari/06_fatura_sigorta_islemleri/02_female_1.wav",
+      "hastane_diyaloglari/06_fatura_sigorta_islemleri/03_male_3.wav",
+      "hastane_diyaloglari/06_fatura_sigorta_islemleri/04_female_1.wav",
+      "hastane_diyaloglari/06_fatura_sigorta_islemleri/05_male_3.wav",
+      "hastane_diyaloglari/06_fatura_sigorta_islemleri/06_female_1.wav",
+      "hastane_diyaloglari/06_fatura_sigorta_islemleri/07_male_3.wav",
+      "hastane_diyaloglari/06_fatura_sigorta_islemleri/08_female_1.wav"
+    ]
+  },
+  {
+    "id": "07_acil_triage",
+    "files": [
+      "hastane_diyaloglari/07_acil_triage/01_female_1.wav",
+      "hastane_diyaloglari/07_acil_triage/02_male_1.wav",
+      "hastane_diyaloglari/07_acil_triage/03_female_1.wav",
+      "hastane_diyaloglari/07_acil_triage/04_male_1.wav",
+      "hastane_diyaloglari/07_acil_triage/05_female_1.wav"
+    ]
+  },
+  {
+    "id": "08_kan_alma",
+    "files": [
+      "hastane_diyaloglari/08_kan_alma/01_female_2.wav",
+      "hastane_diyaloglari/08_kan_alma/02_male_2.wav",
+      "hastane_diyaloglari/08_kan_alma/03_female_2.wav",
+      "hastane_diyaloglari/08_kan_alma/04_male_2.wav",
+      "hastane_diyaloglari/08_kan_alma/05_female_2.wav",
+      "hastane_diyaloglari/08_kan_alma/06_male_2.wav",
+      "hastane_diyaloglari/08_kan_alma/07_female_2.wav"
+    ]
+  },
+  {
+    "id": "09_rontgen_cekimi",
+    "files": [
+      "hastane_diyaloglari/09_rontgen_cekimi/01_male_1.wav",
+      "hastane_diyaloglari/09_rontgen_cekimi/02_female_3.wav",
+      "hastane_diyaloglari/09_rontgen_cekimi/03_male_1.wav",
+      "hastane_diyaloglari/09_rontgen_cekimi/04_female_3.wav",
+      "hastane_diyaloglari/09_rontgen_cekimi/05_male_1.wav",
+      "hastane_diyaloglari/09_rontgen_cekimi/06_female_3.wav",
+      "hastane_diyaloglari/09_rontgen_cekimi/07_male_1.wav"
+    ]
+  },
+  {
+    "id": "10_ameliyat_oncesi_bilgilendirme",
+    "files": [
+      "hastane_diyaloglari/10_ameliyat_oncesi_bilgilendirme/01_male_1.wav",
+      "hastane_diyaloglari/10_ameliyat_oncesi_bilgilendirme/02_female_2.wav",
+      "hastane_diyaloglari/10_ameliyat_oncesi_bilgilendirme/03_male_1.wav",
+      "hastane_diyaloglari/10_ameliyat_oncesi_bilgilendirme/04_female_2.wav",
+      "hastane_diyaloglari/10_ameliyat_oncesi_bilgilendirme/05_male_1.wav",
+      "hastane_diyaloglari/10_ameliyat_oncesi_bilgilendirme/06_female_2.wav"
+    ]
+  },
+  {
+    "id": "11_ameliyat_sonrasi_bilgi",
+    "files": [
+      "hastane_diyaloglari/11_ameliyat_sonrasi_bilgi/01_male_1.wav",
+      "hastane_diyaloglari/11_ameliyat_sonrasi_bilgi/02_male_3.wav",
+      "hastane_diyaloglari/11_ameliyat_sonrasi_bilgi/03_male_1.wav",
+      "hastane_diyaloglari/11_ameliyat_sonrasi_bilgi/04_female_1.wav",
+      "hastane_diyaloglari/11_ameliyat_sonrasi_bilgi/05_male_3.wav"
+    ]
+  },
+  {
+    "id": "12_eczane_ilac_teslim",
+    "files": [
+      "hastane_diyaloglari/12_eczane_ilac_teslim/01_female_3.wav",
+      "hastane_diyaloglari/12_eczane_ilac_teslim/02_male_2.wav",
+      "hastane_diyaloglari/12_eczane_ilac_teslim/03_female_3.wav",
+      "hastane_diyaloglari/12_eczane_ilac_teslim/04_male_2.wav",
+      "hastane_diyaloglari/12_eczane_ilac_teslim/05_female_3.wav",
+      "hastane_diyaloglari/12_eczane_ilac_teslim/06_male_2.wav"
+    ]
+  },
+  {
+    "id": "13_fizik_tedavi_randevu",
+    "files": [
+      "hastane_diyaloglari/13_fizik_tedavi_randevu/01_female_2.wav",
+      "hastane_diyaloglari/13_fizik_tedavi_randevu/02_male_3.wav",
+      "hastane_diyaloglari/13_fizik_tedavi_randevu/03_female_2.wav",
+      "hastane_diyaloglari/13_fizik_tedavi_randevu/04_male_3.wav",
+      "hastane_diyaloglari/13_fizik_tedavi_randevu/05_female_2.wav",
+      "hastane_diyaloglari/13_fizik_tedavi_randevu/06_male_3.wav"
+    ]
+  },
+  {
+    "id": "14_diyetisyen_danismanlik",
+    "files": [
+      "hastane_diyaloglari/14_diyetisyen_danismanlik/01_female_1.wav",
+      "hastane_diyaloglari/14_diyetisyen_danismanlik/02_female_2.wav",
+      "hastane_diyaloglari/14_diyetisyen_danismanlik/03_female_1.wav",
+      "hastane_diyaloglari/14_diyetisyen_danismanlik/04_female_2.wav",
+      "hastane_diyaloglari/14_diyetisyen_danismanlik/05_female_1.wav",
+      "hastane_diyaloglari/14_diyetisyen_danismanlik/06_female_2.wav"
+    ]
+  },
+  {
+    "id": "15_psikoloji_gorusme",
+    "files": [
+      "hastane_diyaloglari/15_psikoloji_gorusme/01_female_3.wav",
+      "hastane_diyaloglari/15_psikoloji_gorusme/02_male_2.wav",
+      "hastane_diyaloglari/15_psikoloji_gorusme/03_female_3.wav",
+      "hastane_diyaloglari/15_psikoloji_gorusme/04_male_2.wav",
+      "hastane_diyaloglari/15_psikoloji_gorusme/05_female_3.wav",
+      "hastane_diyaloglari/15_psikoloji_gorusme/06_male_2.wav"
+    ]
+  },
+  {
+    "id": "16_dogum_hizmeti_kayit",
+    "files": [
+      "hastane_diyaloglari/16_dogum_hizmeti_kayit/01_female_1.wav",
+      "hastane_diyaloglari/16_dogum_hizmeti_kayit/02_female_2.wav",
+      "hastane_diyaloglari/16_dogum_hizmeti_kayit/03_female_1.wav",
+      "hastane_diyaloglari/16_dogum_hizmeti_kayit/04_female_2.wav",
+      "hastane_diyaloglari/16_dogum_hizmeti_kayit/05_female_1.wav"
+    ]
+  },
+  {
+    "id": "17_pediatri_asi",
+    "files": [
+      "hastane_diyaloglari/17_pediatri_asi/01_female_2.wav",
+      "hastane_diyaloglari/17_pediatri_asi/02_male_3.wav",
+      "hastane_diyaloglari/17_pediatri_asi/03_female_2.wav",
+      "hastane_diyaloglari/17_pediatri_asi/04_male_3.wav",
+      "hastane_diyaloglari/17_pediatri_asi/05_female_2.wav",
+      "hastane_diyaloglari/17_pediatri_asi/06_male_3.wav"
+    ]
+  },
+  {
+    "id": "18_goz_muayenesi",
+    "files": [
+      "hastane_diyaloglari/18_goz_muayenesi/01_male_1.wav",
+      "hastane_diyaloglari/18_goz_muayenesi/02_female_3.wav",
+      "hastane_diyaloglari/18_goz_muayenesi/03_male_1.wav",
+      "hastane_diyaloglari/18_goz_muayenesi/04_female_3.wav",
+      "hastane_diyaloglari/18_goz_muayenesi/05_male_1.wav"
+    ]
+  },
+  {
+    "id": "19_dis_randevusu",
+    "files": [
+      "hastane_diyaloglari/19_dis_randevusu/01_female_1.wav",
+      "hastane_diyaloglari/19_dis_randevusu/02_male_2.wav",
+      "hastane_diyaloglari/19_dis_randevusu/03_female_1.wav",
+      "hastane_diyaloglari/19_dis_randevusu/04_male_2.wav",
+      "hastane_diyaloglari/19_dis_randevusu/05_female_1.wav"
+    ]
+  },
+  {
+    "id": "20_ambulans_koordinasyon",
+    "files": [
+      "hastane_diyaloglari/20_ambulans_koordinasyon/01_female_3.wav",
+      "hastane_diyaloglari/20_ambulans_koordinasyon/02_male_1.wav",
+      "hastane_diyaloglari/20_ambulans_koordinasyon/03_female_3.wav",
+      "hastane_diyaloglari/20_ambulans_koordinasyon/04_male_1.wav",
+      "hastane_diyaloglari/20_ambulans_koordinasyon/05_female_3.wav"
+    ]
+  },
+  {
+    "id": "21_temizlik_personeli_oda_hazirligi",
+    "files": [
+      "hastane_diyaloglari/21_temizlik_personeli_oda_hazirligi/01_female_2.wav",
+      "hastane_diyaloglari/21_temizlik_personeli_oda_hazirligi/02_male_3.wav",
+      "hastane_diyaloglari/21_temizlik_personeli_oda_hazirligi/03_female_2.wav",
+      "hastane_diyaloglari/21_temizlik_personeli_oda_hazirligi/04_male_3.wav",
+      "hastane_diyaloglari/21_temizlik_personeli_oda_hazirligi/05_female_2.wav"
+    ]
+  },
+  {
+    "id": "22_guvenlik_ziyaretci_kurali",
+    "files": [
+      "hastane_diyaloglari/22_guvenlik_ziyaretci_kurali/01_male_1.wav",
+      "hastane_diyaloglari/22_guvenlik_ziyaretci_kurali/02_female_3.wav",
+      "hastane_diyaloglari/22_guvenlik_ziyaretci_kurali/03_male_1.wav",
+      "hastane_diyaloglari/22_guvenlik_ziyaretci_kurali/04_female_3.wav",
+      "hastane_diyaloglari/22_guvenlik_ziyaretci_kurali/05_male_1.wav"
+    ]
+  },
+  {
+    "id": "23_hasta_nakil",
+    "files": [
+      "hastane_diyaloglari/23_hasta_nakil/01_male_2.wav",
+      "hastane_diyaloglari/23_hasta_nakil/02_female_1.wav",
+      "hastane_diyaloglari/23_hasta_nakil/03_male_2.wav",
+      "hastane_diyaloglari/23_hasta_nakil/04_female_1.wav",
+      "hastane_diyaloglari/23_hasta_nakil/05_male_2.wav"
+    ]
+  },
+  {
+    "id": "24_yogun_bakim_ziyaret",
+    "files": [
+      "hastane_diyaloglari/24_yogun_bakim_ziyaret/01_female_1.wav",
+      "hastane_diyaloglari/24_yogun_bakim_ziyaret/02_male_3.wav",
+      "hastane_diyaloglari/24_yogun_bakim_ziyaret/03_female_1.wav",
+      "hastane_diyaloglari/24_yogun_bakim_ziyaret/04_male_3.wav",
+      "hastane_diyaloglari/24_yogun_bakim_ziyaret/05_female_1.wav"
+    ]
+  },
+  {
+    "id": "25_kan_bagisi",
+    "files": [
+      "hastane_diyaloglari/25_kan_bagisi/01_female_2.wav",
+      "hastane_diyaloglari/25_kan_bagisi/02_male_2.wav",
+      "hastane_diyaloglari/25_kan_bagisi/03_female_2.wav",
+      "hastane_diyaloglari/25_kan_bagisi/04_male_2.wav",
+      "hastane_diyaloglari/25_kan_bagisi/05_female_2.wav"
+    ]
+  },
+  {
+    "id": "26_recete_yenileme",
+    "files": [
+      "hastane_diyaloglari/26_recete_yenileme/01_male_2.wav",
+      "hastane_diyaloglari/26_recete_yenileme/02_female_1.wav",
+      "hastane_diyaloglari/26_recete_yenileme/03_male_2.wav",
+      "hastane_diyaloglari/26_recete_yenileme/04_female_1.wav",
+      "hastane_diyaloglari/26_recete_yenileme/05_male_2.wav"
+    ]
+  },
+  {
+    "id": "27_saglik_raporu",
+    "files": [
+      "hastane_diyaloglari/27_saglik_raporu/01_female_3.wav",
+      "hastane_diyaloglari/27_saglik_raporu/02_male_1.wav",
+      "hastane_diyaloglari/27_saglik_raporu/03_female_3.wav",
+      "hastane_diyaloglari/27_saglik_raporu/04_male_1.wav",
+      "hastane_diyaloglari/27_saglik_raporu/05_female_3.wav"
+    ]
+  },
+  {
+    "id": "28_evde_bakim_talimat",
+    "files": [
+      "hastane_diyaloglari/28_evde_bakim_talimat/01_female_1.wav",
+      "hastane_diyaloglari/28_evde_bakim_talimat/02_male_3.wav",
+      "hastane_diyaloglari/28_evde_bakim_talimat/03_female_1.wav",
+      "hastane_diyaloglari/28_evde_bakim_talimat/04_male_3.wav",
+      "hastane_diyaloglari/28_evde_bakim_talimat/05_female_1.wav",
+      "hastane_diyaloglari/28_evde_bakim_talimat/06_male_3.wav"
+    ]
+  },
+  {
+    "id": "29_tibbi_malzeme_talebi",
+    "files": [
+      "hastane_diyaloglari/29_tibbi_malzeme_talebi/01_female_2.wav",
+      "hastane_diyaloglari/29_tibbi_malzeme_talebi/02_male_1.wav",
+      "hastane_diyaloglari/29_tibbi_malzeme_talebi/03_female_2.wav",
+      "hastane_diyaloglari/29_tibbi_malzeme_talebi/04_male_1.wav",
+      "hastane_diyaloglari/29_tibbi_malzeme_talebi/05_female_2.wav",
+      "hastane_diyaloglari/29_tibbi_malzeme_talebi/06_male_1.wav"
+    ]
+  },
+  {
+    "id": "30_personel_vardiya_degisimi",
+    "files": [
+      "hastane_diyaloglari/30_personel_vardiya_degisimi/01_male_2.wav",
+      "hastane_diyaloglari/30_personel_vardiya_degisimi/02_female_3.wav",
+      "hastane_diyaloglari/30_personel_vardiya_degisimi/03_male_2.wav",
+      "hastane_diyaloglari/30_personel_vardiya_degisimi/04_female_3.wav",
+      "hastane_diyaloglari/30_personel_vardiya_degisimi/05_male_2.wav",
+      "hastane_diyaloglari/30_personel_vardiya_degisimi/06_female_3.wav"
+    ]
+  },
+  {
+    "id": "31_stajyer_hemsire_egitim",
+    "files": [
+      "hastane_diyaloglari/31_stajyer_hemsire_egitim/01_female_1.wav",
+      "hastane_diyaloglari/31_stajyer_hemsire_egitim/02_female_2.wav",
+      "hastane_diyaloglari/31_stajyer_hemsire_egitim/03_female_1.wav",
+      "hastane_diyaloglari/31_stajyer_hemsire_egitim/04_female_2.wav",
+      "hastane_diyaloglari/31_stajyer_hemsire_egitim/05_female_1.wav",
+      "hastane_diyaloglari/31_stajyer_hemsire_egitim/06_female_2.wav"
+    ]
+  },
+  {
+    "id": "32_doktor_konsultasyon",
+    "files": [
+      "hastane_diyaloglari/32_doktor_konsultasyon/01_male_1.wav",
+      "hastane_diyaloglari/32_doktor_konsultasyon/02_female_2.wav",
+      "hastane_diyaloglari/32_doktor_konsultasyon/03_male_1.wav",
+      "hastane_diyaloglari/32_doktor_konsultasyon/04_female_2.wav",
+      "hastane_diyaloglari/32_doktor_konsultasyon/05_male_1.wav",
+      "hastane_diyaloglari/32_doktor_konsultasyon/06_female_2.wav"
+    ]
+  },
+  {
+    "id": "33_radyoloji_sonuc",
+    "files": [
+      "hastane_diyaloglari/33_radyoloji_sonuc/01_male_2.wav",
+      "hastane_diyaloglari/33_radyoloji_sonuc/02_male_1.wav",
+      "hastane_diyaloglari/33_radyoloji_sonuc/03_male_2.wav",
+      "hastane_diyaloglari/33_radyoloji_sonuc/04_male_1.wav",
+      "hastane_diyaloglari/33_radyoloji_sonuc/05_male_2.wav"
+    ]
+  },
+  {
+    "id": "34_hasta_sikayet_kaydi",
+    "files": [
+      "hastane_diyaloglari/34_hasta_sikayet_kaydi/01_female_3.wav",
+      "hastane_diyaloglari/34_hasta_sikayet_kaydi/02_male_3.wav",
+      "hastane_diyaloglari/34_hasta_sikayet_kaydi/03_female_3.wav",
+      "hastane_diyaloglari/34_hasta_sikayet_kaydi/04_male_3.wav",
+      "hastane_diyaloglari/34_hasta_sikayet_kaydi/05_female_3.wav",
+      "hastane_diyaloglari/34_hasta_sikayet_kaydi/06_male_3.wav"
+    ]
+  },
+  {
+    "id": "35_taburcu_planlama_toplanti",
+    "files": [
+      "hastane_diyaloglari/35_taburcu_planlama_toplanti/01_male_1.wav",
+      "hastane_diyaloglari/35_taburcu_planlama_toplanti/02_female_1.wav",
+      "hastane_diyaloglari/35_taburcu_planlama_toplanti/03_male_2.wav",
+      "hastane_diyaloglari/35_taburcu_planlama_toplanti/04_male_1.wav",
+      "hastane_diyaloglari/35_taburcu_planlama_toplanti/05_female_1.wav"
+    ]
+  },
+  {
+    "id": "36_sosyal_hizmet_destek",
+    "files": [
+      "hastane_diyaloglari/36_sosyal_hizmet_destek/01_female_2.wav",
+      "hastane_diyaloglari/36_sosyal_hizmet_destek/02_male_3.wav",
+      "hastane_diyaloglari/36_sosyal_hizmet_destek/03_female_2.wav",
+      "hastane_diyaloglari/36_sosyal_hizmet_destek/04_male_3.wav",
+      "hastane_diyaloglari/36_sosyal_hizmet_destek/05_female_2.wav",
+      "hastane_diyaloglari/36_sosyal_hizmet_destek/06_male_3.wav"
+    ]
+  },
+  {
+    "id": "37_tartisma_randevu_gecikme",
+    "files": [
+      "hastane_diyaloglari/37_tartisma_randevu_gecikme/01_male_2.wav",
+      "hastane_diyaloglari/37_tartisma_randevu_gecikme/02_female_1.wav",
+      "hastane_diyaloglari/37_tartisma_randevu_gecikme/03_male_2.wav",
+      "hastane_diyaloglari/37_tartisma_randevu_gecikme/04_female_1.wav",
+      "hastane_diyaloglari/37_tartisma_randevu_gecikme/05_male_2.wav",
+      "hastane_diyaloglari/37_tartisma_randevu_gecikme/06_female_1.wav"
+    ]
+  },
+  {
+    "id": "38_tartisma_ilac_hatasi",
+    "files": [
+      "hastane_diyaloglari/38_tartisma_ilac_hatasi/01_male_1.wav",
+      "hastane_diyaloglari/38_tartisma_ilac_hatasi/02_female_1.wav",
+      "hastane_diyaloglari/38_tartisma_ilac_hatasi/03_male_1.wav",
+      "hastane_diyaloglari/38_tartisma_ilac_hatasi/04_female_1.wav",
+      "hastane_diyaloglari/38_tartisma_ilac_hatasi/05_male_1.wav",
+      "hastane_diyaloglari/38_tartisma_ilac_hatasi/06_female_1.wav"
+    ]
+  },
+  {
+    "id": "39_tartisma_ziyaret_saati",
+    "files": [
+      "hastane_diyaloglari/39_tartisma_ziyaret_saati/01_female_2.wav",
+      "hastane_diyaloglari/39_tartisma_ziyaret_saati/02_male_1.wav",
+      "hastane_diyaloglari/39_tartisma_ziyaret_saati/03_female_2.wav",
+      "hastane_diyaloglari/39_tartisma_ziyaret_saati/04_male_1.wav",
+      "hastane_diyaloglari/39_tartisma_ziyaret_saati/05_female_2.wav",
+      "hastane_diyaloglari/39_tartisma_ziyaret_saati/06_male_1.wav"
+    ]
+  },
+  {
+    "id": "40_tartisma_fatura_itiraz",
+    "files": [
+      "hastane_diyaloglari/40_tartisma_fatura_itiraz/01_male_3.wav",
+      "hastane_diyaloglari/40_tartisma_fatura_itiraz/02_female_3.wav",
+      "hastane_diyaloglari/40_tartisma_fatura_itiraz/03_male_3.wav",
+      "hastane_diyaloglari/40_tartisma_fatura_itiraz/04_female_3.wav",
+      "hastane_diyaloglari/40_tartisma_fatura_itiraz/05_male_3.wav",
+      "hastane_diyaloglari/40_tartisma_fatura_itiraz/06_female_3.wav"
+    ]
+  },
+  {
+    "id": "41_tartisma_oncelik_sirasi",
+    "files": [
+      "hastane_diyaloglari/41_tartisma_oncelik_sirasi/01_female_2.wav",
+      "hastane_diyaloglari/41_tartisma_oncelik_sirasi/02_female_1.wav",
+      "hastane_diyaloglari/41_tartisma_oncelik_sirasi/03_female_2.wav",
+      "hastane_diyaloglari/41_tartisma_oncelik_sirasi/04_female_1.wav",
+      "hastane_diyaloglari/41_tartisma_oncelik_sirasi/05_female_2.wav",
+      "hastane_diyaloglari/41_tartisma_oncelik_sirasi/06_female_1.wav"
+    ]
+  },
+  {
+    "id": "42_tartisma_temizlik_gecikme",
+    "files": [
+      "hastane_diyaloglari/42_tartisma_temizlik_gecikme/01_male_1.wav",
+      "hastane_diyaloglari/42_tartisma_temizlik_gecikme/02_male_3.wav",
+      "hastane_diyaloglari/42_tartisma_temizlik_gecikme/03_male_1.wav",
+      "hastane_diyaloglari/42_tartisma_temizlik_gecikme/04_male_3.wav",
+      "hastane_diyaloglari/42_tartisma_temizlik_gecikme/05_male_1.wav",
+      "hastane_diyaloglari/42_tartisma_temizlik_gecikme/06_male_3.wav"
+    ]
+  },
+  {
+    "id": "43_tartisma_vardiya_sorumlulugu",
+    "files": [
+      "hastane_diyaloglari/43_tartisma_vardiya_sorumlulugu/01_female_1.wav",
+      "hastane_diyaloglari/43_tartisma_vardiya_sorumlulugu/02_male_2.wav",
+      "hastane_diyaloglari/43_tartisma_vardiya_sorumlulugu/03_female_1.wav",
+      "hastane_diyaloglari/43_tartisma_vardiya_sorumlulugu/04_male_2.wav",
+      "hastane_diyaloglari/43_tartisma_vardiya_sorumlulugu/05_female_1.wav",
+      "hastane_diyaloglari/43_tartisma_vardiya_sorumlulugu/06_male_2.wav"
+    ]
+  },
+  {
+    "id": "44_tartisma_hasta_yakini_bilgi",
+    "files": [
+      "hastane_diyaloglari/44_tartisma_hasta_yakini_bilgi/01_female_3.wav",
+      "hastane_diyaloglari/44_tartisma_hasta_yakini_bilgi/02_male_1.wav",
+      "hastane_diyaloglari/44_tartisma_hasta_yakini_bilgi/03_female_3.wav",
+      "hastane_diyaloglari/44_tartisma_hasta_yakini_bilgi/04_male_1.wav",
+      "hastane_diyaloglari/44_tartisma_hasta_yakini_bilgi/05_female_3.wav",
+      "hastane_diyaloglari/44_tartisma_hasta_yakini_bilgi/06_male_1.wav"
+    ]
+  },
+  {
+    "id": "45_tartisma_malzeme_eksigi",
+    "files": [
+      "hastane_diyaloglari/45_tartisma_malzeme_eksigi/01_female_2.wav",
+      "hastane_diyaloglari/45_tartisma_malzeme_eksigi/02_male_2.wav",
+      "hastane_diyaloglari/45_tartisma_malzeme_eksigi/03_female_2.wav",
+      "hastane_diyaloglari/45_tartisma_malzeme_eksigi/04_male_2.wav",
+      "hastane_diyaloglari/45_tartisma_malzeme_eksigi/05_female_2.wav",
+      "hastane_diyaloglari/45_tartisma_malzeme_eksigi/06_male_2.wav"
+    ]
+  },
+  {
+    "id": "46_tartisma_izin_vardiya",
+    "files": [
+      "hastane_diyaloglari/46_tartisma_izin_vardiya/01_male_3.wav",
+      "hastane_diyaloglari/46_tartisma_izin_vardiya/02_female_3.wav",
+      "hastane_diyaloglari/46_tartisma_izin_vardiya/03_male_3.wav",
+      "hastane_diyaloglari/46_tartisma_izin_vardiya/04_female_3.wav",
+      "hastane_diyaloglari/46_tartisma_izin_vardiya/05_male_3.wav",
+      "hastane_diyaloglari/46_tartisma_izin_vardiya/06_female_3.wav"
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Tiled harita önizleme</title>
+<style>body{margin:0;background:#1b222c;color:#e7e9ee;font:13px Arial;padding:18px}canvas{image-rendering:pixelated;max-width:100%;border:1px solid #384453;background:#dfeae6}</style></head>
+<body><h2>hastane.tmj · Tiled önizleme (84×64)</h2><canvas id="c"></canvas>
+<script>
+fetch('tiled/hastane.tmj').then(r=>r.json()).then(m=>{
+ const c=document.getElementById('c'); c.width=m.width*m.tilewidth; c.height=m.height*m.tileheight;
+ const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
+ const sets={}; const jobs=[];
+ for(const s of m.tilesets){const tileImg={};sets[s.name]={first:s.firstgid,tiles:tileImg};for(const t of s.tiles){const im=new Image();im.src='tiled/'+t.image;tileImg[s.firstgid+t.id]=im;jobs.push(new Promise(r=>im.onload=r));}}
+ Promise.all(jobs).then(()=>{
+  for(const layer of m.layers){
+   if(layer.type==='tilelayer') for(let i=0;i<layer.data.length;i++){const gid=layer.data[i];if(!gid)continue;const s=Object.values(sets).find(x=>gid>=x.first&&gid<x.first+1000);if(!s||!s.tiles[gid])continue;const im=s.tiles[gid];g.drawImage(im,(i%m.width)*16,Math.floor(i/m.width)*16,16,16);}
+   else for(const o of layer.objects){const s=Object.values(sets).find(x=>o.gid>=x.first&&o.gid<x.first+1000);const im=s&&s.tiles[o.gid];if(!im)continue;g.save();g.translate(o.x+o.width/2,o.y+o.height/2);g.rotate(o.rotation*Math.PI/180);g.drawImage(im,-o.width/2,-o.height/2,o.width,o.height);g.restore();}
+  }
+ });
+});
+</script></body></html>

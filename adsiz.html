@@ -1,0 +1,108 @@
+﻿<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#edf3f2" />
+  <title>MT Beyin Hastanesi â€” Simülasyon</title>
+  <link rel="stylesheet" href="style.css?v=1798107550426" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="MT Beyin Hastanesi ana sayfa">
+        <span class="brand-mark"><i></i><b></b></span>
+        <span><strong>MT BEYİN HASTANESİ</strong><small>HASTANE SİMÜLASYONU</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="live"><i></i> SİMÜLASYON CANLI</span>
+        <span class="date-pill">PAZARTESİ · 14 EKİM</span>
+      </div>
+    </header>
+
+    <section class="dashboard">
+      <div class="scene-column">
+        <div class="scene-heading">
+          <div>
+            <p class="eyebrow">KAMPÜS GÖRÜNÜMÜ <span>·</span> TEK KAT</p>
+            <h1>Günlük vardiya</h1>
+          </div>
+          <div class="clock-card"><span id="clock">17:20</span><small>PAZARTESİ</small></div>
+        </div>
+
+        <div class="canvas-frame" id="canvas-frame">
+          <canvas id="world" aria-label="Tek katlı hastane, personel ve servis aracının simülasyon haritası"></canvas>
+          <div class="map-legend">
+            <span><i class="legend-person"></i> Personel</span>
+            <span><i class="legend-bus"></i> Personel servisi</span>
+            <span><i class="legend-exit"></i> Ana çıkış</span>
+          </div>
+          <div class="map-caption"><span class="pulse-dot"></span> KAMPÜS AÇIK <span class="caption-divider">|</span> TEK KATLI TEDAVİ MERKEZİ</div>
+        </div>
+
+        <div id="edit-panel" style="display:none;margin:8px 0;padding:10px;border:1px solid #5ea89a;background:#1c2b2f;color:#e7f3f1;border-radius:8px;font:12px/1.4 monospace">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+            <b style="color:#9fd8c8">D?zenleme modu</b>
+            <button id="ed-tool-move" class="speed-btn active" data-edtool="move">E?ya/Ta??</button>
+            <button id="ed-tool-wall" class="speed-btn" data-edtool="wall">Duvar</button>
+            <button id="ed-tool-door" class="speed-btn" data-edtool="door">Kap?</button>
+            <button id="ed-tool-window" class="speed-btn" data-edtool="window">Pencere</button>
+            <button id="ed-tool-erase" class="speed-btn" data-edtool="erase">Sil</button>
+            <button id="ed-save" class="speed-btn">Kaydet</button>
+            <span id="ed-status" style="color:#9fd8c8"></span>
+          </div>
+          <div id="ed-assets" style="display:flex;gap:6px;flex-wrap:wrap;max-height:140px;overflow:auto;padding:6px;background:#162326;border-radius:6px"></div>
+        </div>
+        <div class="control-row">
+          <div class="shift-progress">
+            <div class="progress-label"><span>AKŞAM VARDİYASI</span><b id="shift-label">Servis hareketine 10 dk.</b></div>
+            <div class="progress-track"><i id="shift-progress"></i></div>
+          </div>
+          <div class="play-controls">
+            <button id="zoom-out" class="icon-btn" title="Uzaklaştır" aria-label="Uzaklaştır">âˆ’</button>
+            <button id="zoom-in" class="icon-btn" title="Yakınlaştır" aria-label="Yakınlaştır">+</button>
+            <button id="zoom-reset" class="icon-btn" title="Görünümü sıfırla" aria-label="Görünümü sıfırla">âŸ²</button>
+            <button id="sound" class="icon-btn" title="Ses" aria-label="Sesi aç veya kapat">ğŸ”Š</button>
+            <button id="pause" class="icon-btn" title="Duraklat" aria-label="Duraklat">Ⅱ</button>
+            <button class="speed-btn active" data-speed="1">1Ã—</button>
+            <button class="speed-btn" data-speed="2">2Ã—</button>
+            <button class="speed-btn" data-speed="4">4Ã—</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-column">
+        <section class="panel shuttle-panel">
+          <div class="panel-head"><div><p class="eyebrow">ULAŞIM</p><h2>Personel servisi</h2></div><span class="vehicle-icon">↗</span></div>
+          <div class="bus-card">
+            <div class="bus-mini"><span class="bus-window"></span><span class="bus-window"></span><span class="bus-window"></span><span class="bus-wheel left"></span><span class="bus-wheel right"></span></div>
+            <div class="bus-info"><b id="bus-status">Durakta bekliyor</b><small id="bus-detail">Ana giriş önü · 8 kişilik</small></div>
+            <span class="bus-status-dot" id="bus-dot"></span>
+          </div>
+          <div class="bus-seat-row"><span>Serviste</span><b><span id="aboard-count">0</span><small> / 8 kişi</small></b></div>
+          <div class="seat-track" id="seat-track"></div>
+          <button class="route-btn" id="call-bus"><span>Servisi çağır</span><b>↗</b></button>
+          <button class="route-btn" id="gemini-live-btn" title="Karakterler karşılıklı konuşsun (Gemini API opsiyonel, mikrofon yok)"><span>Canlı Diyalog</span><b>●</b></button>
+        </section>
+
+        <section class="panel staff-panel">
+          <div class="panel-head"><div><p class="eyebrow">VARDİYA EKİBİ</p><h2>Personel <span id="staff-total">8</span></h2></div><button class="more-btn" id="sort-staff" title="Listeyi sırala">â‹¯</button></div>
+          <div class="staff-summary"><span><i class="summary-dot on-duty"></i><b id="working-count">8</b> görevde</span><span><i class="summary-dot leaving"></i><b id="leaving-count">0</b> servise gidiyor</span></div>
+          <div class="staff-list" id="staff-list"></div>
+        </section>
+
+        <section class="note-card"><span class="note-icon">âœ¦</span><p><b>Vardiya notu</b><br />Çalışanlar ana girişten çıkıp servis durağına yürüyor. Haritadaki personeli seçerek durumunu görebilirsin.</p></section>
+      </aside>
+    </section>
+    <footer class="footer"><span>MT BEYİN HASTANESİ <i>·</i> ÖZGÜN SİMÜLASYON PROTOTİPİ</span><span>Haritadaki personeli seç <b>↗</b></span></footer>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="assets/office/meta.js?v=1798107550426"></script>
+  <script src="assets/office/voices/lines.js"></script>
+  <script src="layout.js"></script>
+  <script src="hastane_diyaloglari/dialogue_manifest.js"></script>
+  <script src="gemini-live.js"></script>
+  <script src="app.js?v=1798300037475"></script>
+</body>
+</html>
+

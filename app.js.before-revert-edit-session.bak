@@ -1,0 +1,1773 @@
+﻿(() => {
+  const canvas = document.getElementById('world'), ctx = canvas.getContext('2d'), el = id => document.getElementById(id);
+  // Whole scene is built from 32x32 tiles and scaled with nearest-neighbour.
+  const TILE = 32, COLS = 32, ROWS = 42, W = COLS * TILE, H = ROWS * TILE;
+  const META = window.OFFICE_META || { atlases: {}, floors: {} };
+  const rooms = {
+    lounge: { x: 4, y: 2, w: 8, h: 7, name: 'KANTİN & MOLA ODASI', floor: 'wood' },
+    psychiatry: { x: 4, y: 9, w: 8, h: 3, name: 'PSİKİYATRİ', floor: 'tile' },
+    toilet: { x: 4, y: 12, w: 8, h: 3, name: 'TUVALET', floor: 'tile' },
+    lifts: { x: 4, y: 15, w: 8, h: 3, name: 'ASANSÖRLER', floor: 'tile' },
+    admin: { x: 4, y: 18, w: 8, h: 6, name: 'PERSONEL ODASI', floor: 'tile' },
+    support: { x: 4, y: 24, w: 8, h: 3, name: 'DESTEK BİRİMİ', floor: 'tile' },
+    consult: { x: 15, y: 9, w: 9, h: 3, name: 'GÖRÜŞME ODASI', floor: 'wood' },
+    stairs: { x: 15, y: 12, w: 9, h: 3, name: 'ÜST KAT MERD.', floor: 'tile' },
+    neurology: { x: 15, y: 15, w: 9, h: 8, name: 'NÖROLOJİ', floor: 'tile' },
+    cashier: { x: 15, y: 23, w: 4.5, h: 3, name: 'VEZNE', floor: 'wood' },
+    account: { x: 19.5, y: 23, w: 4.5, h: 3, name: 'MUHASEBE', floor: 'tile' },
+    reception: { x: 16, y: 26, w: 4.5, h: 2.5, name: 'DANIŞMA', floor: 'tile' },
+    hall: { x: 20.5, y: 26, w: 3.5, h: 2.5, name: 'GİRİŞ HOLÜ', floor: 'tile' },
+    waiting: { x: 15, y: 28.5, w: 9, h: 3.5, name: 'BEKLEME ODASI', floor: 'tile', open: ['n'] }
+  };
+  // Central corridor from Hol 2 down to the main entrance: the hospital's main hall.
+  const spine = { x: 12, y: 2, w: 3, h: 31 };
+  let LAYOUT = window.HOSPITAL_LAYOUT || null;
+  try { const raw = localStorage.getItem('hospital_layout_v1'); if(raw){ const p=JSON.parse(raw); if(p&&typeof p==='object'){ window.HOSPITAL_LAYOUT=p; LAYOUT=p; } } } catch {}
+  if (LAYOUT && LAYOUT.map && Array.isArray(LAYOUT.map.rooms)) {
+    for (const r of LAYOUT.map.rooms) if (r && r.id) rooms[r.id] = r;
+  }
+  const staff = [
+    { id: 'aylin', name: 'Uzm. Aylin Demir', role: 'Psikiyatrist', initials: 'AD', color: '#7d95d4', room: 'psychiatry', shift: 17 * 60, gender:'f', age:42, image:'assets/characters/hemsire.png' },
+    { id: 'murat', name: 'Dr. Murat Kaya', role: 'Nörolog', initials: 'MK', color: '#4ca994', room: 'neurology', shift: 17 * 60, gender:'m', age:45, image:'assets/characters/erkek_doktor.png' },
+    { id: 'selin', name: 'Selin Yılmaz', role: 'Hemşire', initials: 'SY', color: '#e49a6d', room: 'reception', shift: 17 * 60, gender:'f', age:29, image:'assets/characters/hemsire.png' },
+    { id: 'emre', name: 'Emre Arslan', role: 'Hemşire', initials: 'EA', color: '#d67e8d', room: 'neurology', shift: 17 * 60, gender:'m', age:31, image:'assets/characters/erkek_doktor.png' },
+    { id: 'okan', name: 'Okan Şahin', role: 'Hasta danışmanı', initials: 'OŞ', color: '#4b9db1', room: 'hall', shift: 17 * 60, gender:'m', age:38, image:'assets/characters/yonetici.png' },
+    { id: 'kaan', name: 'Dr. Kaan Aydın', role: 'Acil hekimi', initials: 'KA', color: '#d05a5a', room: 'psychiatry', shift: 17 * 60, sheet: 'red', gender:'m', age:40, image:'assets/characters/erkek_doktor.png' },
+    { id: 'ipek', name: 'İpek Sönmez', role: 'Hemşire', initials: 'İS', color: '#d77b8c', room: 'neurology', shift: 17 * 60, sheet: 'red', gender:'f', age:27, image:'assets/characters/hemsire.png' },
+    { id: 'tolga', name: 'Tolga Erdem', role: 'Güvenlik', initials: 'TE', color: '#8a8f98', room: 'hall', shift: 17 * 60, gender:'m', age:34, image:'assets/characters/guvenlik.png' },
+    { id: 'merve', name: 'Merve Yılmaz TÜRKOĞLU', role: 'Vezne Görevlisi', initials: 'MT', color: '#d98ab0', room: 'cashier', shift: 17 * 60, cashier: true, gender:'f', age:35, image:'assets/characters/danisma.png', pinned:true },
+    { id: 'hasta1', name: 'Ahmet Hasta', role: 'Hasta', initials: 'AH', color: '#8fb6d8', room: 'waiting', shift: 17 * 60, gender:'m', age:52, image:'assets/characters/hasta_1.png' },
+    { id: 'hasta2', name: 'Ayşe Hasta', role: 'Hasta', initials: 'AY', color: '#d8a6c8', room: 'waiting', shift: 17 * 60, gender:'f', age:46, image:'assets/characters/hasta_2.png' },
+    { id: 'hasta3', name: 'Mehmet Hasta', role: 'Hasta', initials: 'MH', color: '#a6c9d8', room: 'waiting', shift: 17 * 60, gender:'m', age:61, image:'assets/characters/hasta_3.png' }
+  ];
+  const staffGender = { aylin: 'f', murat: 'm', selin: 'f', emre: 'm', deniz: 'f', okan: 'm', elif: 'f', baris: 'm', kaan: 'm', ipek: 'f', zeynep: 'f', burak: 'm', melis: 'f', tolga: 'm', merve: 'f', ceren: 'f', gizem: 'f', dilara: 'f', buse: 'f', temizlik: 'f', cocuk: 'm' };
+  staff.forEach(s => { s.gender = s.gender || staffGender[s.id] || 'm'; });
+  if (LAYOUT && Array.isArray(LAYOUT.staff)) for (const c of LAYOUT.staff) if (c && c.name) staff.push({ ...c, room: rooms[c.room] ? c.room : staff[0].room, shift: Number.isFinite(c.shift) ? c.shift : 17 * 60 + 30 });
+  let gameMinutes = 8 * 60, speed = 2, paused = false, selected = null, last = performance.now(), acc = 0, toastTimer, lastNeedDecayAt = 8 * 60;
+  // The shuttle waits to the LEFT of the vehicle gate.
+  const bus = { x: 12.7, y: 39.35, state: 'waiting', departAt: 18 * 60, returnAt: 18 * 60 + 12 };
+  const gates = { right: { open: 0, target: 0 }, left: { open: 0, target: 0 } };
+  const walkers = [];
+  const entrance = { open: 0 };
+  const car = { active: false, x: 0, y: 0, wp: 0, waitUntil: 0, next: 9000, color: '#b9503f', vertical: false };
+  const carRoute = [
+    { x: 38, y: 40.6 }, { x: 26.5, y: 40.6 },
+    { x: 26.5, y: 37.9, gate: 'right' }, { x: 26.5, y: 36.6 },
+    { x: 19, y: 36.4 }, { x: 13.6, y: 34.25, stop: true },
+    { x: 8.5, y: 36.4 }, { x: 6.5, y: 37.2 },
+    { x: 6.5, y: 38.3, gate: 'left' }, { x: 6.5, y: 40.6 },
+    { x: 2, y: 40.6 }, { x: -4, y: 40.6 }
+  ];
+  const rand = (a, b) => a + Math.random() * (b - a), clamp = (n, a, b) => Math.max(a, Math.min(b, n)), px = n => Math.round(n);
+
+  // ---------- assets ----------
+  const img = {};
+  function load(key, src) { const im = new Image(); im.onload = () => { im.ready = true; }; im.src = src; img[key] = im; }
+  load('char', 'assets/office/characters/office_worker.png');
+  for (const [name, a] of Object.entries(META.atlases)) load('atlas:' + name, 'assets/office/' + a.image);
+  load('floors', 'assets/office/tiles/office_floors_tileset.png');
+  for (const [k, f] of [['wallTop', 'wall_cap_top'], ['wallLower', 'wall_lower'], ['floorWood', 'floor_wood'], ['floorTile', 'floor_tile'], ['floorCarpet', 'floor_carpet']]) load('tile:' + k, `assets/office/tiles2/${f}.png`);
+  for (const n of ['bookshelf', 'box_stack', 'chair_office_down', 'chair_office_up', 'clock', 'coffee_table', 'desk', 'desk_monitor', 'door_wood', 'filing_cabinet', 'laptop_open', 'mug', 'plant_big', 'plant_small', 'printer', 'sofa', 'trash_bin', 'water_dispenser', 'whiteboard', 'window']) load('sprite:' + n, `assets/office/objects/${n}.png`);
+  // extra sprite collection (Studio08 sample): animated props, static props and a second character
+  const seq = {};
+  function loadSeq(key, base, count, fps) {
+    const frames = [];
+    for (let i = 0; i < count; i++) { const im = new Image(); im.src = `assets/office/sprites/${base}_frame-${i}.png`; frames.push(im); }
+    seq[key] = { frames, fps };
+  }
+  loadSeq('dualPc', 'dual_monitor_pc', 6, 6);
+  loadSeq('labDesk', 'lab_workstation_desk', 4, 4);
+  loadSeq('cat', 'sleeping_lab_cat', 4, 3);
+  loadSeq('mug', 'steaming_coffee_mug', 4, 5);
+  loadSeq('lamp', 'cozy_architect_lamp', 4, 4);
+  loadSeq('flask', 'bubbling_erlenmeyer_flask', 6, 6);
+  load('sprite:julia', 'assets/office/sprites/Julia-Idle.png');
+  load('sprite:redIdle', 'assets/office/characters/office_worker_red_idle.png');
+  load('sprite:redWalk', 'assets/office/characters/office_worker_red_walk.png');
+  for (const n of ['printer', 'coffee-maker', 'water-cooler', 'plant', 'planter', 'bookcase_low', 'books', 'cactus', 'Trash', 'sink', 'fan', 'desk_lamp', 'desk_phone', 'keyboard', 'mouse', 'mug_teal', 'PC1', 'PC2', 'stamping-table', 'writing-table', 'oak_desk', 'office-partitions-1', 'office-partitions-2']) load('sprite:' + n, `assets/office/sprites/${n}.png`);
+
+  const VW = H, VH = W; // rotated landscape viewport
+  let fit = { scale: 1, ox: 0, oy: 0 }, view = { scale: 1, ox: 0, oy: 0 }, cam = { zoom: 1, px: 0, py: 0 };
+  function setup() {
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(r.width * dpr));
+    canvas.height = Math.max(1, Math.round(r.height * dpr));
+    ctx.imageSmoothingEnabled = false;
+    const scale = Math.min(canvas.width / VW, canvas.height / VH);
+    fit = { scale, ox: (canvas.width - VW * scale) / 2, oy: (canvas.height - VH * scale) / 2 };
+    clampCam(); applyCam();
+  }
+  function clampCam() {
+    const s = fit.scale * cam.zoom, w = VW * s, h = VH * s, cw = canvas.width, ch = canvas.height;
+    cam.px = w <= cw ? (cw - w) / 2 - fit.ox : clamp(cam.px, cw - w - fit.ox, -fit.ox);
+    cam.py = h <= ch ? (ch - h) / 2 - fit.oy : clamp(cam.py, ch - h - fit.oy, -fit.oy);
+  }
+  function applyCam() {
+    const s = fit.scale * cam.zoom, ox = fit.ox + cam.px, oy = fit.oy + cam.py;
+    view = { scale: s, ox, oy };
+    // (x,y) -> (s*(H-y)+ox, s*x+oy): portrait becomes landscape, 90° clockwise
+    ctx.setTransform(0, s, -s, 0, ox + H * s, oy);
+  }
+  function screenToWorld(devX, devY) {
+    const s = view.scale;
+    return [(devY - view.oy) / s, H - (devX - view.ox - H * s) / s];
+  }
+  function box(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(px(x), px(y), px(w), px(h)); }
+  function txt(text, x, y, color = '#d7dbe7', size = 7, align = 'left') {
+    ctx.font = `bold ${size}px monospace`; ctx.textAlign = align;
+    ctx.fillStyle = '#222a38'; ctx.fillText(text, x + 1, y + 1);
+    ctx.fillStyle = color; ctx.fillText(text, x, y);
+    ctx.textAlign = 'left';
+  }
+  function prop(atlas, name, tx, ty, dx = 0, dy = 0) {
+    const A = META.atlases[atlas], im = img['atlas:' + atlas];
+    if (!A || !im || !im.ready) return;
+    const f = A.frames[name]; if (!f) return;
+    const ax = f.anchor ? f.anchor.x : 0, ay = f.anchor ? f.anchor.y : 0;
+    ctx.drawImage(im, f.x, f.y, f.w, f.h, Math.round(tx * TILE - ax + dx), Math.round(ty * TILE - ay + dy), f.w, f.h);
+  }
+  // draw a prop rotated -90deg (to the left) around its anchor
+  function propLeft(atlas, name, tx, ty) {
+    const A = META.atlases[atlas], im = img['atlas:' + atlas];
+    if (!A || !im || !im.ready) return;
+    const f = A.frames[name]; if (!f) return;
+    const ax = f.anchor ? f.anchor.x : 0, ay = f.anchor ? f.anchor.y : 0;
+    ctx.save();
+    ctx.translate(Math.round(tx * TILE - ax), Math.round(ty * TILE - ay));
+    ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(im, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+    ctx.restore();
+  }
+  function propRot(atlas, name, tx, ty, deg) {
+    if (!deg) return prop(atlas, name, tx, ty);
+    const A = META.atlases[atlas], im = img['atlas:' + atlas];
+    if (!A || !im || !im.ready) return;
+    const f = A.frames[name]; if (!f) return;
+    const ax = f.anchor ? f.anchor.x : 0, ay = f.anchor ? f.anchor.y : 0;
+    ctx.save();
+    ctx.translate(Math.round(tx * TILE - ax), Math.round(ty * TILE - ay));
+    const cx = f.w / 2, cy = f.h / 2;
+    ctx.translate(cx, cy); ctx.rotate(deg * Math.PI / 180); ctx.translate(-cx, -cy);
+    ctx.drawImage(im, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+    ctx.restore();
+  }
+  const extraNames = ["a_001-stethoscope","a_002-syringe","a_003-pill-bottle","a_005-thermometer","a_006-first-aid-kit","a_008-medical-cross","a_009-heart-pulse","a_014-face-mask","a_017-iv-bag","a_021-wheelchair","a_022-hospital-bed","a_023-ambulance","a_025-microscope","a_029-appointment-calendar","a_030-waiting-chair","a_032-water-cup","a_bookshelf","a_box_stack","a_chair_office_down","a_chair_office_up","a_clock","a_coffee_mug_back","a_coffee_mug_front","a_coffee_mug_left","a_coffee_mug_right","a_coffee_table","a_computer_back","a_computer_front","a_computer_left","a_computer_right","a_desk","a_desk_lamp_back","a_desk_lamp_front","a_desk_lamp_left","a_desk_lamp_right","a_desk_monitor","a_doctor-walk-front-16x24","a_doctor-walk-side-16x24","a_door_wood","a_ecg_monitor-32x32-sheet","a_ecg_monitor","a_filing_cabinet","a_filing_cabinet_back","a_filing_cabinet_front","a_filing_cabinet_left","a_filing_cabinet_right","a_flip_chart_front","a_floor_carpet","a_floor_tile","a_floor_wood","a_laptop_back","a_laptop_front","a_laptop_left","a_laptop_open","a_laptop_right","a_mug","a_office_chair_back","a_office_chair_front","a_office_chair_left","a_office_chair_right","a_office_floors_preview","a_office_floors_tileset","a_office_plant_back","a_office_plant_front","a_office_plant_left","a_office_plant_right","a_office_walls_preview","a_office_walls_tileset","a_office_worker","a_office_worker_idle","a_office_worker_preview","a_office_worker_walk","a_paper_stack_back","a_paper_stack_front","a_paper_stack_left","a_paper_stack_right","a_plant_big","a_plant_small","a_printer","a_props_decor","a_props_desks","a_props_desk_items","a_props_kitchen","a_props_meeting","a_props_seating","a_props_storage","a_props_tech","a_sofa","a_tall_plant_front","a_trash_bin","a_trash_bin_back","a_trash_bin_front","a_trash_bin_left","a_trash_bin_right","a_wall_cap_center","a_wall_cap_left","a_wall_cap_right","a_wall_cap_top","a_wall_clock_back","a_wall_clock_front","a_wall_lower","a_water_cooler_back","a_water_cooler_front","a_water_cooler_left","a_water_cooler_right","a_water_dispenser","a_whiteboard","a_window","bookshelf","box_stack","chair_office_down","chair_office_up","clock","coffee_table","desk","desk_monitor","door_wood","filing_cabinet","icon_001-stethoscope","icon_002-syringe","icon_003-pill-bottle","icon_005-thermometer","icon_006-first-aid-kit","icon_008-medical-cross","icon_009-heart-pulse","icon_014-face-mask","icon_017-iv-bag","icon_021-wheelchair","icon_022-hospital-bed","icon_023-ambulance","icon_025-microscope","icon_029-appointment-calendar","icon_030-waiting-chair","icon_032-water-cup","laptop_open","mug","plant_big","plant_small","printer","sofa","sp_bookcase_low","sp_books","sp_bubbling_erlenmeyer_flask_frame-0","sp_bubbling_erlenmeyer_flask_frame-1","sp_bubbling_erlenmeyer_flask_frame-2","sp_bubbling_erlenmeyer_flask_frame-3","sp_bubbling_erlenmeyer_flask_frame-4","sp_bubbling_erlenmeyer_flask_frame-5","sp_cabinet","sp_cactus","sp_Chair","sp_coffee-maker","sp_cozy_architect_lamp_frame-0","sp_cozy_architect_lamp_frame-1","sp_cozy_architect_lamp_frame-2","sp_cozy_architect_lamp_frame-3","sp_desk-with-pc","sp_desk","sp_desk_lamp","sp_desk_phone","sp_display_sunset","sp_dual_monitor_pc_frame-0","sp_dual_monitor_pc_frame-1","sp_dual_monitor_pc_frame-2","sp_dual_monitor_pc_frame-3","sp_dual_monitor_pc_frame-4","sp_dual_monitor_pc_frame-5","sp_fan","sp_keyboard","sp_lab_workstation_desk_frame-0","sp_lab_workstation_desk_frame-1","sp_lab_workstation_desk_frame-2","sp_lab_workstation_desk_frame-3","sp_mouse","sp_mug_teal","sp_oak_desk","sp_office-partitions-1","sp_office-partitions-2","sp_PC1","sp_PC2","sp_pencil_cup","sp_plant","sp_planter","sp_printer","sp_sink","sp_sleeping_lab_cat_frame-0","sp_sleeping_lab_cat_frame-1","sp_sleeping_lab_cat_frame-2","sp_sleeping_lab_cat_frame-3","sp_stamping-table","sp_steaming_coffee_mug_frame-0","sp_steaming_coffee_mug_frame-1","sp_steaming_coffee_mug_frame-2","sp_steaming_coffee_mug_frame-3","sp_studio_cat","sp_teal_chair_back","sp_teal_chair_front","sp_Trash","sp_water-cooler","sp_writing-table","trash_bin","water_dispenser","whiteboard","window"];
+  for (const n of extraNames) img['ex:'+n] = load('assets/office/extra/'+n+'.png');
+  const p16Chars = ['kadin_doktor','erkek_doktor','hemsire','guvenlik','danisman','yonetici','cocuk','temizlik'];
+  for (const n of p16Chars) img['p16:'+n] = load('assets/pixel16/characters/'+n+'_thumb.png');
+  function drawExtra(name,x,y,scale=1){ const im=img['ex:'+name]; if(im&&im.ready){ const w=im.naturalWidth*scale,h=im.naturalHeight*scale; ctx.drawImage(im,Math.round(x),Math.round(y),Math.round(w),Math.round(h)); } }
+  const animTime = () => performance.now() / 1000;
+  function drawSeq(key, x, y) {
+    const s = seq[key]; if (!s) return;
+    const f = s.frames[Math.floor(animTime() * s.fps) % s.frames.length];
+    if (f && f.complete && f.naturalWidth) ctx.drawImage(f, Math.round(x), Math.round(y));
+  }
+  const customImgs = new Map();
+  function drawCustom(src, x, y) {
+    if (!src) return;
+    let im = customImgs.get(src);
+    if (!im) { im = new Image(); im.src = src; customImgs.set(src, im); }
+    if (im.complete && im.naturalWidth) ctx.drawImage(im, Math.round(x), Math.round(y));
+  }
+  function drawSprite(key, x, y) {
+    const im = img['sprite:' + key];
+    if (im && im.ready) ctx.drawImage(im, Math.round(x), Math.round(y));
+  }
+  function drawRedChar(x, y, moving) {
+    const im = img[moving ? 'sprite:redWalk' : 'sprite:redIdle'];
+    if (!im || !im.ready) return;
+    const cell = im.naturalWidth / 4, f = Math.floor(animTime() * 6) % 4;
+    ctx.drawImage(im, f * cell, 0, cell, cell, Math.round(x), Math.round(y), 32, 32);
+  }
+  function drawJulia(x, y) {
+    const im = img['sprite:julia'];
+    if (!im || !im.ready) return;
+    const f = Math.floor(animTime() * 4) % 4;
+    ctx.drawImage(im, f * 32, 0, 32, 32, Math.round(x), Math.round(y), 32, 32);
+  }
+  const floorMap = { wood: 'wood', tile: 'vinyl_grey', carpet: 'carpet_grey' };
+  function floorTile(tx, ty, kind) {
+    const x = tx * TILE, y = ty * TILE;
+    const key = kind === 'wood' ? 'tile:floorWood' : kind === 'carpet' ? 'tile:floorCarpet' : 'tile:floorTile';
+    const tim = img[key];
+    if (tim && tim.ready) { ctx.drawImage(tim, x, y, TILE, TILE); return; }
+    const im = img.floors;
+    if (im && im.ready && META.floors && META.floors[floorMap[kind] || 'vinyl_grey'] != null) {
+      const fx = META.floors[floorMap[kind] || 'vinyl_grey'];
+      ctx.drawImage(im, fx, 0, 32, 32, x, y, 32, 32);
+      return;
+    }
+    box(x, y, TILE, TILE, kind === 'wood' ? '#776a52' : kind === 'grass' ? '#6f9074' : '#8f8e95');
+  }
+  function fillTiles(x, y, w, h, kind) { for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) floorTile(tx, ty, kind); }
+  function plantAt(tx, ty) {
+    const x = tx * TILE, y = ty * TILE;
+    box(x + 9, y + 18, 14, 10, '#8798a7'); box(x + 11, y + 20, 10, 7, '#c2c7d0');
+    box(x + 15, y + 7, 3, 13, '#4f805d'); box(x + 8, y + 9, 8, 5, '#559067'); box(x + 17, y + 6, 8, 5, '#6da173'); box(x + 12, y + 3, 6, 7, '#77ad7c');
+  }
+  function smallTable(tx, ty) {
+    const x = tx * TILE + 5, y = ty * TILE + 9;
+    box(x + 2, y + 4, 20, 12, '#8d7657'); box(x, y, 20, 12, '#b79b74'); box(x + 2, y + 2, 16, 8, '#c8ad86');
+    box(x + 3, y + 12, 3, 8, '#6d5b46'); box(x + 15, y + 12, 3, 8, '#6d5b46');
+  }
+  function armchair(tx, ty, flip = 1) {
+    const x = tx * TILE + 4, y = ty * TILE + 8;
+    box(x, y, 24, 18, '#4d586e'); box(x + 2, y - 6, 20, 12, '#6b7689');
+    box(x + (flip > 0 ? 2 : 14), y + 4, 8, 11, flip > 0 ? '#8d989f' : '#a5aeb4'); box(x + (flip > 0 ? 14 : 2), y + 4, 8, 11, '#b8c0c4');
+    box(x + 1, y + 15, 3, 6, '#3c4556'); box(x + 20, y + 15, 3, 6, '#3c4556');
+  }
+
+  // ---------- staff routines ----------
+  const voiceLines = window.VOICE_LINES || { chat: [], single: {} };
+  const chatLines = voiceLines.chat || [];
+  // Güncel hastalık haberleri / hastane diyalogları (tek tek, sırayla)
+  // G?ncel hastal?k haberleri / hastane diyaloglar? (tek tek, s?rayla)
+  const baseDialogues = [
+    [
+      {who:'a', id:'chat_00', text:'Duydun mu? Bu hafta grip vakalar? artm??.'},
+      {who:'b', id:'chat_01', text:'Evet, acile ba?vurular y?kselmi?. Maske uyar?s? geldi.'},
+      {who:'a', id:'chat_02', text:'Dinlenme odas?nda hava temiz kals?n, pencereyi aralayal?m.'}
+    ],
+    [
+      {who:'a', id:'chat_03', text:'Norovir?s haberi var; el hijyeni ?ok ?nemli diyorlar.'},
+      {who:'b', id:'chat_04', text:'Hakl?s?n. ?stasyonlarda dezenfektan? yeniledim.'},
+      {who:'a', id:'chat_05', text:'?yi olmu?, yemek ?ncesi herkes dikkat etsin.'}
+    ],
+    [
+      {who:'a', id:'chat_06', text:'Mevsimsel alerji ?ikayetleri ?o?alm??, poliklinik dolu.'},
+      {who:'b', id:'chat_07', text:'Sabah saatleri daha yo?un. Randevular? yayal?m.'},
+      {who:'a', id:'chat_08', text:'Tamam, bilgilendirmeyi panoya asar?m.'}
+    ],
+    [
+      {who:'a', id:'chat_09', text:'Yeni solunum vir?s? dalgas? konu?uluyor.'},
+      {who:'b', id:'chat_00', text:'Ekibe hat?rlatal?m: semptomu olan dinlensin, maske taks?n.'},
+      {who:'a', id:'chat_01', text:'Aynen, hasta bakarken korunma ?ncelik.'}
+    ],
+    [
+      {who:'a', id:'chat_02', text:'Bug?n n?roloji kons?ltasyonu ?oktu, ekip iyi yeti?ti.'},
+      {who:'b', id:'chat_03', text:'Koordinasyon g?zeldi. Mola iyi geldi.'},
+      {who:'a', id:'chat_04', text:'Bir ?ay daha al?p d?neyim.'}
+    ]
+  ];
+  // Manifest'ten gelen senaryolar? da ekle (hastane_diyaloglari)
+  function buildDialoguesFromManifest(){
+    const M = window.HOSPITAL_DIALOGUES || [];
+    const out = [];
+    for (const sc of M) {
+      const lines = (sc.lines || []).slice(0, 6).map((l, i) => ({
+        who: i % 2 === 0 ? 'a' : 'b',
+        id: 'chat_' + String((i % 10)).padStart(2,'0'),
+        text: l.text,
+        role: l.who,
+        sc: sc.id
+      }));
+      if (lines.length >= 2) out.push(lines);
+    }
+    return out;
+  }
+  let newsDialogues = baseDialogues.slice();
+  let cashierDialogues = [];
+  function refreshDialogues(){
+    const M = window.HOSPITAL_DIALOGUES || [];
+    const extra = buildDialoguesFromManifest();
+    newsDialogues = baseDialogues.concat(extra);
+    // vezne i?in uygun senaryolar
+    cashierDialogues = (M.filter(sc => /fatura|sigorta|recete|saglik_raporu|tartisma_fatura_itiraz|kaydi/.test(sc.id)) || []).map(sc => (sc.lines||[]).map((l,i)=>({
+      who: i % 2 === 0 ? 'a' : 'b',
+      id: 'chat_' + String((i % 10)).padStart(2,'0'),
+      text: l.text,
+      role: l.who,
+      sc: sc.id
+    })));
+    if (!cashierDialogues.length) cashierDialogues = extra;
+  }
+  // manifest y?klendiyse yenile (script sonradan gelebilir)
+  refreshDialogues();
+  setTimeout(refreshDialogues, 500);
+
+  let activeSpeech = { who: null, until: 0 };
+  function speechFree(now){ return (!activeSpeech.who || now >= activeSpeech.until) && !(window.__speechBusyUntil && now < window.__speechBusyUntil); }
+  const canteenSeats = [[4.8, 3.8], [6.2, 3.8], [7.6, 3.8], [9.8, 3.8], [4.8, 5.6], [6.8, 5.6], [8.8, 5.6], [10.8, 5.6]];
+  const breakSeats = [[5.0, 4.8], [7.0, 4.8], [9.0, 4.8], [10.8, 4.8], [5.0, 6.8], [7.0, 6.8], [9.0, 6.8], [10.8, 6.8]];
+  const wcSeats = [[16.0, 10.0]];
+  function takeSeat(seats) { for (const s of seats) if (!staff.some(p => p.seat === s && (p.pending || p.doing))) return s; return null; }
+  function releaseSeat(seat) { if (!seat) return; for (const s of staff) if (s.seat === seat) s.seat = null; }
+
+  function doorPoint(r){
+    // Returns the in-room doorway point (used for drawing/placement).
+    return roomAccess(r).inside;
+  }
+  function roomAccess(r, key){
+    const T=32;
+    // Explicit access points for rooms not cleanly adjacent to the central spine.
+    // inside = just inside the room at the doorway; outside = just outside the room (safe connector);
+    // hallPt = point on the central corridor used to travel vertically.
+    // via = optional safe connector points between outside and hallPt.
+    const byId = {
+      // account is east of cashier: use west wall door, then walk through cashier interior to cashier's own west door, then spine.
+      account:   { inside:{x:(r.x+0.3)*T, y:(r.y+1.6)*T}, outside:{x:(r.x-0.3)*T, y:(r.y+1.6)*T}, via:[{x:15.45*T, y:(r.y+1.6)*T}, {x:15.45*T, y:24.95*T}, {x:14.55*T, y:24.95*T}], hallPt:{x:13.5*T, y:24.95*T} },
+      // reception: west wall faces the gap between spine and reception (x=15..16 gap is open at this y).
+      reception: { inside:{x:(r.x+0.3)*T, y:(r.y+1.2)*T}, outside:{x:15.5*T, y:(r.y+1.2)*T}, hallPt:{x:13.5*T, y:(r.y+1.2)*T} },
+      // hall is east of reception: exit west wall into reception, cross reception to west gap, then spine.
+      hall:      { inside:{x:(r.x+0.3)*T, y:(r.y+1.2)*T}, outside:{x:(r.x-0.3)*T, y:(r.y+1.2)*T}, via:[{x:16.3*T, y:(r.y+1.2)*T}, {x:15.5*T, y:(r.y+1.2)*T}], hallPt:{x:13.5*T, y:(r.y+1.2)*T} },
+      // waiting touches spine on west but west wall is drawn; use west door as doorway threshold.
+      waiting:   { inside:{x:(r.x+0.45)*T, y:(r.y+0.8)*T}, outside:{x:(r.x-0.45)*T, y:(r.y+0.8)*T}, hallPt:{x:13.5*T, y:(r.y+0.8)*T} }
+    };
+    const id = key || (r && r.id) || Object.keys(rooms).find(k => rooms[k] === r);
+    if (id && byId[id]) return byId[id];
+    const y = (r.y + r.h / 2) * T; // centered door height
+    if (r.x + r.w <= 12.1) { // left-side room: door on east wall into spine
+      const wallX = (r.x + r.w) * T;
+      return { inside:{x:wallX - 0.45*T, y}, outside:{x:wallX + 0.45*T, y}, hallPt:{x:13.5*T, y} };
+    }
+    if (r.x >= 14.9 && r.x <= 15.6) { // right-side room touching spine: door on west wall
+      const wallX = r.x * T;
+      return { inside:{x:wallX + 0.45*T, y}, outside:{x:wallX - 0.45*T, y}, hallPt:{x:13.5*T, y} };
+    }
+    // fallback: door on west wall, route via corridor y
+    const wallX = r.x * T;
+    return { inside:{x:wallX + 0.45*T, y}, outside:{x:wallX - 0.45*T, y}, hallPt:{x:13.5*T, y} };
+  }
+  function pathToRoom(fromKey, dest, spot){
+    const T=32;
+    const from = (fromKey && typeof fromKey === 'object') ? fromKey : (rooms[fromKey] || rooms.cashier || rooms.reception || Object.values(rooms)[0]);
+    const to = (typeof dest === 'string') ? (rooms[dest] || from) : (dest || from);
+    const toKey = (typeof dest === 'string') ? dest : (Object.keys(rooms).find(k=>rooms[k]===to) || null);
+    const fromKeyResolved = (typeof fromKey === 'string') ? fromKey : (Object.keys(rooms).find(k => rooms[k] === from) || null);
+    const fromD = roomAccess(from, fromKeyResolved);
+    const toD = roomAccess(to, toKey);
+    const spotPx = Array.isArray(spot) ? {x: spot[0]*T, y: spot[1]*T} : {x:(to.x+to.w/2)*T, y:(to.y+to.h/2)*T};
+    if(from === to){
+      // Same room: move directly to spot (no wall crossing inside a rectangular room).
+      return [{x: spotPx.x, y: spotPx.y}];
+    }
+    // Exit source room through its doorway, travel along central corridor, enter dest through its doorway.
+    const path = [];
+    path.push({x: fromD.inside.x, y: fromD.inside.y});
+    path.push({x: fromD.outside.x, y: fromD.outside.y});
+    if (fromD.via) for (const v of fromD.via) path.push({x:v.x, y:v.y});
+    path.push({x: fromD.hallPt.x, y: (fromD.via && fromD.via.length ? fromD.via[fromD.via.length-1].y : fromD.outside.y)});
+    path.push({x: toD.hallPt.x, y: (toD.via && toD.via.length ? toD.via[toD.via.length-1].y : toD.outside.y)});
+    if (toD.via) for (let i = toD.via.length - 1; i >= 0; i--) path.push({x:toD.via[i].x, y:toD.via[i].y});
+    path.push({x: toD.outside.x, y: toD.outside.y});
+    path.push({x: toD.inside.x, y: toD.inside.y});
+    path.push({x: spotPx.x, y: spotPx.y});
+    return path;
+  }
+  const breakPlan = { nextWave: 8*60 + 30, wave: 0, groups: [], activeUntil: 0 };
+  function breakScheduler(){
+    const nowMin = gameMinutes;
+    if (nowMin >= breakPlan.nextWave && breakPlan.groups.length === 0) {
+      const available = staff.filter(p=>!p.leaving && !p.boarded && !p.cashier);
+      const start = (breakPlan.wave * 5) % Math.max(1, available.length);
+      const group = [];
+      for(let i=0;i<available.length && group.length<5;i++) group.push(available[(start+i)%available.length]);
+      breakPlan.groups = group.map(p=>p.id);
+      breakPlan.activeUntil = nowMin + 15; // 15 dk otur
+      breakPlan.nextWave = nowMin + 30;   // 30 dk'da bir
+      breakPlan.wave++;
+    }
+    if (breakPlan.groups.length) {
+      const active = nowMin < breakPlan.activeUntil;
+      for(const id of breakPlan.groups){
+        const p = staff.find(x=>x.id===id);
+        if(!p || p.leaving || p.boarded || p.pinned) continue;
+        if(active){
+          // molada tut
+          if(p.doing==='break') { p.actUntil = performance.now() + 60000; continue; }
+          if(p.pending || p.path.length) continue;
+          if(p.atRoom==='lounge') continue;
+          const spot = takeSeat(breakSeats) || takeSeat(canteenSeats) || [(rooms.lounge.x+2),(rooms.lounge.y+3)];
+          p.pending='break'; p.seat=spot; p.destRoom=rooms.lounge; p.path=pathToRoom(p.atRoom, rooms.lounge, spot);
+        } else {
+          // mola bitti, odasına dönsün
+          if(p.doing==='break'){ p.actUntil = performance.now() - 1; }
+        }
+      }
+      if(!active) breakPlan.groups = [];
+    }
+  }
+  function startRoutine(s, now) {
+    if (s.pinned) { s.nextDecision = now + 60000; return; }
+    s.nextDecision = now + 10000 + Math.random() * 12000;
+    if (s.leaving || s.boarded || s.pending || s.doing || s.returning) return;
+    const r = Math.random();
+    // kantine sadece planlı molada (scheduler). Normalde sadece wc/telefon/kısa iş.
+    let kind = r < 0.25 ? 'wc' : r < 0.45 ? 'phone' : null;
+    if(!kind) { s.nextDecision = now + 8000 + Math.random()*8000; return; }
+    let dest = kind === 'coffee' ? rooms.lounge : kind === 'wc' ? (rooms.toilet||rooms.lounge) : kind === 'break' ? rooms.lounge : (rooms.consult||rooms.lounge);
+    let spot = null;
+    if (kind === 'work') spot = [rooms[s.room].x + 1.4, rooms[s.room].y + rooms[s.room].h - 1.1];
+    else spot = takeSeat(kind === 'coffee' ? canteenSeats : kind === 'break' ? breakSeats : kind === 'phone' ? canteenSeats : wcSeats);
+    if (!spot) { s.nextDecision = now + 3000; return; }
+    s.pending = kind; s.seat = spot; s.destRoom = dest;
+    s.path = pathToRoom(s.atRoom, dest, spot);
+  }
+  function arriveRoutine(s, now) {
+    s.atRoom = s.destRoom;
+    s.doing = s.pending; s.pending = null;
+    s.actUntil = now + (s.doing === 'work' ? rand(22000, 38000) : s.doing === 'coffee' ? rand(10000, 16000) : s.doing === 'phone' ? rand(14000, 22000) : s.doing==='sleep' ? 20000 : rand(16000, 28000));
+    if(s.doing==='sleep'){ s.sleepUntilMin = gameMinutes + 10; s.actUntil = now + 10*60*1000; s.bubble={text:'Uyuyor... (10 dk)', until: now+10000}; }
+    if(s.doing==='coffee' && s.needAction==='hunger'){ s.bubble={text:'Yemek yiyor...', until: now+4000}; }
+    s.nextTalk = now + 1200;
+    if (s.doing === 'coffee') { playEffect('kahve_makinesi', 0.055); speakLine(s, { id: 'coffee', text: voiceLines.single?.coffee || 'Bir kahve lütfen.' }, now); }
+    // Dinlenmede sohbeti updateChats sırayla yönetir (tek konuşmacı)
+    if (s.doing === 'phone') playEffect('telefon_zili', 0.045);
+  }
+  function speakLine(s, line, now, duration = 3200, force=false) {
+    if (!line) return false;
+    if (!force && !speechFree(now)) return false;
+    s.bubble = { text: line.text, until: now + duration };
+    activeSpeech = { who: s, until: now + duration };
+    window.__speechBusyUntil = now + duration;
+    const gender = s.gender === 'f' ? 'f' : 'm';
+    // Gemini TTS ile seslendir
+    if (window.__kngSpeak) { window.__kngSpeak(line.text, s); }
+    else { const gender = s.gender === 'f' ? 'f' : 'm'; playFile(`assets/office/voices/${gender}_${line.id}.wav`, 0.6); }
+    return true;
+  }
+  function finishRoutine(s, now) {
+    if (s.seat && s.doing !== 'work') releaseSeat(s.seat);
+    if(s.needAction==='coffee') s.needs.coffee = 100;
+    if(s.needAction==='hunger' || s.needAction==='eat') s.needs.hunger = 100;
+    if(s.needAction==='energy' || s.doing==='sleep') s.needs.energy = 100;
+    s.needAction = null;
+    s.doing = null; s.seat = null; s.bubble = null;
+    s.path = pathToRoom(s.atRoom, s.room, [rooms[s.room].x + 1.4, rooms[s.room].y + rooms[s.room].h - 1.1]);
+    s.destRoom = s.room; s.returning = true;
+    s.nextDecision = now + 12000 + Math.random() * 12000;
+  }
+  let conversations = [];
+  let nextConvoAt = 0;
+
+  const cashierLines = [
+    {id:'chat_05', text:'Buyurun, muayene ücreti 250 lira.'},
+    {id:'chat_06', text:'Fişinizi kestim, iyi günler dilerim.'},
+    {id:'chat_07', text:'Ödeme nakit mi, kart mı?'},
+    {id:'chat_08', text:'SGK provizyonu onaylandı, fark ücreti kaldı.'},
+    {id:'chat_09', text:'Sıradaki hasta lütfen, vezneye yaklaşın.'}
+  ];
+  const cashierAngryLines = [
+    {id:'chat_00', text:'Ya yeter! Burada bağırmayın, sıra var!'},
+    {id:'chat_01', text:'Fişiniz yoksa işlem yapamam, kavga etmeyin!'},
+    {id:'chat_02', text:'Parayı eksik getirmişsiniz, böyle olmaz!'},
+    {id:'chat_03', text:'Lütfen sakin olun, herkese tek tek bakıyorum!'}
+  ];
+  function updateCashier(now){
+    const m = staff.find(s=>s.id==='merve');
+    if(!m || m.leaving || m.boarded) return;
+    // veznede kalsin
+    if(m.atRoom!=='cashier' && rooms.cashier && !m.path.length && !m.pending){
+      m.destRoom = rooms.cashier; m.pending='work'; m.seat=[rooms.cashier.x+1.4, rooms.cashier.y+rooms.cashier.h-1.1];
+      m.path = pathToRoom(m.atRoom, rooms.cashier, m.seat);
+      return;
+    }
+    if(m.path.length || m.pending) return;
+    m.atRoom='cashier'; m.doing='work';
+    // hastalari vezneye yonlendir
+    const patients = staff.filter(p=>/^hasta/.test(p.id) && !p.boarded && !p.leaving);
+    for(const p of patients){
+      if(p.path.length || p.pending) continue;
+      const atCash = p.atRoom==='cashier';
+      if(!atCash && Math.random()<0.03){
+        p.pending='work'; p.doing=null; p.destRoom=rooms.cashier; p.atRoom=p.atRoom||'waiting';
+        p.seat=[rooms.cashier.x+3.2, rooms.cashier.y+1.8];
+        p.path = pathToRoom(p.atRoom, rooms.cashier, p.seat);
+      }
+    }
+    if(now < (m.nextTalk||0)) return;
+    if(!speechFree(now)) { m.nextTalk = now + 800; return; }
+    const patient = patients.find(p=>p.atRoom==='cashier' && !p.path.length);
+    if(patient){
+      const angry = Math.random() < 0.15;
+      if(angry){
+        const line = cashierAngryLines[Math.floor(Math.random()*cashierAngryLines.length)];
+        speakLine(m, line, now, 3600, true);
+        m.nextTalk = now + 9000 + Math.random()*5000;
+        playEffect(pickSound(soundBank.error), 0.06);
+        return;
+      }
+      // manifest'ten vezneye uygun senaryo se?
+      const pool = (cashierDialogues && cashierDialogues.length) ? cashierDialogues : null;
+      const script = pool ? pool[Math.floor(Math.random()*pool.length)] : [
+        {who:'a',id:'chat_10',text:'Merhaba, muayene i?in ?cret ne kadar?'},{who:'b',id:'chat_05',text:'Buyurun, muayene ?creti 250 lira.'}
+      ];
+      // ilk 4 sat?r? s?rayla konu?tur (hasta/merve)
+      const seq = script.slice(0,4);
+      let t = 0;
+      seq.forEach((line, i) => {
+        const speaker = (i % 2 === 0) ? patient : m;
+        setTimeout(()=>{ if(speaker && !speaker.boarded) speakLine(speaker, {id: line.id || ('chat_0'+i), text: line.text}, performance.now(), 3200, true); }, t);
+        t += 3600;
+      });
+      m.nextTalk = now + t + 3000 + Math.random()*5000;
+      return;
+    }
+    const angry = Math.random() < 0.12;
+    const line = angry ? cashierAngryLines[Math.floor(Math.random()*cashierAngryLines.length)] : cashierLines[Math.floor(Math.random()*cashierLines.length)];
+    speakLine(m, line, now, 3600, true);
+    m.nextTalk = now + (angry ? 9000 : 7000) + Math.random()*5000;
+    if(angry) playEffect(pickSound(soundBank.error), 0.06);
+  }
+  function updateChats(now) {
+    conversations = conversations.filter(c => {
+      const ok = c.a && c.b && c.a.doing === 'break' && c.b.doing === 'break' && !c.a.leaving && !c.b.leaving;
+      if (!ok) { if(c.a && c.a.bubble && activeSpeech.who!==c.a) c.a.bubble=null; if(c.b && c.b.bubble && activeSpeech.who!==c.b) c.b.bubble=null; return false; }
+      return true;
+    });
+    // tek aktif sohbet
+    if (conversations.length === 0 && now >= nextConvoAt) {
+      const free = staff.filter(s => s.doing === 'break' && !s.leaving && !s.boarded);
+      if (free.length >= 2) {
+        const a = free[Math.floor(Math.random()*free.length)];
+        let b = free.find(x=>x!==a);
+        if (b) {
+          const script = newsDialogues[Math.floor(Math.random()*newsDialogues.length)];
+          conversations.push({ a, b, script, idx:0, next: now + 800 });
+          nextConvoAt = now + 5000;
+        }
+      } else {
+        nextConvoAt = now + 3000;
+      }
+    }
+    for (const c of conversations.slice()) {
+      if (now < c.next) continue;
+      if (!speechFree(now)) { c.next = now + 300; continue; }
+      const line = c.script[c.idx];
+      if (!line) { conversations = conversations.filter(x=>x!==c); nextConvoAt = now + 6000 + Math.random()*5000; continue; }
+      const speaker = line.who === 'a' ? c.a : c.b;
+      const ok = speakLine(speaker, line, now, 3600, true);
+      if (ok) { c.idx++; c.next = now + 4200; }
+      else { c.next = now + 400; }
+      if (c.idx >= c.script.length) { conversations = conversations.filter(x=>x!==c); nextConvoAt = now + 8000 + Math.random()*7000; }
+    }
+  }
+  function wrapText(text, maxW, size) {
+    ctx.font = 'bold ' + size + 'px monospace';
+    const words = String(text).split(' '), lines = [];
+    let line = '';
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+    }
+    if (line) lines.push(line);
+    return lines.slice(0, 2);
+  }
+  function speechBubble(cx, cy, text) {
+    const size = 7, lines = wrapText(text, 120, size).slice(0,2);
+    if (!lines.length) return;
+    ctx.font = 'bold ' + size + 'px monospace';
+    const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 12, h = lines.length * 10 + 8;
+    // ekran ustu = world x azalinca yukari
+    ctx.save();
+    ctx.translate(Math.round(cx - 42), Math.round(cy));
+    ctx.rotate(-Math.PI / 2);
+    const x = -w / 2, y = -h / 2;
+    ctx.fillStyle = '#2c343b44'; ctx.fillRect(x + 2, y + 2, w, h);
+    ctx.fillStyle = '#f7f4e8'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#dcd6c3'; ctx.fillRect(x, y, w, 2);
+    ctx.fillStyle = '#f7f4e8'; ctx.fillRect(-3, y + h - 1, 6, 4);
+    ctx.fillStyle = '#33403f'; ctx.font = 'bold ' + size + 'px monospace'; ctx.textAlign='left';
+    lines.forEach((l, i) => ctx.fillText(l, x + 6, y + 10 + i * 10));
+    ctx.restore();
+  }
+
+  // ---------- world ----------
+  function ground() {
+    const LM = (window.HOSPITAL_LAYOUT && window.HOSPITAL_LAYOUT.map && Array.isArray(window.HOSPITAL_LAYOUT.map.f)) ? window.HOSPITAL_LAYOUT.map : (LAYOUT && LAYOUT.map && Array.isArray(LAYOUT.map.f) ? LAYOUT.map : null);
+    if (LM) { drawLayoutMap(LM); return; }
+    fillTiles(0, 0, COLS, ROWS, 'grass');
+    for (let x = 1; x < COLS - 1; x += 4) plantAt(x, 0);
+    for (let y = 2; y < ROWS - 3; y += 5) { plantAt(0, y); plantAt(COLS - 1, y); }
+    // hospital footprint
+    box(3 * TILE, 1 * TILE, 26 * TILE, 32 * TILE, '#2b3342');
+    fillTiles(4, 2, 24, 30, 'tile');
+    for (const r of Object.values(rooms)) fillTiles(r.x, r.y, r.w, r.h, r.floor);
+    fillTiles(25, 2, 3, 30, 'tile');
+    // underground ramp lane inside the east wing
+    for (let ty = 2; ty < 33; ty++) for (let tx = 25; tx < 28; tx++) {
+      const x = tx * TILE, y = ty * TILE;
+      box(x, y, TILE, TILE, ['#62686b', '#6d7273', '#656b6d'][(tx + ty) % 3]);
+      box(x, y + 30, TILE, 2, '#858a89');
+    }
+    for (let ty = 3; ty < 31; ty += 3) box(26 * TILE + 15, ty * TILE + 5, 3, 14, '#d9c982');
+    // outer wall of the building
+    box(3 * TILE, 1 * TILE, 26 * TILE, 5, '#242c3c'); box(3 * TILE, 1 * TILE, 26 * TILE, 2, '#d8d3e6');
+    box(3 * TILE, 1 * TILE, 5, 32 * TILE, '#242c3c'); box(3 * TILE, 1 * TILE, 2, 32 * TILE, '#d8d3e6');
+    box(29 * TILE - 5, 1 * TILE, 5, 32 * TILE, '#242c3c'); box(29 * TILE - 2, 1 * TILE, 2, 32 * TILE, '#d8d3e6');
+    box(3 * TILE, 33 * TILE - 5, 26 * TILE, 5, '#242c3c'); box(3 * TILE, 33 * TILE - 2, 26 * TILE, 2, '#d8d3e6');
+    box(12.1 * TILE, 33 * TILE - 6, 2.9 * TILE, 8, '#b9c0bd');
+    // long hall walls first, room walls punch their doorways afterwards
+    box(12 * TILE - 3, 6 * TILE, 3, 3 * TILE, '#2d3545'); box(12 * TILE - 3, 6 * TILE, 1, 3 * TILE, '#c8c4d2');
+    box(12 * TILE - 3, 9 * TILE, 3, 18 * TILE, '#2d3545'); box(12 * TILE - 3, 9 * TILE, 1, 18 * TILE, '#c8c4d2');
+    box(12 * TILE - 3, 27 * TILE, 3, 6 * TILE, '#2d3545');
+    for (const r of Object.values(rooms)) wallsFor(r);
+    // horizontal dividers of the east wing (waiting room is open to the hall)
+    [9, 12, 15, 19, 23, 26].forEach(y => { const yy = y * TILE; box(15 * TILE, yy, 9 * TILE, 3, '#303849'); box(15 * TILE, yy, 9 * TILE, 1, '#d1ced9'); });
+    box(4 * TILE, 6 * TILE, 8 * TILE, 3, '#303849'); box(4 * TILE, 6 * TILE, 8 * TILE, 1, '#d1ced9');
+    box(15 * TILE, 5 * TILE, 9 * TILE, 3, '#303849'); box(15 * TILE, 5 * TILE, 9 * TILE, 1, '#d1ced9');
+    // ---- front courtyard: entrance plaza, drop-off, parking and shuttle bay ----
+    box(3 * TILE, 33 * TILE, 26 * TILE, 6 * TILE, '#5b5f63');
+    box(3 * TILE, 33 * TILE, 26 * TILE, 3, '#6d7074');
+    // landscaped strip along the facade
+    for (let i = 0; i < 5; i++) drawSprite('planter', (3.6 + i * 1.15) * TILE, 33.45 * TILE);
+    for (let i = 0; i < 3; i++) drawSprite('planter', (16.4 + i * 1.15) * TILE, 33.45 * TILE);
+    // small entrance mat only - pedestrians leave through the barrier gates
+    box(12.2 * TILE, 33 * TILE, 2.8 * TILE, 1.4 * TILE, '#b9c0bd');
+    box(12.4 * TILE, 34.2 * TILE, 2.4 * TILE, 2, '#d9dfdc');
+    // drop-off bay in front of the entrance
+    box(8.2 * TILE, 36.4 * TILE, 10.4 * TILE, 2, '#e6e3d8');
+    txt('İNDİR-BİNDİR', 13.4 * TILE, 37.6 * TILE, '#d8dcd9', 5, 'center');
+    // parking bays: cars parked parallel to the wall
+    box(16.3 * TILE, 35.1 * TILE, 8.5 * TILE, 2, '#e6e3d8');
+    box(16.3 * TILE, 36.5 * TILE, 8.5 * TILE, 2, '#e6e3d8');
+    for (let i = 0; i <= 4; i++) box((16.3 + i * 2.125) * TILE, 35.1 * TILE, 2, 1.4 * TILE, '#e6e3d8');
+    // one continuous drive: both street gates -> ramp
+    box(25 * TILE, 33 * TILE, 3 * TILE, 6 * TILE, '#4c4f53');
+    box(25 * TILE + 2, 33 * TILE, 2, 6 * TILE, '#d9c982');
+    box(3 * TILE, 37.1 * TILE, 22 * TILE, 1.3 * TILE, '#4c4f53');
+    box(3 * TILE, 37.1 * TILE, 22 * TILE, 2, '#6f7377');
+    for (let x = 4; x < 24; x += 2.6) box(x * TILE, 37.65 * TILE, 0.8 * TILE, 3, '#d9c982');
+    // shuttle bay marked on the road under the pedestrian gate
+    box(11.3 * TILE, 38.9 * TILE, 4.4 * TILE, 1.5 * TILE, '#5f6467');
+    txt('SERVİS', 13.5 * TILE, 40 * TILE, '#e8dfc0', 6, 'center');
+    // perimeter wall with openings (pedestrian + vehicle)
+    const wallY = 38 * TILE;
+    box(1 * TILE, wallY, W - 2 * TILE, 10, '#2b3342');
+    box(1 * TILE, wallY, W - 2 * TILE, 3, '#d8d3e6');
+    box(1 * TILE, 1 * TILE, 8, wallY, '#2b3342'); box(1 * TILE, 1 * TILE, 3, wallY, '#d8d3e6');
+    box(30 * TILE, 1 * TILE, 8, wallY, '#2b3342'); box(30 * TILE, 1 * TILE, 3, wallY, '#d8d3e6');
+    box(25 * TILE, wallY - 3, 3 * TILE, 16, '#4c4f53');
+    box(5 * TILE, wallY - 3, 3 * TILE, 16, '#4c4f53');
+    // barrier gates: one at each vehicle opening, arms swing open for arriving cars
+    drawGate(25.15, wallY + 2, gates.right.open);
+    drawGate(4.85, wallY + 2, gates.left.open);
+    // pavement and road
+    fillTiles(0, 39, COLS, 1, 'tile');
+    box(0, 40 * TILE, W, 2 * TILE, '#424c54');
+    box(0, 40 * TILE, W, 2, '#222936');
+    for (let x = 2; x < COLS - 2; x += 4) box(x * TILE + 4, 40 * TILE + 42, 64, 3, '#d6c77f');
+    txt('ANA CADDE · SERVİS BEKLEME', W / 2, H - 12, '#d8dee2', 7, 'center');
+    // shuttle shelter left of the gate
+    box(11.5 * TILE, 38.35 * TILE, 4 * TILE, 10, '#3f4a5a');
+    box(11.7 * TILE, 38.35 * TILE, 3.6 * TILE, 6, '#7f8ea0');
+  }
+  function drawLayoutMap(lm) {
+    const edge = (tx, ty, bits, fill) => {
+      if (!bits) return;
+      if (bits & 1) {
+        const wt = img['tile:wallTop'];
+        if (wt && wt.ready) { ctx.drawImage(wt, tx * TILE, ty * TILE + 4, TILE, TILE); box(tx * TILE, ty * TILE + TILE + 4, TILE, 2, '#232b38'); }
+        else { box(tx * TILE, ty * TILE + 4, TILE, 9, '#46566b'); box(tx * TILE, ty * TILE + 11, TILE, 2, '#232b38'); }
+      }
+      if (bits & 1) box(tx * TILE, ty * TILE, TILE, 4, fill);
+      if (bits & 2) box((tx + 1) * TILE - 4, ty * TILE, 4, TILE, fill);
+      if (bits & 4) box(tx * TILE, (ty + 1) * TILE - 4, TILE, 4, fill);
+      if (bits & 8) box(tx * TILE, ty * TILE, 4, TILE, fill);
+    };
+    for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) {
+      const i = ty * lm.cols + tx, f = lm.f[i] || 0;
+      if (f === 5) box(tx * TILE, ty * TILE, TILE, TILE, '#424c54');
+      else if (f === 6) box(tx * TILE, ty * TILE, TILE, TILE, '#b9c0bd');
+      else if (f) floorTile(tx, ty, f === 2 ? 'wood' : f === 4 ? 'grass' : 'tile');
+      edge(tx, ty, lm.w[i] || 0, '#2b3342');
+      edge(tx, ty, lm.d[i] || 0, '#e8e2cf');
+    }
+    if (Array.isArray(lm.rooms)) for (const r of lm.rooms) txt(r.name, (r.x + 0.3) * TILE, (r.y + 0.8) * TILE, '#e6e6ec', 7);
+  }
+  function wallsFor(r) {
+    const x = r.x * TILE, y = r.y * TILE, w = r.w * TILE, h = r.h * TILE;
+    const open = r.open || [];
+    // pseudo-3D: north walls show a lit face towards the camera
+    if (!open.includes('n')) {
+      const wt = img['tile:wallTop'];
+      if (wt && wt.ready) { for (let fx = 0; fx < w; fx += TILE) ctx.drawImage(wt, x + fx, y + 3, TILE, TILE); box(x, y + TILE + 3, w, 2, '#232b38'); }
+      else { box(x, y + 3, w, 9, '#46566b'); box(x, y + 3, w, 1, '#71839a'); box(x, y + 11, w, 2, '#232b38'); }
+    }
+    if (!open.includes('n')) { box(x, y, w, 3, '#303849'); box(x, y, w, 1, '#d1ced9'); }
+    if (!open.includes('s')) { box(x, y + h - 3, w, 3, '#303849'); box(x, y + h - 3, w, 1, '#d1ced9'); }
+    if (!open.includes('w')) { box(x, y, 3, h, '#303849'); box(x, y, 1, h, '#d1ced9'); }
+    if (!open.includes('e')) { box(x + w - 3, y, 3, h, '#303849'); box(x + w - 1, y, 1, h, '#d1ced9'); }
+    if (r.x < 12) box(x + w - 3, y + h / 2 - 16, 4, 32, '#9a9aa1');
+    if (r.x >= 15) box(x - 1, y + h / 2 - 16, 4, 32, '#9a9aa1');
+  }
+  function entranceDoors() {
+    // automatic sliding glass doors at the bottom of the main hall
+    const x = 12.15 * TILE, y = 32.2 * TILE, w = 2.7 * TILE;
+    box(x, y - 4, w, 8, '#3b4656');
+    const slide = entrance.open * 14;
+    box(x + 3 - slide, y - 1, w / 2 - 6, 5, '#a9d3d0');
+    box(x + w / 2 + 3 + slide, y - 1, w / 2 - 6, 5, '#a9d3d0');
+    box(x + 3, y - 1, 2, 5, '#5f7d7d'); box(x + w - 5, y - 1, 2, 5, '#5f7d7d');
+    txt('AÇILIR KAPI', x + w / 2, y + 14, '#e8eef0', 6, 'center');
+  }
+  // --- animated room doors (slide open when someone is near) ---
+  const doorStates = new Map(); // key -> openAmount 0..1
+  function getRoomDoorRect(r, key){
+    const x = r.x * TILE, y = r.y * TILE, w = r.w * TILE, h = r.h * TILE;
+    const cy = y + h / 2;
+    // left-side rooms: door on east wall
+    if (r.x + r.w <= 12.5) return { x: x + w - 5, y: cy - 16, w: 8, h: 32, side:'e', key };
+    // right-side rooms: door on west wall
+    if (r.x >= 14.5) return { x: x - 3, y: cy - 16, w: 8, h: 32, side:'w', key };
+    return null;
+  }
+  function doorNear(rect){
+    const cx = rect.x + rect.w/2, cy = rect.y + rect.h/2;
+    for (const s of staff) {
+      if (s.boarded) continue;
+      if (Math.abs(s.x - cx) < 28 && Math.abs(s.y - cy) < 28) return true;
+    }
+    // also open for player-like walkers? none, but keep simple
+    return false;
+  }
+  function drawRoomDoors(){
+    const t = performance.now();
+    for (const [key, r] of Object.entries(rooms)) {
+      // animate door at wall opening for all rooms with a side wall gap
+      // (skip none - all rooms get a door)
+      const rect = getRoomDoorRect(r, key);
+      if (!rect) continue;
+      const near = doorNear(rect);
+      const prev = doorStates.get(key) || 0;
+      const target = near ? 1 : 0;
+      // smooth animate
+      const speed = 0.08;
+      const next = prev + (target - prev) * speed * 2.2;
+      const v = Math.abs(next - target) < 0.01 ? target : next;
+      doorStates.set(key, v);
+
+      // door frame/opening
+      ctx.fillStyle = '#8f8e96';
+      ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+      // visible interior/floor through opening
+      ctx.fillStyle = '#c8c7ce';
+      ctx.fillRect(rect.x+1, rect.y+1, rect.w-2, rect.h-2);
+
+      // two-panel sliding door: panels part vertically (up/down) as it opens
+      const openPx = Math.round(v * (rect.h / 2 - 2));
+      const panelColor = '#7a5a3a';
+      const edge = '#5e4429';
+      // top panel
+      const topH = Math.max(0, (rect.h / 2) - openPx);
+      if (topH > 0) {
+        ctx.fillStyle = panelColor;
+        ctx.fillRect(rect.x+1, rect.y+1, rect.w-2, topH);
+        ctx.fillStyle = edge;
+        ctx.fillRect(rect.x+1, rect.y+1 + topH - 1, rect.w-2, 1);
+        if (topH > 6) { ctx.fillStyle = '#d2b06a'; ctx.fillRect(rect.side==='e'?rect.x+1:rect.x+rect.w-2, rect.y+topH-4, 1, 3); }
+      }
+      // bottom panel
+      const botH = Math.max(0, (rect.h / 2) - openPx);
+      if (botH > 0) {
+        const by = rect.y + rect.h - 1 - botH;
+        ctx.fillStyle = panelColor;
+        ctx.fillRect(rect.x+1, by, rect.w-2, botH);
+        ctx.fillStyle = edge;
+        ctx.fillRect(rect.x+1, by, rect.w-2, 1);
+        if (botH > 6) { ctx.fillStyle = '#d2b06a'; ctx.fillRect(rect.side==='e'?rect.x+1:rect.x+rect.w-2, by+1, 1, 3); }
+      }
+      // small top cap
+      ctx.fillStyle = '#4a3a2a';
+      ctx.fillRect(rect.x, rect.y, rect.w, 1);
+    }
+  }
+
+  const doorAnims = new Map();
+  function doorKey(x,y){ return Math.round(x)+'_'+Math.round(y); }
+  function updateAndDrawSlidingDoor(x,y,vertical=false){
+    const key=doorKey(x,y);
+    let p = doorAnims.get(key); if(p==null){ p=0; doorAnims.set(key,p); }
+    const near = staff.some(s=>!s.boarded && Math.hypot(s.x-(x+16), s.y-(y+16)) < 42);
+    const target = near ? 1 : 0;
+    const step = 0.08;
+    p += (target-p) * step;
+    if(Math.abs(target-p) < 0.01) p = target;
+    doorAnims.set(key,p);
+    ctx.save();
+    if(vertical){
+      // vertical sliding door (slides up)
+      ctx.fillStyle='#3a2f28'; ctx.fillRect(x+12,y,8,32);
+      ctx.fillStyle='#7a5a45'; ctx.fillRect(x+13,y+2,6,28);
+      const open = Math.round(26*p);
+      // top panel
+      ctx.fillStyle='#a77a5a'; ctx.fillRect(x+13,y+2,6, Math.max(0,14-open/2));
+      // bottom panel
+      ctx.fillStyle='#8e654d'; ctx.fillRect(x+13,y+16+open/2,6, Math.max(0,14-open/2));
+      // frame
+      ctx.strokeStyle='#2f2621'; ctx.strokeRect(x+12,y,8,32);
+    } else {
+      // horizontal sliding door like Kantan: two panels slide apart
+      ctx.fillStyle='#2f2621'; ctx.fillRect(x, y+10, 32, 14);
+      const open = Math.round(12*p);
+      // left panel
+      ctx.fillStyle='#9a7258'; ctx.fillRect(x+1, y+11, 14-open, 12);
+      ctx.fillStyle='#b88b6a'; ctx.fillRect(x+2, y+12, Math.max(0,12-open), 10);
+      // right panel
+      ctx.fillStyle='#8d664f'; ctx.fillRect(x+17+open, y+11, 14-open, 12);
+      ctx.fillStyle='#a9785a'; ctx.fillRect(x+18+open, y+12, Math.max(0,12-open), 10);
+      // center line
+      if(open<10){ ctx.fillStyle='#d6c29a'; ctx.fillRect(x+15-open, y+14, 1, 6); ctx.fillRect(x+16+open, y+14, 1, 6); }
+      ctx.strokeStyle='#3a2f28'; ctx.strokeRect(x, y+10, 32, 14);
+    }
+    ctx.restore();
+  }
+  function drawFurniture() {
+    // rooms are intentionally empty: only fixed architectural elements remain
+    for (let i = 0; i < 3; i++) { box((4 + i * 2) * TILE + 8, 12 * TILE + 12, 42, 40, '#c5d5d4'); box((4 + i * 2) * TILE + 13, 12 * TILE + 18, 31, 28, '#e5eeee'); }
+    for (let i = 0; i < 3; i++) {
+      const x = (4 + i * 2) * TILE + 8, y = 15 * TILE + 11;
+      box(x, y, 46, 43, '#485064'); box(x + 4, y + 4, 38, 35, '#858899'); box(x + 9, y + 9, 28, 25, '#596376'); box(x + 18, y + 12, 7, 19, '#b6bfd0');
+    }
+    for (let i = 0; i < 6; i++) box(16 * TILE + 4, 12 * TILE + 14 + i * 12, 7 * TILE, 6, i % 2 ? '#9aa6ad' : '#b3bcc2');
+    // giriş: masa kaldırıldı, sadece kayar kapı alanı
+    // oda kapıları otomatik (tüm odalar için)
+    for (const [key, r] of Object.entries(rooms)) {
+      if (['lounge','hall','waiting','toilet','lifts','stairs'].includes(key)) continue;
+      const dp = doorPoint(r);
+      updateAndDrawSlidingDoor(dp.x - 16, dp.y - 16, false);
+    }
+    // oda kapıları zaten yukarıda otomatik döndü; burada ekstra kapı/kapı giriş işareti gerekirse:
+    // (otomatık döngü tüm odaları kapsıyor)
+
+    drawSprite('window', 4 * TILE, 2.2 * TILE); drawSprite('window', 15.5 * TILE, 2.2 * TILE);
+    drawSprite('window', 4 * TILE, 9.4 * TILE); drawSprite('window', 15.5 * TILE, 19.4 * TILE);
+    updateAndDrawSlidingDoor(12.6 * TILE, 31.6 * TILE, false);
+    // oda kapıları
+    updateAndDrawSlidingDoor(8.5 * TILE, 8.8 * TILE, false);
+    updateAndDrawSlidingDoor(18.5 * TILE, 8.8 * TILE, false);
+    updateAndDrawSlidingDoor(24.5 * TILE, 8.8 * TILE, false);
+    updateAndDrawSlidingDoor(30.5 * TILE, 8.8 * TILE, false);
+    updateAndDrawSlidingDoor(36.5 * TILE, 8.8 * TILE, false);
+    updateAndDrawSlidingDoor(8.5 * TILE, 18.8 * TILE, false);
+    updateAndDrawSlidingDoor(18.5 * TILE, 18.8 * TILE, false);
+    updateAndDrawSlidingDoor(24.5 * TILE, 18.8 * TILE, false);
+    updateAndDrawSlidingDoor(30.5 * TILE, 18.8 * TILE, false);
+    updateAndDrawSlidingDoor(36.5 * TILE, 18.8 * TILE, false);
+    drawSprite('whiteboard', 19.2 * TILE, 9.4 * TILE);
+    // dinlenme odası: daha fazla koltuk/masa/sandalye (sohbet alanı)
+    drawSprite('sofa', 17 * TILE, 7.6 * TILE); drawSprite('coffee_table', 19 * TILE, 7.8 * TILE);
+    drawSprite('sofa', 21.2 * TILE, 7.6 * TILE); drawSprite('coffee_table', 23.2 * TILE, 7.8 * TILE);
+    drawSprite('chair_office_down', 18.2 * TILE, 5.4 * TILE); drawSprite('chair_office_down', 20.2 * TILE, 5.4 * TILE);
+    drawSprite('chair_office_up', 18.2 * TILE, 8.8 * TILE); drawSprite('chair_office_up', 20.2 * TILE, 8.8 * TILE);
+    drawSprite('plant_small', 24.8 * TILE, 5.2 * TILE); drawSprite('clock', 24.6 * TILE, 9.0 * TILE);
+    // bekleme/koridor oturma
+    drawSprite('sofa', 2.2 * TILE, 20.6 * TILE); drawSprite('coffee_table', 4.2 * TILE, 20.8 * TILE);
+    drawSprite('chair_office_down', 2.4 * TILE, 22.8 * TILE); drawSprite('chair_office_down', 4.4 * TILE, 22.8 * TILE);
+    drawSprite('chair_office_up', 2.4 * TILE, 19.2 * TILE); drawSprite('chair_office_up', 4.4 * TILE, 19.2 * TILE);
+    // kantin/oda içi masa-sandalye
+    drawSprite('desk', 38.2 * TILE, 5.0 * TILE); drawSprite('chair_office_down', 38.4 * TILE, 6.4 * TILE);
+    drawSprite('desk', 40.8 * TILE, 5.0 * TILE); drawSprite('chair_office_down', 41.0 * TILE, 6.4 * TILE);
+    drawSprite('desk', 38.2 * TILE, 7.2 * TILE); drawSprite('chair_office_up', 38.4 * TILE, 6.8 * TILE);
+    drawSprite('desk', 40.8 * TILE, 7.2 * TILE); drawSprite('chair_office_up', 41.0 * TILE, 6.8 * TILE);
+    drawSprite('water_dispenser', 12.2 * TILE, 12.4 * TILE);
+    drawSprite('plant_big', 5 * TILE, 21.4 * TILE); drawSprite('plant_small', 10.4 * TILE, 24.4 * TILE);
+    drawSprite('trash_bin', 7.2 * TILE, 5.2 * TILE);
+    drawSprite('bookshelf', 4.2 * TILE, 18.4 * TILE);
+    drawSprite('clock', 9.8 * TILE, 9.2 * TILE);
+    drawSprite('mug', 5.4 * TILE, 3.2 * TILE);
+    drawSprite('laptop_open', 9.4 * TILE, 24.2 * TILE);
+    drawSprite('chair_office_down', 6 * TILE, 18.8 * TILE);
+    drawSprite('chair_office_down', 7.4 * TILE, 18.8 * TILE);
+    drawSprite('table_round', 6.4 * TILE, 20.2 * TILE);
+    // ekstra objeler (Yeni klasör) - daha dolu hastane
+    const ex = (n,x,y,sc=1)=>drawExtra(n,x*TILE,y*TILE,sc);
+    // Kantin & Mola (birleşik) - büfe + 15 koltuk/masa
+    ex('sp_cabinet', 4.2, 2.2); ex('a_filing_cabinet', 5.2, 2.2); ex('sp_coffee-maker', 6.2, 2.2); ex('sp_water-cooler', 7.2, 2.2); ex('sp_Trash', 11.2, 2.2);
+    ex('sp_sofa', 4.2, 3.6); ex('sp_coffee_table', 6.0, 3.8); ex('sp_sofa', 7.2, 3.6);
+    ex('sp_teal_chair_front', 4.4, 5.2); ex('sp_table_round', 5.4, 5.4); ex('sp_teal_chair_front', 6.8, 5.2);
+    ex('sp_teal_chair_back', 4.4, 6.8); ex('sp_table_round', 5.4, 6.6); ex('sp_teal_chair_back', 6.8, 6.8);
+    ex('sp_teal_chair_front', 8.8, 5.2); ex('sp_table_round', 9.6, 5.4); ex('sp_teal_chair_front', 10.8, 5.2);
+    ex('sp_teal_chair_back', 8.8, 6.8); ex('sp_table_round', 9.6, 6.6); ex('sp_teal_chair_back', 10.8, 6.8);
+    ex('sp_sofa', 9.6, 3.6); ex('sp_coffee_table', 10.8, 3.8);
+    // koridor / hol
+    ex('sp_office-partitions-1', 11.5, 12.2); ex('sp_office-partitions-2', 20.5, 12.2);
+    ex('sp_plant', 2.2, 12.2); ex('sp_plant', 26.2, 12.2); ex('sp_fan', 14.2, 12.4);
+    ex('sp_sink', 22.2, 12.2); ex('sp_bookcase_low', 3.2, 14.4);
+    // odalar - masalar/sandalyeler/PC
+    ex('sp_desk-with-pc', 4.2, 3.2); ex('sp_teal_chair_back', 4.6, 4.2); ex('sp_desk_lamp', 5.4, 3.1); ex('sp_pencil_cup', 5.8, 3.6);
+    ex('sp_desk-with-pc', 7.2, 3.2); ex('sp_teal_chair_back', 7.6, 4.2); ex('sp_PC1', 8.4, 3.2);
+    ex('sp_desk-with-pc', 18.2, 3.2); ex('sp_teal_chair_back', 18.6, 4.2); ex('sp_PC2', 19.4, 3.2); ex('sp_printer', 20.6, 3.4);
+    ex('sp_writing-table', 30.2, 3.4); ex('sp_teal_chair_back', 30.6, 4.4); ex('sp_keyboard', 30.4, 3.6); ex('sp_mouse', 31.2, 3.8);
+    ex('sp_stamping-table', 36.2, 3.4); ex('sp_cabinet', 42.2, 3.2); ex('sp_bookcase_low', 44.2, 3.2);
+    ex('sp_desk', 4.2, 15.4); ex('sp_teal_chair_front', 4.6, 16.4); ex('sp_desk_phone', 5.2, 15.4);
+    ex('sp_oak_desk', 18.2, 15.4); ex('sp_teal_chair_front', 18.6, 16.4); ex('sp_display_sunset', 19.2, 15.0);
+    
+    ex('sp_writing-table', 36.2, 15.4); ex('sp_teal_chair_front', 36.6, 16.4); ex('sp_mug_teal', 37.2, 15.6);
+    // bekleme alanı ikonları / hastane objeleri
+    ex('icon_001-stethoscope', 2.2, 2.2, 0.5); ex('icon_006-first-aid-kit', 3.2, 2.2, 0.5); ex('icon_009-heart-pulse', 10.2, 2.2, 0.5);
+    ex('icon_029-appointment-calendar', 13.2, 29.2, 0.5); ex('icon_032-water-cup', 12.6, 12.8, 0.5);
+    ex('icon_022-hospital-bed', 26.2, 3.2, 0.7); ex('icon_021-wheelchair', 28.2, 20.2, 0.6); ex('icon_017-iv-bag', 27.2, 3.2, 0.5);
+    // kantin büfe dolabı
+    ex('sp_cabinet', 4.2, 6.1); ex('a_filing_cabinet', 5.2, 6.1); ex('sp_coffee-maker', 6.2, 6.1);
+    ex('sp_steaming_coffee_mug_frame-0', 6.8, 6.4, 0.7); ex('sp_bookshelf', 7.2, 6.1);
+    // her odaya masa + sandalye + bilgisayar
+    
+    // her odaya masa+sandalye+bilgisayar (merdiven boş kalsın)
+    for (const [key, r] of Object.entries(rooms)) {
+      if (['lounge','hall','waiting','stairs','toilet','lifts'].includes(key)) continue;
+      const bx = r.x + 0.4, by = r.y + 0.6;
+      drawSprite('desk', (bx) * TILE, (by) * TILE);
+      drawSprite('chair_office_down', (bx+0.2) * TILE, (by+1.0) * TILE);
+      drawExtra('sp_PC1', (bx+0.1) * TILE, (by-0.1) * TILE, 0.9);
+      if (r.w > 5) { drawSprite('desk', (bx+3.2) * TILE, (by) * TILE); drawSprite('chair_office_down', (bx+3.4) * TILE, (by+1.0) * TILE); drawExtra('sp_PC2', (bx+3.3) * TILE, (by-0.1) * TILE, 0.9); }
+      if (r.h > 4) { drawSprite('desk', (bx) * TILE, (by+3.2) * TILE); drawSprite('chair_office_up', (bx+0.2) * TILE, (by+2.4) * TILE); drawExtra('sp_monitor', (bx+0.1) * TILE, (by+3.1) * TILE, 0.9); }
+    }
+    // bekleme/hol için sandalye
+    for(let i=0;i<5;i++){ drawExtra('sp_teal_chair_front', (15.4+i*1.6)*TILE, 29.2*TILE, 1); }
+    drawExtra('sp_bookcase_low', 16.2*TILE, 30.8*TILE,1);
+    // daha fazla obje (klasördeki her şeyden)
+    ex('sp_desk', 6.2, 15.4); ex('sp_chair_back', 6.6, 16.4); ex('sp_PC2', 7.2, 15.2);
+    ex('sp_printer', 8.4, 15.6); ex('sp_Trash', 9.4, 16.4); ex('sp_plant', 10.2, 15.2);
+    ex('sp_bookshelf', 11.2, 18.2); ex('sp_cabinet', 12.6, 18.2); ex('sp_box_stack', 13.8, 19.2);
+    ex('sp_desk_monitor', 24.2, 15.4); ex('sp_chair_office_down', 24.4, 16.4); ex('sp_laptop_open', 25.2, 15.6);
+    ex('sp_filing_cabinet', 26.2, 15.2); ex('sp_clock', 27.2, 14.4); ex('sp_mug', 25.8, 15.8);
+    ex('sp_water_dispenser', 32.2, 12.4); ex('sp_soda-machine---non-commercial-use', 33.4, 12.0);
+    ex('sp_vending-machine---non-commercial-use', 34.8, 12.0); ex('sp_plant_big', 36.2, 12.2);
+    ex('sp_whiteboard', 38.2, 14.6); ex('sp_coffee_table', 40.2, 16.2); ex('sp_sofa', 40.0, 15.8);
+    ex('sp_table_round', 42.2, 16.2); ex('sp_chair_office_up', 42.0, 15.4); ex('sp_chair_office_down', 42.0, 17.2);
+    ex('sp_desk', 46.2, 15.4); ex('sp_teal_chair_front', 46.6, 16.4); ex('sp_monitor', 46.4, 15.2);
+    ex('sp_printer', 48.2, 15.6); ex('sp_trash_bin', 49.2, 16.4);
+    // koridor/dinlenme ekstra
+    ex('sp_sleeping_lab_cat_frame-0', 20.2, 7.8, 0.8); ex('sp_steaming_coffee_mug_frame-0', 19.4, 7.6, 0.8);
+    ex('sp_bubbling_erlenmeyer_flask_frame-0', 21.6, 7.4, 0.7); ex('sp_ecg_monitor', 22.8, 7.0, 0.8);
+    ex('icon_002-syringe', 4.2, 2.2, 0.5); ex('icon_003-pill-bottle', 5.2, 2.2, 0.5); ex('icon_005-thermometer', 6.2, 2.2, 0.5);
+    ex('icon_008-medical-cross', 11.2, 2.2, 0.5); ex('icon_014-face-mask', 12.2, 2.2, 0.5);
+    ex('icon_023-ambulance', 1.2, 34.2, 0.8); ex('icon_025-microscope', 31.2, 3.2, 0.5); ex('icon_030-waiting-chair', 3.2, 20.2, 0.5);
+    // --- room furniture (placed relative to each room) ---
+    const rf = (key, items) => { const r = rooms[key]; if (!r) return; items.forEach(it => {
+      const px = (r.x + it.dx) * TILE, py = (r.y + it.dy) * TILE;
+      if (it.s) drawSprite(it.s, px, py); else if (it.e) drawExtra(it.e, px, py, it.sc || 1);
+    }); };
+    rf('psychiatry', [
+      {s:'desk',dx:0.6,dy:0.8},{s:'chair_office_down',dx:0.8,dy:1.8},
+      {e:'sp_PC1',dx:0.8,dy:0.7,sc:0.8},{s:'plant_small',dx:6.5,dy:0.3},
+      {s:'bookshelf',dx:5.8,dy:0.2},{s:'clock',dx:3.5,dy:0.1}
+    ]);
+    rf('toilet', [
+      {s:'plant_small',dx:0.6,dy:0.4},{s:'trash_bin',dx:1.5,dy:0.6},
+      {s:'water_dispenser',dx:6.5,dy:0.2}
+    ]);
+    rf('lifts', [
+      {s:'plant_small',dx:0.6,dy:0.4},{s:'clock',dx:3.5,dy:0.1},
+      {s:'box_stack',dx:6.5,dy:0.3}
+    ]);
+    rf('admin', [
+      {s:'desk',dx:0.6,dy:0.8},{s:'chair_office_down',dx:0.8,dy:1.8},{e:'sp_PC1',dx:0.8,dy:0.7,sc:0.8},
+      {s:'desk',dx:4.2,dy:0.8},{s:'chair_office_down',dx:4.4,dy:1.8},{e:'sp_PC2',dx:4.4,dy:0.7,sc:0.8},
+      {s:'whiteboard',dx:2.2,dy:0.1},{s:'plant_big',dx:6.8,dy:3.5},{s:'filing_cabinet',dx:0.4,dy:3.8}
+    ]);
+    rf('support', [
+      {s:'desk',dx:0.6,dy:0.6},{s:'chair_office_down',dx:0.8,dy:1.6},{e:'sp_PC1',dx:0.8,dy:0.5,sc:0.8},
+      {s:'plant_small',dx:6.5,dy:0.3},{s:'printer',dx:4.5,dy:0.6}
+    ]);
+    rf('consult', [
+      {s:'desk',dx:0.8,dy:0.6},{s:'chair_office_down',dx:1.0,dy:1.6},{s:'plant_big',dx:7.2,dy:0.2},
+      {s:'bookshelf',dx:5.5,dy:0.1},{s:'coffee_table',dx:3.5,dy:1.0}
+    ]);
+    rf('stairs', [ /* merdiven boş */ ]);
+    rf('neurology', [
+      {s:'desk',dx:0.6,dy:0.8},{s:'chair_office_down',dx:0.8,dy:1.8},{e:'sp_PC1',dx:0.8,dy:0.7,sc:0.8},
+      {s:'desk',dx:4.8,dy:0.8},{s:'chair_office_down',dx:5.0,dy:1.8},{e:'sp_PC2',dx:5.0,dy:0.7,sc:0.8},
+      {s:'desk',dx:0.6,dy:4.2},{s:'chair_office_up',dx:0.8,dy:3.4},{e:'sp_monitor',dx:0.8,dy:4.1,sc:0.8},
+      {s:'whiteboard',dx:3.0,dy:0.1},{s:'plant_big',dx:7.5,dy:5.5},{s:'filing_cabinet',dx:7.8,dy:0.2},
+      {s:'water_dispenser',dx:0.3,dy:6.0}
+    ]);
+    rf('cashier', [
+      {s:'desk',dx:0.6,dy:0.6},{s:'chair_office_down',dx:0.8,dy:1.6},{e:'sp_PC1',dx:0.8,dy:0.5,sc:0.8},
+      {s:'plant_small',dx:3.2,dy:0.2}
+    ]);
+    rf('account', [
+      {s:'desk',dx:0.6,dy:0.6},{s:'chair_office_down',dx:0.8,dy:1.6},{e:'sp_PC2',dx:0.8,dy:0.5,sc:0.8},
+      {s:'filing_cabinet',dx:3.2,dy:0.2},{s:'plant_small',dx:3.4,dy:1.8}
+    ]);
+    rf('reception', [
+      {s:'desk',dx:0.8,dy:0.4},{s:'chair_office_down',dx:1.0,dy:1.4},{e:'sp_PC1',dx:1.0,dy:0.3,sc:0.8},
+      {s:'plant_small',dx:3.2,dy:0.2}
+    ]);
+    rf('hall', [
+      {s:'plant_big',dx:0.3,dy:0.2},{s:'sofa',dx:1.2,dy:0.5}
+    ]);
+    rf('waiting', [
+      {s:'sofa',dx:1.0,dy:0.8},{s:'coffee_table',dx:2.8,dy:1.0},{s:'sofa',dx:4.6,dy:0.8},
+      {s:'plant_big',dx:7.2,dy:0.3},{s:'plant_small',dx:0.3,dy:0.3}
+    ]);
+    rf('lounge', [
+      {s:'plant_small',dx:6.8,dy:0.3},{s:'clock',dx:3.8,dy:0.1}
+    ]);
+
+    const layout = window.HOSPITAL_LAYOUT;
+    if (layout && Array.isArray(layout.items)) {
+      for (const it of layout.items) {
+        if (it.type === 'prop') propRot(it.atlas, it.name, it.tx, it.ty, it.rot || 0);
+        else if (it.type === 'sprite') drawSprite(it.name, it.x, it.y);
+        else if (it.type === 'seq') drawSeq(it.name, it.x, it.y);
+        else if (it.type === 'custom') drawCustom(it.src, it.x, it.y);
+      }
+    }
+    drawRoomDoors();
+  }
+  function extraSprites() {
+    drawJulia(22.7 * TILE, 30.2 * TILE);
+    drawRedChar(21.1 * TILE, 31.3 * TILE, false);
+  }
+  function drawLabels() {
+    for (const [key, r] of Object.entries(rooms)) {
+      if (key === 'lounge') continue;
+      const label = r.name.length > 13 ? r.name.slice(0, 12) : r.name;
+      const x = (r.x + 0.3) * TILE, y = (r.y + r.h) * TILE - 9;
+      const w = Math.min(r.w * TILE - 8, label.length * 7 + 12);
+      box(x, y - 11, w, 15, '#252d3d');
+      txt(label, x + 6, y + 1, '#e6e6ec', 7);
+    }
+
+    // main hall runs from Hol 2 down to the entrance
+    txt('HOL 2', 13.5 * TILE, 4.2 * TILE, '#e4e6ea', 7, 'center');
+    txt('ANA HOL', 13.5 * TILE, 22 * TILE, '#e4e6ea', 7, 'center');
+    txt('OTOPARK GİRİŞİ', 26.5 * TILE, 14 * TILE, '#e1e1e6', 6, 'center');
+  }
+  // ---------- vehicles ----------
+  function drawCar(x, y, vertical, color) {
+    const w = vertical ? 24 : 48, h = vertical ? 48 : 24;
+    box(x + 2, y + h - 4, w - 4, 4, '#2c343b');
+    box(x, y, w, h, color);
+    box(x + 3, y + 3, w - 6, h - 8, shade(color));
+    if (vertical) { box(x + 5, y + 6, 14, 10, '#9fbfc4'); box(x + 5, y + 30, 14, 8, '#9fbfc4'); }
+    else { box(x + 6, y + 5, 10, 14, '#9fbfc4'); box(x + 30, y + 5, 8, 14, '#9fbfc4'); }
+  }
+  function shade(c) {
+    if (c === '#b9503f') return '#973d30'; if (c === '#5b7fa8') return '#46668b';
+    if (c === '#6fa06a') return '#567f52'; if (c === '#c9b06a') return '#a78f4f';
+    return '#3f4348';
+  }
+  const parked = [['#5b7fa8', 16.6], ['#6fa06a', 18.7], ['#c9b06a', 20.8], ['#b9503f', 22.9]];
+  function vehicles() {
+    for (const [color, tx] of parked) drawCar(tx * TILE, 35.3 * TILE, false, color);
+    if (car.active) {
+      const w = car.vertical ? 24 : 48, h = car.vertical ? 48 : 24;
+      drawCar(car.x - w / 2, car.y - h / 2, car.vertical, car.color);
+    }
+    walkers.forEach(drawWalker);
+  }
+  // ---------- people ----------
+  const customCharImgs = new Map();
+  function dirRow(dir) { return dir === 'left' ? 1 : dir === 'right' ? 2 : dir === 'up' ? 3 : 0; }
+  function p16ForStaff(s){
+    const id=s.id||''; const role=(s.role||'').toLowerCase();
+    if(s.cashier || id==='merve') return 'kadin_doktor';
+    if(id==='merve') return 'danisman';
+    if(role.includes('güvenlik')) return 'guvenlik';
+    if(role.includes('temizlik')) return 'temizlik';
+    if(role.includes('danışman') || role.includes('danisman')) return 'danisman';
+    if(role.includes('sekreter') || role.includes('yönet') || role.includes('teknik')) return 'yonetici';
+    if(role.includes('hemşire') || role.includes('hemsire') || role.includes('fizyoterap')) return 'hemsire';
+    if(role.includes('psikolog')) return 'kadin_doktor';
+    if(role.includes('doktor') || role.includes('nörolog') || role.includes('norolog') || role.includes('psikiyat') || role.includes('dahiliye') || role.includes('acil')) {
+      return (s.gender==='f' || ['aylin','deniz','melis','dilara','ceren','gizem','buse','selin','elif','ipek','zeynep','merve'].includes(id)) ? 'kadin_doktor' : 'erkek_doktor';
+    }
+    return (s.gender==='f') ? 'kadin_doktor' : 'erkek_doktor';
+  }
+  function drawPerson(s) {
+    if (s.boarded) return;
+    const im = img.char, moving = !!s.moving;
+    const row = (moving ? 4 : 0) + dirRow(s.dir || 'down'), fps = moving ? 8 : 4;
+    const frame = Math.floor((s.animT || 0) * fps) % 4;
+    const p16 = img['p16:' + p16ForStaff(s)];
+    // dunya 90 derece dondugu icin karakteri ekranda dik gostermek icin ters dondur
+    ctx.save();
+    ctx.translate(Math.round(s.x), Math.round(s.y - 14));
+    ctx.rotate(-Math.PI / 2);
+    const dx = -16, dy = -16;
+    if (s.image) {
+      let cim = customCharImgs.get(s.image);
+      if (!cim) { cim = new Image(); cim.src = s.image; customCharImgs.set(s.image, cim); }
+      if (cim.complete && cim.naturalWidth) {
+        const cw = cim.naturalWidth, ch = cim.naturalHeight;
+        if (cw >= 128 && ch >= 128) {
+          const cell = Math.floor(cw / 4);
+          const cols = Math.floor(cw / cell);
+          const rows = Math.floor(ch / cell);
+          const rrow = (dirRow(s.dir || 'down')) % Math.max(1, rows);
+          const fr = cols > 1 ? (Math.floor((s.animT || 0) * (moving ? 8 : 3)) % cols) : 0;
+          ctx.drawImage(cim, fr * cell, rrow * cell, cell, cell, dx, dy, 32, 32);
+        } else {
+          ctx.drawImage(cim, dx, dy, 32, 32);
+        }
+      }
+    } else if (p16 && p16.ready) {
+      const bob = moving ? (Math.floor((s.animT||0)*8)%2)*1 : 0;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(p16, dx, dy - bob, 32, 32);
+    } else if (s.sheet === 'red') {
+      const rim = img[moving ? 'sprite:redWalk' : 'sprite:redIdle'];
+      if (rim && rim.ready) {
+        const cell = rim.naturalWidth / 4;
+        const rrow = s.dir === 'left' ? 2 : s.dir === 'right' ? 1 : s.dir === 'up' ? 3 : 0;
+        ctx.drawImage(rim, frame * cell, rrow * cell, cell, cell, dx, dy, 32, 32);
+      }
+    } else if (im && im.ready) {
+      ctx.drawImage(im, frame * 32, row * 32, 32, 32, dx, dy, 32, 32);
+      ctx.fillStyle = s.color; ctx.fillRect(dx+13, dy+18, 6, 3);
+    } else { ctx.fillStyle = s.color; ctx.fillRect(dx+10, dy+8, 12, 14); }
+    ctx.restore();
+    if (s.leaving) { box(s.x + 12, s.y - 30, 17, 12, '#f2e5bc'); txt('↗', s.x + 20, s.y - 20, '#a46942', 8, 'center'); }
+    if (selected === s) {
+      ctx.save();
+      ctx.translate(Math.round(s.x), Math.round(s.y - 14));
+      ctx.rotate(-Math.PI / 2);
+      ctx.strokeStyle = '#7fdac5'; ctx.lineWidth = 2; ctx.strokeRect(-16, -16, 32, 32);
+      ctx.restore();
+      const g = s.gender === 'f' ? 'Kad\u0131n' : 'Erkek';
+      const age = s.age ? (s.age + ' ya\u015f') : '';
+      const line1 = s.name || '';
+      const line2 = (g + (age ? ' \u2022 ' + age : '')).trim();
+      const line3 = s.role || '';
+      ctx.save(); ctx.translate(Math.round(s.x - 74), Math.round(s.y)); ctx.rotate(-Math.PI/2);
+      ctx.font='bold 11px monospace'; ctx.textAlign='left';
+      const lw = Math.max(210, Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width, ctx.measureText(line3).width) + 18);
+      ctx.fillStyle='rgba(24,30,40,0.96)'; ctx.fillRect(-lw/2,-52, lw, 96);
+      ctx.strokeStyle='#6bbfae'; ctx.lineWidth=1; ctx.strokeRect(-lw/2,-52, lw, 96);
+      ctx.fillStyle='#f4e7b2'; ctx.font='bold 11px monospace'; ctx.fillText(line1, -lw/2+8, -36);
+      ctx.fillStyle='#9fd8ff'; ctx.font='bold 9px monospace'; ctx.fillText(line2, -lw/2+8, -22);
+      ctx.fillStyle='#b9f0c2'; ctx.font='9px monospace'; ctx.fillText(line3, -lw/2+8, -10);
+      const bars=[['Kahve', s.needs?.coffee??100,'#e3b46a'],['Tokluk', s.needs?.hunger??100,'#7fd08a'],['Enerji', s.needs?.energy??100,'#7fc4ff']];
+      bars.forEach((b,i)=>{
+        const y=8 + i*14; const pct=Math.round(b[1]);
+        ctx.fillStyle='#d7dbe7'; ctx.font='8px monospace'; ctx.textAlign='left'; ctx.fillText(b[0], -lw/2+8, y);
+        ctx.fillStyle='#4d5968'; ctx.fillRect(-lw/2+52, y-6, 100, 6);
+        ctx.fillStyle=b[2]; ctx.fillRect(-lw/2+52, y-6, Math.max(0,Math.min(100,pct)), 6);
+        ctx.fillStyle='#ffffff'; ctx.textAlign='right'; ctx.fillText(pct+'%', lw/2-8, y);
+      });
+      ctx.restore();
+    }
+    if (s.leaving) txt(s.name.split(' ')[0], s.x, s.y - 36, '#fff0c7', 6, 'center');
+    if (s.bubble && s.bubble.until > performance.now()) speechBubble(s.x, s.y - 18, s.bubble.text);
+  }
+  function busSprite() {
+    if (bus.state === 'departed') return;
+    const x = bus.x * TILE, y = bus.y * TILE;
+    box(x + 3, y + 28, 117, 8, '#2b3539');
+    box(x, y + 8, 120, 27, '#b56d37'); box(x + 4, y + 3, 112, 28, '#e7a257');
+    for (let i = 0; i < 4; i++) { box(x + 9 + i * 24, y + 7, 19, 11, '#597e91'); box(x + 11 + i * 24, y + 8, 15, 7, '#a9d0ce'); }
+    box(x + 105, y + 12, 9, 12, '#6d92a0');
+    box(x + 16, y + 30, 17, 12, '#252e3e'); box(x + 88, y + 30, 17, 12, '#252e3e');
+    box(x + 20, y + 33, 9, 6, '#a7acb7'); box(x + 92, y + 33, 9, 6, '#a7acb7');
+    txt('SERVİS', x + 60, y + 26, '#fff0d4', 6, 'center');
+  }
+  function clockText() { return `${String(Math.floor(gameMinutes / 60) % 24).padStart(2, '0')}:${String(gameMinutes % 60).padStart(2, '0')}`; }
+  function render() {
+    applyCam();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#10141c'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
+    ground(); drawFurniture(); extraSprites(); entranceDoors(); drawLabels();
+    for (let y = 2; y < 33; y += 4) { box(29 * TILE - 7, y * TILE, 7, 3, '#333b4a'); box(29 * TILE - 6, y * TILE, 2, 3, '#d6d1df'); }
+    vehicles(); staff.forEach(drawPerson); busSprite();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const k = canvas.width / 1000;
+    ctx.save(); ctx.scale(k, k);
+    // sol üst: hastane adı + simge
+    box(12, 10, 330, 38, '#171b29ee'); box(14, 12, 326, 34, '#2f3f43');
+    box(20, 18, 22, 22, '#1f8a70'); txt('+', 31, 33, '#f3fbf8', 16, 'center');
+    txt('MT BEYİN HASTANESİ', 50, 28, '#f2eee0', 10);
+    txt('CANLI SİMÜLASYON  ' + clockText(), 50, 40, '#9fd8c8', 7);
+    ctx.restore();
+  }
+  // ---------- simulation ----------
+  function roomPos(key) { const r = rooms[key]; return [rand((r.x + 0.8) * TILE, (r.x + r.w - 0.8) * TILE), rand((r.y + 1.3) * TILE, (r.y + r.h - 0.5) * TILE)]; }
+  staff.forEach(s => {
+    [s.x, s.y] = roomPos(s.room);
+    s.leaving = false; s.boarded = false; s.path = []; s.dir = 'down'; s.moving = false; s.animT = 0;
+    s.state = rooms[s.room].name;
+    s.atRoom = s.room; s.doing = null; s.pending = null; s.seat = null; s.bubble = null;
+    s.needs = { coffee: 100, hunger: 100, energy: 100 }; s.needAction = null; s.sleepUntilMin = 0;
+    s.nextDecision = performance.now() + rand(15000, 45000);
+  });
+  function toast(text) { const t = el('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
+  function beginLeaving(s) {
+    if (s.leaving || s.boarded) return;
+    s.leaving = true;
+    const from = rooms[s.atRoom] || rooms[s.room];
+    const fromKey = Object.keys(rooms).find(k => rooms[k] === from) || s.atRoom || s.room;
+    const d = roomAccess(from, fromKey);
+    s.path = [
+      { x: d.inside.x, y: d.inside.y },
+      { x: d.outside.x, y: d.outside.y },
+      { x: d.hallPt.x, y: d.outside.y },
+      { x: 13.5 * TILE, y: 31.4 * TILE },
+      { x: 13.5 * TILE, y: 34.2 * TILE },
+      { x: 7.2 * TILE, y: 37.3 * TILE },
+      { x: 6.5 * TILE, y: 38.4 * TILE },
+      { x: 6.5 * TILE, y: 39.5 * TILE },
+      { x: 12.7 * TILE, y: 39.45 * TILE }
+    ];
+    toast(`${s.name} vardiyasını bitirdi, servise yöneldi.`);
+    playEffect(pickSound(soundBank.door), 0.09);
+  }
+  function clampNeed(v){ return Math.max(0, Math.min(100, v)); }
+  function updateNeeds(s, dt){
+    if(s.boarded || s.leaving) return;
+    if(s.doing==='sleep'){
+      if(gameMinutes >= (s.sleepUntilMin||0)){
+        s.needs.energy = 100;
+        finishRoutine(s, performance.now());
+        s.needAction = null;
+      }
+      return;
+    }
+    // her 30 oyun dakikasında bir %10 düş
+    if (s.nextNeedDropMin == null) s.nextNeedDropMin = gameMinutes + 30;
+    while (gameMinutes >= s.nextNeedDropMin) {
+      s.needs.coffee = clampNeed(s.needs.coffee - 10);
+      s.needs.hunger = clampNeed(s.needs.hunger - 10);
+      s.needs.energy = clampNeed(s.needs.energy - 10);
+      s.nextNeedDropMin += 30;
+    }
+    if (s.needs.coffee >= 100 && s.needs.hunger >= 100) s.needs.energy = 100;
+    // aksiyon tamamlandiysa doldur
+    if(s.needAction==='coffee' && s.doing==='coffee'){ s.needs.coffee = 100; }
+    if(s.needAction==='eat' && s.doing==='coffee'){ s.needs.hunger = 100; }
+    if(s.needAction || s.pending || s.doing || s.path.length || s.pinned) return;
+    // 20% ve altinda tetikle; oncelik: hunger -> coffee -> energy
+    let need = null;
+    if (s.needs.hunger <= 20) need = 'eat';
+    else if (s.needs.coffee <= 20) need = 'coffee';
+    else if (s.needs.energy <= 20) need = 'sleep';
+    if (!need) return;
+    s.needAction = need;
+    if (need === 'sleep') {
+      const spot = [(rooms.lounge.x+2.2), (rooms.lounge.y+6.5)];
+      s.pending='sleep'; s.destRoom=rooms.lounge; s.path=pathToRoom(s.atRoom, rooms.lounge, spot);
+      return;
+    }
+    // coffee/eat -> kantin (coffee machine / cashier)
+    const spot = need === 'coffee' ? ([rooms.lounge.x+2.0, rooms.lounge.y+3.5]) : ([rooms.cashier.x+1.0, rooms.cashier.y+1.5]);
+    s.pending = 'coffee'; s.destRoom = need === 'eat' ? rooms.cashier : rooms.lounge; s.path=pathToRoom(s.atRoom, s.destRoom, spot);
+  }
+  function separatePeople(){
+    for(let i=0;i<staff.length;i++){
+      const a=staff[i]; if(a.boarded) continue;
+      for(let j=i+1;j<staff.length;j++){
+        const b=staff[j]; if(b.boarded) continue;
+        // don't separate pinned merve from people just a bit; still keep spacing
+        let dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+        const minD = 18;
+        if(d===0){ dx= (Math.random()-0.5); dy=(Math.random()-0.5); d=Math.hypot(dx,dy)||1; }
+        if(d < minD){
+          const push=(minD-d)/2; const ux=dx/d, uy=dy/d;
+          if(!a.pinned){ a.x -= ux*push; a.y -= uy*push; }
+          if(!b.pinned){ b.x += ux*push; b.y += uy*push; }
+        }
+      }
+    }
+  }
+  function stepPerson(s, dt) {
+    s.animT += dt / 1000;
+    if (!s.path.length) { s.moving = false; return; }
+    const target = s.path[0], dx = target.x - s.x, dy = target.y - s.y, d = Math.hypot(dx, dy), step = dt * 0.05;
+    s.moving = true;
+    if (Math.abs(dx) > Math.abs(dy)) s.dir = dx > 0 ? 'right' : 'left'; else s.dir = dy > 0 ? 'down' : 'up';
+    if (d <= step + 1) {
+      s.x = target.x; s.y = target.y; s.path.shift();
+      if (!s.path.length) onPathEnd(s);
+    } else { s.x += dx / d * step; s.y += dy / d * step; }
+  }
+  function onPathEnd(s) {
+    const now = performance.now();
+    s.moving = false;
+    if (s.leaving) {
+      s.boarded = true; s.state = 'Serviste';
+      toast(`${s.name} servise bindi.`);
+      playEffect(pickSound(soundBank.ping), 0.07);
+    } else if (s.returning) {
+      s.returning = false; s.atRoom = s.room;
+    } else if (s.pending) {
+      arriveRoutine(s, now);
+    }
+  }
+  function updateBus() {
+    const riders = staff.filter(s => s.boarded).length;
+    if (bus.state === 'called' && gameMinutes >= bus.departAt - 3) { bus.state = 'waiting'; bus.departAt = gameMinutes + 3; }
+    if (bus.state === 'waiting' && gameMinutes >= bus.departAt && riders > 0) { bus.state = 'departed'; bus.returnAt = gameMinutes + 12; toast(`Servis ${riders} çalışanla hareket etti.`); playEffect(pickSound(soundBank.mail), 0.08); }
+    if (bus.state === 'departed' && gameMinutes >= bus.returnAt) {
+      bus.state = 'waiting'; bus.departAt = gameMinutes + 10;
+      staff.filter(s => s.boarded).forEach(s => { s.boarded = false; s.leaving = false; s.path = []; s.state = rooms[s.room].name; [s.x, s.y] = roomPos(s.room); s.shift = gameMinutes + 60 + Math.floor(Math.random() * 90); s.nextDecision = performance.now() + rand(1500, 6000); });
+      toast('Servis durağa döndü, yeni vardiya başlıyor.');
+    }
+    if (riders === staff.length && bus.state === 'waiting') bus.departAt = gameMinutes;
+  }
+  function drawGate(tx, gy, open) {
+    const gx = tx * TILE;
+    box(gx, gy - 4, 9, 12, '#3d4652'); box(gx + 2, gy - 2, 5, 5, '#e8b84e');
+    ctx.save(); ctx.translate(gx + 4, gy + 2); ctx.rotate(-open * Math.PI / 2);
+    box(0, -2, 3 * TILE - 14, 4, '#e8b84e');
+    for (let i = 0; i < 4; i++) box(10 + i * 20, -2, 10, 4, '#c8503e');
+    ctx.restore();
+  }
+  function updateCar(dt) {
+    const simDt = dt * speed;
+    for (const g of Object.values(gates)) g.open = clamp(g.open + Math.sign(g.target - g.open) * simDt / 650, 0, 1);
+    if (!car.active) {
+      car.next -= simDt;
+      if (car.next <= 0) {
+        car.active = true; car.wp = 0;
+        car.x = carRoute[0].x * TILE; car.y = carRoute[0].y * TILE;
+        car.color = ['#b9503f', '#5b7fa8', '#6fa06a', '#c9b06a'][Math.floor(Math.random() * 4)];
+        car.vertical = false;
+      }
+      return;
+    }
+    if (car.waitUntil > performance.now()) return;
+    const here = carRoute[car.wp], target = carRoute[car.wp + 1];
+    if (!target) { car.active = false; car.next = rand(14000, 32000); return; }
+    // arms open while the car is at or approaching a gate
+    for (const key of ['right', 'left']) gates[key].target = here.gate === key || target.gate === key ? 1 : 0;
+    car.vertical = Math.abs(target.y - here.y) > Math.abs(target.x - here.x);
+    const dx = target.x * TILE - car.x, dy = target.y * TILE - car.y, d = Math.hypot(dx, dy), step = simDt * 0.05;
+    if (d <= step) {
+      car.x = target.x * TILE; car.y = target.y * TILE; car.wp++;
+      if (carRoute[car.wp].stop) { car.waitUntil = performance.now() + 4200; exchangePassengers(); }
+    } else { car.x += dx / d * step; car.y += dy / d * step; }
+  }
+  function exchangePassengers() {
+    // one passenger gets off and walks in, one patient walks out and boards
+    walkers.push({ x: car.x, y: car.y + 12, tx: 13.5 * TILE, ty: 33.4 * TILE, color: '#7d95d4' });
+    walkers.push({ x: 13.5 * TILE, y: 33.4 * TILE, tx: car.x, ty: car.y + 12, color: '#e49a6d' });
+    playEffect('kapi_zili', 0.07);
+  }
+  function updateWalkers(dt) {
+    const step = dt * speed * 0.045;
+    for (const w of walkers) {
+      const dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy);
+      if (d <= step) { w.done = true; continue; }
+      w.x += dx / d * step; w.y += dy / d * step;
+    }
+    for (let i = walkers.length - 1; i >= 0; i--) if (walkers[i].done) walkers.splice(i, 1);
+  }
+  function drawWalker(w) {
+    const im = img.char;
+    if (im && im.ready) ctx.drawImage(im, 0, 0, 32, 32, Math.round(w.x - 16), Math.round(w.y - 30), 32, 32);
+    else box(w.x - 5, w.y - 14, 10, 14, w.color);
+  }
+  function updateEntrance(dt) {
+    const near = staff.some(s => s.leaving && !s.boarded && Math.hypot(s.x - 13.5 * TILE, s.y - 32.6 * TILE) < 44);
+    entrance.open = clamp(entrance.open + (near ? 1 : -1) * dt * speed / 350, 0, 1);
+  }
+  function updateUI() {
+    el('clock').textContent = clockText();
+    const aboard = staff.filter(s => s.boarded).length, leaving = staff.filter(s => s.leaving && !s.boarded).length, working = staff.length - aboard - leaving;
+    el('aboard-count').textContent = aboard; el('working-count').textContent = working; el('leaving-count').textContent = leaving;
+    const next = bus.state === 'departed' ? bus.returnAt : bus.departAt, left = Math.max(0, next - gameMinutes);
+    el('shift-label').textContent = bus.state === 'departed' ? `Servis ${left} dk. sonra döner` : left ? `Servis hareketine ${left} dk.` : 'Servis hareket etmeye hazır';
+    el('shift-progress').style.width = `${clamp((1 - left / 40) * 100, 0, 100)}%`;
+    el('bus-status').textContent = bus.state === 'departed' ? 'Servis yolda' : bus.state === 'called' ? 'Servis çağrıldı' : aboard ? 'Çalışanlar biniyor' : 'Durakta bekliyor';
+    el('bus-detail').textContent = bus.state === 'departed' ? 'Kampüs dışında · dönüş planlı' : 'Ana cadde önü · 8 kişilik';
+    el('bus-dot').classList.toggle('moving', bus.state === 'departed');
+    const seats = el('seat-track'); seats.innerHTML = '';
+    for (let i = 0; i < 8; i++) { const seat = document.createElement('i'); if (i < aboard) seat.className = 'filled'; seats.append(seat); }
+    staff.forEach(s => { if (s.boarded) s.state = 'Serviste'; else if (s.leaving) s.state = 'Servise yürüyor'; else if (gameMinutes >= s.shift) s.state = 'Çıkışta'; else s.state = rooms[s.room].name; });
+    const list = el('staff-list');
+    list.innerHTML = staff.map(s => `<div class="staff-row ${selected === s ? 'selected' : ''}" data-id="${s.id}"><span class="avatar" style="background:${s.color}20;color:${s.color}">${s.initials}</span><span class="staff-copy"><b>${s.name}</b><small>${s.role}</small></span><span class="staff-state ${s.leaving ? 'leaving' : ''} ${s.boarded ? 'boarded' : ''}">${s.state}</span></div>`).join('');
+    list.querySelectorAll('.staff-row').forEach(row => row.addEventListener('click', () => select(staff.find(s => s.id === row.dataset.id))));
+  }
+  function select(s) { selected = s; updateUI(); playEffect(pickSound(soundBank.mouse), 0.07); if (s) { const g=s.gender==='f'?'Kadın':'Erkek'; const age=s.age?(', '+s.age+' yaş'):''; const msg=s.name+' | '+s.role+' | '+g+age; s.bubble = { text: msg, until: performance.now() + 5000 }; toast(msg); } }
+  function tick(now) {
+    const dt = Math.min(50, now - last); last = now;
+    if (!paused) {
+      acc += dt * speed;
+      while (acc >= 1000) {
+        acc -= 1000; gameMinutes++;
+        if (gameMinutes - lastNeedDecayAt >= 30) {
+          lastNeedDecayAt = gameMinutes;
+          staff.forEach(s => {
+            if (s.boarded) return;
+            if (!s.needs) s.needs = { coffee:100, hunger:100, energy:100 };
+            s.needs.coffee = clampNeed(s.needs.coffee - 10);
+            s.needs.hunger = clampNeed(s.needs.hunger - 10);
+            s.needs.energy = clampNeed(s.needs.energy - 10);
+          });
+        }
+      }
+      staff.forEach(s => { updateNeeds(s, dt * speed); stepPerson(s, dt * speed); });
+      const nowMs = performance.now();
+      staff.forEach(s => {
+        if (s.leaving || s.boarded) return;
+        if (s.doing && nowMs >= s.actUntil) finishRoutine(s, nowMs);
+        else if (s.doing === 'phone' && nowMs >= (s.nextTalk || 0)) {
+          s.nextTalk = nowMs + 4600;
+          const id = ['p1', 'p2', 'p3', 'p4'][Math.floor(Math.random() * 4)];
+          speakLine(s, { id, text: voiceLines.single?.[id] || '' }, nowMs, 3600);
+        }
+        else if (!s.doing && !s.path.length && nowMs >= (s.nextDecision || 0)) startRoutine(s, nowMs);
+      });
+      breakScheduler();
+      updateChats(nowMs);
+      playRandomRecordedSound(nowMs);
+      playBackgroundAudioMix(nowMs);
+      playRandomVoiceWav(nowMs);
+      updateCashier(nowMs);
+      updateBus(); updateCar(dt); updateWalkers(dt); updateEntrance(dt); actionSounds(now);
+    } else { staff.forEach(s => { s.animT += dt / 1000; }); }
+    updateUI(); render(); requestAnimationFrame(tick);
+  }
+  // ---------- sound ----------
+  const audio = { on: true, started: false, ambient: null };
+  const soundBank = {
+    typing: ['klavye_tiklama', 'keyboard_key_presses', 'single_key_type', 'mechanical_keyboard_tap', 'hard_laptop_keyboard_typing', 'laptop_keyboard_typing_sequence', 'slow_typing_on_a_keyboard', 'typing_on_a_laptop_keyboard', 'writing_on_a_laptop_keyboard', 'hard_single_key_press_in_a_laptop', 'single_key_press_in_a_laptop', 'laptop_backspace_typing_sequence'],
+    paper: ['kagit_hisirtisi', 'paper_quick_movement', 'pages_of_paper_moving', 'crumpled_paper', 'paper_crinkle', 'paper_crumble', 'paper_crumpled_up', 'paper_debris_pour_in_office', 'papers_being_moved_or_wrinkling', 'paper_quick_slice', 'paper_scroll_in_an_office', 'pile_of_paper_trash', 'quick_paper_crumple_sound', 'stapling_paper', 'scissors_cutting_paper'],
+    pen: ['short_pencil_writing', 'pen_clicking_twice', 'fast_signing_with_a_pen', 'pen_marker_line'],
+    mouse: ['fare_tiklama', 'clear_mouse_clicks'],
+    chat: ['sohbet_mesaji', 'chatting_with_a_laptop'],
+    mail: ['e_posta_geldi'],
+    ping: ['bildirim_ping'],
+    door: ['kapi_zili'],
+    lift: ['asansor_zili'],
+    coffee: ['kahve_makinesi', 'flask_bubble_loop'],
+    printer: ['yazici_calisiyor'],
+    phone: ['telefon_zili', 'office_telephone_ring', 'phone_keyboard_bit'],
+    chair: ['sandalye_gicirtisi'],
+    error: ['hata_bipi'],
+    chalk: ['chalk_line_sound'],
+    alarm: ['yangin_alarmi']
+  };
+  function playEffect(name, volume = 0.1) { playFile(`assets/office/audio/${name}.wav`, volume); }
+  const allVoiceWavs = ["f_coffee.wav","f_hello.wav","f_l01.wav","f_l02.wav","f_l03.wav","f_l04.wav","f_l05.wav","f_l06.wav","f_l07.wav","f_l08.wav","f_l09.wav","f_l10.wav","f_l11.wav","f_l12.wav","f_l13.wav","f_l14.wav","f_l15.wav","f_l16.wav","f_l17.wav","f_l18.wav","f_l19.wav","f_l20.wav","f_l21.wav","f_l22.wav","f_l23.wav","f_l24.wav","f_l25.wav","f_l26.wav","f_l27.wav","f_l28.wav","f_p1.wav","f_p2.wav","f_p3.wav","f_p4.wav","m_coffee.wav","m_hello.wav","m_l01.wav","m_l02.wav","m_l03.wav","m_l04.wav","m_l05.wav","m_l06.wav","m_l07.wav","m_l08.wav","m_l09.wav","m_l10.wav","m_l11.wav","m_l12.wav","m_l13.wav","m_l14.wav","m_l15.wav","m_l16.wav","m_l17.wav","m_l18.wav","m_l19.wav","m_l20.wav","m_l21.wav","m_l22.wav","m_l23.wav","m_l24.wav","m_l25.wav","m_l26.wav","m_l27.wav","m_l28.wav","m_p1.wav","m_p2.wav","m_p3.wav","m_p4.wav"];
+  const allOfficeAudio = ["asansor_zili.wav","bildirim_ping.wav","chalk_line_sound.wav","chatting_with_a_laptop.wav","clear_mouse_clicks.wav","crumpled_paper.wav","duvar_saati.wav","e_posta_geldi.wav","fare_tiklama.wav","fast_signing_with_a_pen.wav","flask_bubble_loop.wav","hard_laptop_keyboard_typing.wav","hard_single_key_press_in_a_laptop.wav","hata_bipi.wav","kagit_hisirtisi.wav","kahve_makinesi.wav","kapi_zili.wav","keyboard_key_presses.wav","klavye_tiklama.wav","laptop_backspace_typing_sequence.wav","laptop_keyboard_typing_sequence.wav","mechanical_keyboard_tap.wav","office_ambience.wav","office_telephone_ring.wav","pages_of_paper_moving.wav","papers_being_moved_or_wrinkling.wav","paper_crinkle.wav","paper_crumble.wav","paper_crumpled_up.wav","paper_debris_pour_in_office.wav","paper_quick_movement.wav","paper_quick_slice.wav","paper_scroll_in_an_office.wav","pc_boot_chime.wav","pen_clicking_twice.wav","pen_marker_line.wav","phone_keyboard_bit.wav","pile_of_paper_trash.wav","quick_paper_crumple_sound.wav","sandalye_gicirtisi.wav","scissors_cutting_paper.wav","short_pencil_writing.wav","single_key_press_in_a_laptop.wav","single_key_type.wav","slow_typing_on_a_keyboard.wav","sohbet_mesaji.wav","stapling_paper.wav","telefon_zili.wav","typing_on_a_laptop_keyboard.wav","writing_on_a_laptop_keyboard.wav","yangin_alarmi.wav","yazici_calisiyor.wav"];
+  const allRecordedSounds = [];
+  function collectRecordedSounds(){
+    const bank = (typeof soundBank!=='undefined' && soundBank) ? soundBank : {};
+    Object.values(bank).forEach(arr=>{ if(Array.isArray(arr)) arr.forEach(n=>{ if(n && !allRecordedSounds.includes(n)) allRecordedSounds.push(n); }); });
+    ['kahve_makinesi','telefon_zili','kapama_sesi'].forEach(n=>{ if(!allRecordedSounds.includes(n)) allRecordedSounds.push(n); });
+  }
+  let nextRecordedAt = 0;
+  let nextBgAudioAt = 0;
+  function playRandomRecordedSound(now){
+    if(!audio.on) return;
+    if(now < nextRecordedAt) return;
+    if(!allRecordedSounds.length) collectRecordedSounds();
+    if(!allRecordedSounds.length) return;
+    const name = allRecordedSounds[Math.floor(Math.random()*allRecordedSounds.length)];
+    playEffect(name, 0.08);
+    nextRecordedAt = now + 8000 + Math.random()*12000;
+  }
+  let nextVoiceWavAt = 0;
+  let currentVoiceWav = null;
+  function playBackgroundAudioMix(now){
+    if(!audio.on) return;
+    if(now < nextBgAudioAt) return;
+    // 1-3 ses aynı anda karışık
+    const count = 1 + Math.floor(Math.random()*3);
+    for(let i=0;i<count;i++){
+      const name = allOfficeAudio[Math.floor(Math.random()*allOfficeAudio.length)];
+      if(!name) continue;
+      const a = new Audio('assets/office/audio/' + name);
+      a.volume = 0.04 + Math.random()*0.08;
+      a.play().catch(()=>{});
+    }
+    nextBgAudioAt = now + 2500 + Math.random()*4500;
+  }
+  function playRandomVoiceWav(now){
+    if(!audio.on) return;
+    if(now < nextVoiceWavAt) return;
+    // ust uste binmesin
+    if(currentVoiceWav && !currentVoiceWav.ended && !currentVoiceWav.paused) { nextVoiceWavAt = now + 2000; return; }
+    const name = allVoiceWavs[Math.floor(Math.random()*allVoiceWavs.length)];
+    if(!name) return;
+    const a = new Audio('assets/office/voices/' + name);
+    a.volume = 0.55;
+    currentVoiceWav = a;
+    a.play().catch((e)=>{ console.warn('voice wav play failed', name, e); });
+    nextVoiceWavAt = now + 10000 + Math.random()*15000;
+  }
+  function playFile(path, volume) {
+    if (!audio.on) return;
+    const a = new Audio(path);
+    a.volume = volume;
+    a.play().catch(() => {});
+  }
+  const pickSound = list => list[Math.floor(Math.random() * list.length)];
+  function startAudio() {
+    if (audio.started) return;
+    audio.started = true;
+    audio.ambient = new Audio('assets/office/audio/office_ambience.wav');
+    audio.ambient.loop = true;
+    audio.ambient.volume = 0.14;
+    audio.clock = new Audio('assets/office/audio/duvar_saati.wav');
+    audio.clock.loop = true;
+    audio.clock.volume = 0.035;
+    if (audio.on) { audio.ambient.play().catch(() => {}); audio.clock.play().catch(() => {}); }
+    playEffect('pc_boot_chime', 0.15);
+  }
+  document.addEventListener('pointerdown', startAudio, { once: true });
+  // autoplay aciksa otomatik baslat
+  try { startAudio(); } catch {}
+  setTimeout(()=>{ try{ startAudio(); }catch{} }, 1000);
+  let nextActionSound = 0;
+  // sounds that follow what the staff are doing
+  function actionSounds(now) {
+    if (now < nextActionSound) return;
+    nextActionSound = now + rand(1600, 3800);
+    const working = staff.filter(s => !s.leaving && !s.boarded);
+    if (!working.length) return;
+    const s = working[Math.floor(Math.random() * working.length)];
+    const r = Math.random();
+    if (s.doing === 'coffee') { if (r < 0.5) playEffect('kahve_makinesi', 0.05); else playEffect(pickSound(soundBank.typing), 0.04); }
+    else if (s.doing === 'break') { if (r < 0.5) playEffect(pickSound(soundBank.chat), 0.05); else if (r < 0.8) playEffect(pickSound(soundBank.typing), 0.035); else playEffect(pickSound(soundBank.chair), 0.04); }
+    else if (r < 0.48) playEffect(pickSound(soundBank.typing), 0.05);
+    else if (r < 0.63) playEffect(pickSound(soundBank.paper), 0.05);
+    else if (r < 0.72) playEffect(pickSound(soundBank.pen), 0.05);
+    else if (r < 0.79) playEffect(pickSound(soundBank.mouse), 0.055);
+    else if (r < 0.85) playEffect(pickSound(soundBank.chair), 0.05);
+    else if (r < 0.9) playEffect(pickSound(soundBank.printer), 0.045);
+    else if (r < 0.93) playEffect(pickSound(soundBank.phone), 0.04);
+    else if (r < 0.955) playEffect(pickSound(soundBank.lift), 0.04);
+    else if (r < 0.97) playEffect(pickSound(soundBank.mail), 0.04);
+    else if (r < 0.985) playEffect(pickSound(soundBank.chalk), 0.035);
+    else if (r < 0.995) playEffect(pickSound(soundBank.error), 0.03);
+    else playEffect(pickSound(soundBank.alarm), 0.025);
+  }
+  // ---------- edit mode (oyun i?i) ----------
+  let editMode = false, edTool = 'move', edAsset = null, edDragItem = null, edDragOff = null;
+  function ensureLayout(){
+    if (!window.HOSPITAL_LAYOUT) window.HOSPITAL_LAYOUT = { version:1, items:[], map:null };
+    if (!Array.isArray(window.HOSPITAL_LAYOUT.items)) window.HOSPITAL_LAYOUT.items = [];
+    return window.HOSPITAL_LAYOUT;
+  }
+  function loadLayoutFromStorage(){
+    try {
+      const raw = localStorage.getItem('hospital_layout_v1');
+      if (raw) { const p = JSON.parse(raw); if (p && typeof p==='object') window.HOSPITAL_LAYOUT = p; }
+    } catch {}
+  }
+  loadLayoutFromStorage();
+  if (window.HOSPITAL_LAYOUT && window.HOSPITAL_LAYOUT.map && Array.isArray(window.HOSPITAL_LAYOUT.map.rooms)) {
+    for (const r of window.HOSPITAL_LAYOUT.map.rooms) if (r && r.id) rooms[r.id] = r;
+  }
+  function layoutItems(){ return ensureLayout().items; }
+  function saveLayout(){
+    try { localStorage.setItem('hospital_layout_v1', JSON.stringify(ensureLayout())); const st=el('ed-status'); if(st) st.textContent='Kaydedildi (localStorage).'; toast('D?zen kaydedildi.'); }
+    catch(e){ const st=el('ed-status'); if(st) st.textContent='Kaydetme hatas?.'; }
+  }
+  function itemBounds(it){
+    if (it.type==='sprite') {
+      const im = img['sprite:'+it.name];
+      const w = (im && im.naturalWidth) || 32, h = (im && im.naturalHeight) || 32;
+      return {x:it.x||0, y:it.y||0, w, h};
+    }
+    if (it.type==='custom') {
+      const im2 = (typeof customImgs!=='undefined' && customImgs.get(it.src)) || null;
+      const w=(im2&&im2.naturalWidth)||32, h=(im2&&im2.naturalHeight)||32;
+      return {x:it.x||0,y:it.y||0,w,h};
+    }
+    if (it.type==='prop') {
+      const A=META.atlases[it.atlas], f=A&&A.frames&&A.frames[it.name];
+      if(!f) return {x:(it.tx||0)*TILE,y:(it.ty||0)*TILE,w:32,h:32};
+      const ax=f.anchor?f.anchor.x:0, ay=f.anchor?f.anchor.y:0;
+      return {x:(it.tx||0)*TILE-ax, y:(it.ty||0)*TILE-ay, w:f.w, h:f.h};
+    }
+    if (it.type==='seq') return {x:it.x||0,y:it.y||0,w:32,h:32};
+    return {x:(it.x||0),y:(it.y||0),w:32,h:32};
+  }
+  function pickLayoutItem(wx,wy){
+    const items = layoutItems();
+    for(let i=items.length-1;i>=0;i--){
+      const b=itemBounds(items[i]);
+      if(wx>=b.x && wx<=b.x+b.w && wy>=b.y && wy<=b.y+b.h) return items[i];
+    }
+    return null;
+  }
+  function setEdTool(t){
+    edTool=t; edAsset=null;
+    document.querySelectorAll('[data-edtool]').forEach(b=>b.classList.toggle('active', b.dataset.edtool===t));
+    const st=el('ed-status'); if(st) st.textContent = 'Ara?: '+t + (t==='move'?' (s?r?kle)': t==='wall'?' (kenara t?kla)': t==='door'?' (kap? yerle?tir/s?r?kle)': t==='window'?' (pencere yerle?tir/s?r?kle)': ' (silmeye t?kla)');
+  }
+  function addAssetButton(container, label, asset){
+    const b=document.createElement('button');
+    b.className='speed-btn'; b.style.fontSize='10px'; b.style.padding='4px 6px'; b.textContent=label;
+    b.title=label;
+    b.addEventListener('click', ()=>{ edAsset=asset; edTool='place'; document.querySelectorAll('[data-edtool]').forEach(x=>x.classList.remove('active')); container.querySelectorAll('button').forEach(x=>x.style.outline=''); b.style.outline='2px solid #7fdac5'; const st=el('ed-status'); if(st) st.textContent='Yerle?tir: '+label; });
+    container.appendChild(b);
+  }
+  function buildEditPalette(){
+    const c=el('ed-assets'); if(!c) return; c.innerHTML='';
+    const basics = [
+      ['Kap?','sprite','door_wood'], ['Pencere','sprite','window'], ['Duvar ?st','sprite','wall_cap_top'], ['Duvar alt','sprite','wall_lower'],
+      ['Duvar sol','sprite','wall_cap_left'], ['Duvar sa?','sprite','wall_cap_right'], ['Masa','sprite','desk'], ['Sandalye ?','sprite','chair_office_down'],
+      ['Sandalye ?','sprite','chair_office_up'], ['PC Monit?r','sprite','desk_monitor'], ['Laptop','sprite','laptop_open'], ['Koltuk','sprite','sofa'],
+      ['Dolap','sprite','filing_cabinet'], ['Kitapl?k','sprite','bookshelf'], ['Yaz?c?','sprite','printer'], ['??p','sprite','trash_bin'],
+      ['Su','sprite','water_dispenser'], ['Bitki','sprite','plant_big'], ['K???k bitki','sprite','plant_small'], ['Saat','sprite','clock'],
+      ['Tahta','sprite','whiteboard'], ['Sehpa','sprite','coffee_table'], ['Kupa','sprite','mug']
+    ];
+    basics.forEach(([label,type,name])=> addAssetButton(c,label,{type,name}));
+    const extra = (typeof extraNames!=='undefined'?extraNames:[]);
+    extra.forEach(name=> addAssetButton(c, name.replace(/^a_/,'').replace(/_/g,' '), {type:'sprite', name}));
+    // props from META atlases
+    try {
+      for(const [atlas, A] of Object.entries(META.atlases||{})){
+        Object.keys(A.frames||{}).slice(0,120).forEach(fname=> addAssetButton(c, fname.replace(/_/g,' '), {type:'prop', atlas, name:fname}));
+      }
+    } catch {}
+    // p16 chars as custom? skip
+  }
+  function toggleEditMode(){
+    editMode=!editMode;
+    const p=el('edit-panel'); if(p) p.style.display = editMode ? 'block':'none';
+    const b=el('edit-mode'); if(b) b.classList.toggle('active', editMode);
+    if(editMode){ ensureLayout(); buildEditPalette(); setEdTool('move'); toast('D?zenleme modu a??k.'); }
+    else { edDragItem=null; saveLayout(); toast('D?zenleme modu kapand?.'); }
+  }
+  function ensureLayoutMap(){
+    const L=ensureLayout();
+    if(!L.map){
+      const f=new Array(COLS*ROWS).fill(0); const w=new Array(COLS*ROWS).fill(0); const d=new Array(COLS*ROWS).fill(0);
+      for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){ const i=y*COLS+x; if(x>=3&&x<=28&&y>=1&&y<=32) f[i]=1; else f[i]=4; }
+      for(const r of Object.values(rooms)){ for(let yy=Math.floor(r.y); yy<r.y+r.h; yy++) for(let xx=Math.floor(r.x); xx<r.x+r.w; xx++){ if(xx>=0&&yy>=0&&xx<COLS&&yy<ROWS) f[yy*COLS+xx]=(r.floor==='wood'?2:1); } }
+      L.map={cols:COLS,rows:ROWS,f,w,d,rooms:Object.entries(rooms).map(([id,r])=>({id,...r}))};
+    }
+    return L.map;
+  }
+  function toggleMapEdge(wx,wy,kind){
+    const lm=ensureLayoutMap();
+    const tx=Math.floor(wx/TILE), ty=Math.floor(wy/TILE);
+    if(tx<0||ty<0||tx>=COLS||ty>=ROWS) return;
+    const i=ty*COLS+tx; const lx=wx-tx*TILE, ry=wy-ty*TILE;
+    const dists=[{bit:1,dist:ry},{bit:4,dist:TILE-ry},{bit:8,dist:lx},{bit:2,dist:TILE-lx}].sort((a,b)=>a.dist-b.dist)[0];
+    const bit=dists.bit;
+    if(kind==='wall'){ lm.w[i]=lm.w[i]^bit; lm.d[i]=lm.d[i]&~bit; }
+    if(kind==='door'){ lm.d[i]=lm.d[i]^bit; lm.w[i]=lm.w[i]&~bit; }
+    if(kind==='eraseEdge'){ lm.w[i]=lm.w[i]&~bit; lm.d[i]=lm.d[i]&~bit; }
+    window.HOSPITAL_LAYOUT = ensureLayout(); window.HOSPITAL_LAYOUT.map = lm;
+  }
+  // expose for console/debug
+  window.__editSave = saveLayout;
+
+  // ---------- input ----------
+  function worldToScreen(wx, wy){
+    return [view.ox + H * view.scale - view.scale * wy, view.oy + view.scale * wx];
+  }
+  function pickAt(clientX, clientY){
+    const r = canvas.getBoundingClientRect();
+    const devX = (clientX - r.left) / r.width * canvas.width, devY = (clientY - r.top) / r.height * canvas.height;
+    let best = 1e9, hit = null;
+    staff.forEach(s => { if (s.boarded) return; const [sx,sy]=worldToScreen(s.x, s.y-14); const d = Math.hypot(sx - devX, sy - devY); if (d < best) { best = d; hit = s; } });
+    return {hit,best, devX, devY};
+  }
+  canvas.addEventListener('click', e => {
+    startAudio();
+    if (editMode) return; // handled in pointerup
+    const {hit,best}=pickAt(e.clientX,e.clientY);
+    if (hit && best < 40) { select(hit); }
+    else { selected = null; updateUI(); }
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    const mx = (e.clientX - r.left) / r.width * canvas.width, my = (e.clientY - r.top) / r.height * canvas.height;
+    // world point under cursor (same convention as screenToWorld)
+    const s0 = view.scale;
+    const wx = (my - view.oy) / s0;
+    const wy = H - (mx - view.ox - H * s0) / s0;
+    cam.zoom = clamp(cam.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 0.7, 4);
+    const s1 = fit.scale * cam.zoom;
+    // keep (wx,wy) under cursor after zoom
+    cam.py = my - wx * s1 - fit.oy;
+    cam.px = mx - fit.ox - H * s1 - s1 * (H - wy);
+    clampCam();
+  }, { passive: false });
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => {
+    startAudio();
+    const rect = canvas.getBoundingClientRect();
+    const devX = (e.clientX - rect.left) / rect.width * canvas.width;
+    const devY = (e.clientY - rect.top) / rect.height * canvas.height;
+    const [wx,wy] = screenToWorld(devX, devY);
+    if (editMode) {
+      if (edTool === 'wall') { toggleMapEdge(wx,wy,'wall'); return; }
+      if (edTool === 'door') {
+        if (edAsset && edAsset.name) { ensureLayout().items.push({type:'sprite', name:edAsset.name, x:Math.round(wx), y:Math.round(wy)}); saveLayout(); }
+        else { ensureLayout().items.push({type:'sprite', name:'door_wood', x:Math.round(wx-8), y:Math.round(wy-16)}); saveLayout(); }
+        return;
+      }
+      if (edTool === 'window') {
+        ensureLayout().items.push({type:'sprite', name:(edAsset&&edAsset.name)||'window', x:Math.round(wx-16), y:Math.round(wy-16)}); saveLayout();
+        return;
+      }
+      if (edTool === 'erase') {
+        const it = pickLayoutItem(wx,wy);
+        if (it) { const arr=layoutItems(); const i=arr.indexOf(it); if(i>=0) arr.splice(i,1); saveLayout(); }
+        else { toggleMapEdge(wx,wy,'eraseEdge'); }
+        return;
+      }
+      if (edTool === 'place' && edAsset) {
+        const it = { ...edAsset };
+        if (it.type==='prop') { it.tx = wx/TILE; it.ty = wy/TILE; }
+        else { it.x = Math.round(wx); it.y = Math.round(wy); }
+        ensureLayout().items.push(it); saveLayout();
+        return;
+      }
+      const it = pickLayoutItem(wx,wy);
+      if (it) {
+        const b=itemBounds(it);
+        edDragItem = it; edDragOff = {dx:wx-b.x, dy:wy-b.y, mode:(it.type==='prop'?'prop':'xy')};
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        return;
+      }
+      // bo? alanda edit modunda pan
+    }
+    drag = { x: e.clientX, y: e.clientY, px: cam.px, py: cam.py, moved:false };
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (edDragItem) {
+      const rect = canvas.getBoundingClientRect();
+      const devX = (e.clientX - rect.left) / rect.width * canvas.width;
+      const devY = (e.clientY - rect.top) / rect.height * canvas.height;
+      const [wx,wy] = screenToWorld(devX, devY);
+      if (edDragItem.type==='prop') {
+        const A=META.atlases[edDragItem.atlas], f=A&&A.frames&&A.frames[edDragItem.name];
+        const ax=f&&f.anchor?f.anchor.x:0, ay=f&&f.anchor?f.anchor.y:0;
+        edDragItem.tx = (wx - edDragOff.dx + ax) / TILE; edDragItem.ty = (wy - edDragOff.dy + ay) / TILE;
+      } else { edDragItem.x = Math.round(wx - edDragOff.dx); edDragItem.y = Math.round(wy - edDragOff.dy); }
+      return;
+    }
+    if (!drag) return;
+    const r = canvas.getBoundingClientRect(), k = canvas.width / r.width;
+    const dx = (e.clientX - drag.x) * k, dy = (e.clientY - drag.y) * k;
+    if (Math.abs(dx)+Math.abs(dy) > 2) drag.moved = true;
+    cam.px = drag.px + dx; cam.py = drag.py + dy;
+    clampCam();
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (edDragItem) { edDragItem = null; edDragOff = null; saveLayout(); return; }
+    if(drag){
+      const moved = Math.hypot(e.clientX-drag.x, e.clientY-drag.y);
+      if(moved < 6 && !editMode){
+        const {hit,best}=pickAt(e.clientX,e.clientY);
+        if(best<40 && hit) select(hit); else { selected=null; updateUI(); }
+      }
+    }
+    drag = null;
+  });
+  el('pause').addEventListener('click', () => { paused = !paused; el('pause').textContent = paused ? '▶' : 'Ⅱ'; el('pause').title = paused ? 'Devam et' : 'Duraklat'; });
+  const em = el('edit-mode'); if(em) em.addEventListener('click', toggleEditMode);
+  document.querySelectorAll('[data-edtool]').forEach(b=> b.addEventListener('click', ()=>{ edAsset=null; buildEditPalette(); setEdTool(b.dataset.edtool); }));
+  const es = el('ed-save'); if(es) es.addEventListener('click', saveLayout);
+  document.querySelectorAll('.speed-btn[data-speed]').forEach(b => b.addEventListener('click', () => { speed = Number(b.dataset.speed); document.querySelectorAll('.speed-btn[data-speed]').forEach(x => x.classList.toggle('active', x === b)); }));
+  const zoom = (f) => { cam.zoom = clamp(cam.zoom * f, 0.7, 4); clampCam(); };
+  el('zoom-in').addEventListener('click', () => zoom(1.25));
+  el('zoom-out').addEventListener('click', () => zoom(0.8));
+  el('zoom-reset').addEventListener('click', () => { cam = { zoom: 1, px: 0, py: 0 }; clampCam(); });
+  el('sound').addEventListener('click', () => {
+    audio.on = !audio.on;
+    el('sound').textContent = audio.on ? 'ğŸ”Š' : 'ğŸ”‡';
+    for (const a of [audio.ambient, audio.clock]) {
+      if (!a) continue;
+      if (audio.on) a.play().catch(() => {}); else a.pause();
+    }
+    if (audio.on) playEffect(pickSound(soundBank.ping), 0.1);
+  });
+  el('call-bus').addEventListener('click', () => { if (bus.state === 'departed') { toast('Servis şu anda kampüs dışında.'); return; } bus.state = 'called'; bus.departAt = Math.min(bus.departAt, gameMinutes + 3); toast('Personel servisi ana cadde durağına çağrıldı.'); });
+  el('sort-staff').addEventListener('click', () => { staff.sort((a, b) => Number(a.leaving) - Number(b.leaving) || a.name.localeCompare(b.name, 'tr')); updateUI(); toast('Personel listesi ada göre sıralandı.'); });
+  window.addEventListener('resize', setup);
+  setup(); window.__kng = { staff, rooms, gates, car, walkers, cam, fit }; updateUI(); requestAnimationFrame(tick);
+})();
+
+

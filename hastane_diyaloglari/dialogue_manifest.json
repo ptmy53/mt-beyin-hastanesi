@@ -1,0 +1,1508 @@
+[
+  {
+    "id": "01_resepsiyon_hasta_kaydi",
+    "roles": [
+      "patient",
+      "reception"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Merhaba, kayıt olmak istiyorum."
+      },
+      {
+        "who": "reception",
+        "text": "Hoş geldiniz, kimliğinizi alabilir miyim?"
+      },
+      {
+        "who": "patient",
+        "text": "Tabii, buyurun. Randevum vardı."
+      },
+      {
+        "who": "reception",
+        "text": "Sistemde görünüyor, sizi yönlendiriyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Teşekkür ederim."
+      },
+      {
+        "who": "reception",
+        "text": "Geçmiş olsun, bekleme salonuna geçebilirsiniz."
+      },
+      {
+        "who": "patient",
+        "text": "Tamam."
+      }
+    ]
+  },
+  {
+    "id": "02_hemsire_doktor_nobet_devir",
+    "roles": [
+      "nurse",
+      "doctor"
+    ],
+    "lines": [
+      {
+        "who": "nurse",
+        "text": "Nöbette yeni hasta kabul ettik."
+      },
+      {
+        "who": "doctor",
+        "text": "Vital bulguları nasıl?"
+      },
+      {
+        "who": "nurse",
+        "text": "Tansiyon biraz yüksek, ateşi de var."
+      },
+      {
+        "who": "doctor",
+        "text": "Tedaviyi güncelledim, takipte kalalım."
+      },
+      {
+        "who": "nurse",
+        "text": "Tamam doktor bey, anlaşıldı."
+      },
+      {
+        "who": "doctor",
+        "text": "Gerekirse beni arayın."
+      },
+      {
+        "who": "nurse",
+        "text": "Olur."
+      }
+    ]
+  },
+  {
+    "id": "03_laboratuvar_sonuclari",
+    "roles": [
+      "doctor",
+      "nurse"
+    ],
+    "lines": [
+      {
+        "who": "doctor",
+        "text": "Laboratuvar sonuçları geldi mi?"
+      },
+      {
+        "who": "nurse",
+        "text": "Evet, sisteme düştü."
+      },
+      {
+        "who": "doctor",
+        "text": "Hemogram değerlerine bakalım."
+      },
+      {
+        "who": "nurse",
+        "text": "CRP biraz yüksek görünüyor."
+      },
+      {
+        "who": "doctor",
+        "text": "Tedaviye devam, yarın tekrar kontrol edelim."
+      },
+      {
+        "who": "nurse",
+        "text": "Hastayı bilgilendireyim."
+      },
+      {
+        "who": "doctor",
+        "text": "Teşekkürler."
+      }
+    ]
+  },
+  {
+    "id": "04_randevu_planlama",
+    "roles": [
+      "patient",
+      "reception"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Randevu almak istiyorum."
+      },
+      {
+        "who": "reception",
+        "text": "Hangi bölüm için?"
+      },
+      {
+        "who": "patient",
+        "text": "Nöroloji için uygun bir saat var ı?"
+      },
+      {
+        "who": "reception",
+        "text": "Yarın 14:30 uygun görünüyor."
+      },
+      {
+        "who": "patient",
+        "text": "Tamam, o saati alayım."
+      },
+      {
+        "who": "reception",
+        "text": "Randevunuz oluşturuldu."
+      },
+      {
+        "who": "patient",
+        "text": "Teşekkürler."
+      }
+    ]
+  },
+  {
+    "id": "05_taburcu_talimatlari",
+    "roles": [
+      "doctor",
+      "patient"
+    ],
+    "lines": [
+      {
+        "who": "doctor",
+        "text": "Bugün taburcu oluyorsunuz."
+      },
+      {
+        "who": "patient",
+        "text": "İlaçlarımı nasıl kullanacağımı"
+      },
+      {
+        "who": "doctor",
+        "text": "Günde iki kez, tok karnına alın."
+      },
+      {
+        "who": "patient",
+        "text": "Kontrol ne zamanı"
+      },
+      {
+        "who": "doctor",
+        "text": "Bir hafta sonra kontrole gelin."
+      },
+      {
+        "who": "patient",
+        "text": "Tamam doktor bey."
+      },
+      {
+        "who": "doctor",
+        "text": "Geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "06_fatura_sigorta_islemleri",
+    "roles": [
+      "patient",
+      "cashier"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Merhaba, fatura işlemi için geldim."
+      },
+      {
+        "who": "cashier",
+        "text": "Kimlik ve sigorta kartınızı alabilir miyim?"
+      },
+      {
+        "who": "patient",
+        "text": "Buyurun, kartım burada."
+      },
+      {
+        "who": "cashier",
+        "text": "Sistemde provizyonu kontrol ediyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Ne kadar ödeme çıkıyor?"
+      },
+      {
+        "who": "cashier",
+        "text": "Sigorta karşıladı, fark ödemeniz yok."
+      },
+      {
+        "who": "patient",
+        "text": "Çok teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "07_acil_triage",
+    "roles": [
+      "nurse",
+      "patient"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Nefes almakta zorlanıyorum."
+      },
+      {
+        "who": "nurse",
+        "text": "Hemen triage'e alalım, şikayetiniz ne zaman başladı?"
+      },
+      {
+        "who": "patient",
+        "text": "Bir saat önce başladı."
+      },
+      {
+        "who": "nurse",
+        "text": "Tansiyon ve ateşinizi ölçüyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Başım da dönüyor."
+      },
+      {
+        "who": "nurse",
+        "text": "Doktor hemen bakacak, sakin olun."
+      }
+    ]
+  },
+  {
+    "id": "08_kan_alma",
+    "roles": [
+      "nurse",
+      "patient"
+    ],
+    "lines": [
+      {
+        "who": "nurse",
+        "text": "Kan tahlili için geldiniz, değil mi?"
+      },
+      {
+        "who": "patient",
+        "text": "Evet, aç karnına geldim."
+      },
+      {
+        "who": "nurse",
+        "text": "Kolunuzu uzatır mısınız?"
+      },
+      {
+        "who": "patient",
+        "text": "Biraz çekiniyorum iğneden."
+      },
+      {
+        "who": "nurse",
+        "text": "Çok sürmeyecek, rahat olun."
+      },
+      {
+        "who": "patient",
+        "text": "Tamam, teşekkürler."
+      }
+    ]
+  },
+  {
+    "id": "09_rontgen_cekimi",
+    "roles": [
+      "staff",
+      "staff2"
+    ],
+    "lines": [
+      {
+        "who": "staff",
+        "text": "Röntgen çekimi hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff2",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "staff",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff2",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "staff",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff2",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "10_ameliyat_oncesi_bilgilendirme",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Ameliyat öncesi bilgilendirme hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "11_ameliyat_sonrasi_bilgi",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Ameliyat sonrası bilgi hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "12_eczane_ilac_teslim",
+    "roles": [
+      "patient",
+      "pharmacy"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Reçetem var, ilaçlarımı alacaktım."
+      },
+      {
+        "who": "pharmacy",
+        "text": "Reçetenizi görebilir miyim?"
+      },
+      {
+        "who": "patient",
+        "text": "Buyurun."
+      },
+      {
+        "who": "pharmacy",
+        "text": "İlaçlarınızı hazırlıyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Nasıl kullanmam gerekiyor?"
+      },
+      {
+        "who": "pharmacy",
+        "text": "Günde iki kez, yemeklerden sonra."
+      },
+      {
+        "who": "patient",
+        "text": "Teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "13_fizik_tedavi_randevu",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Fizik tedavi randevusu hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "14_diyetisyen_danismanlik",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Diyetisyen danışmanlık hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "15_psikoloji_gorusme",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Psikoloji görüşme hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "16_dogum_hizmeti_kayit",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Doğum hizmeti kayıt hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "17_pediatri_asi",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Pediatri aşı hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "18_goz_muayenesi",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Göz muayenesi hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "19_dis_randevusu",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Diş randevusu hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "20_ambulans_koordinasyon",
+    "roles": [
+      "staff",
+      "staff2"
+    ],
+    "lines": [
+      {
+        "who": "staff",
+        "text": "Ambulans koordinasyon hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff2",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "staff",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff2",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "staff",
+        "text": "Anladım, teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "21_temizlik_personeli_oda_hazirligi",
+    "roles": [
+      "staff",
+      "nurse"
+    ],
+    "lines": [
+      {
+        "who": "staff",
+        "text": "Oda temizliği bitti mi?"
+      },
+      {
+        "who": "nurse",
+        "text": "Henüz bitmedi, biraz daha sürecek."
+      },
+      {
+        "who": "staff",
+        "text": "Yeni hasta için hazırlamamız gerekiyor."
+      },
+      {
+        "who": "nurse",
+        "text": "On dakikaya hazır olur."
+      },
+      {
+        "who": "staff",
+        "text": "Tamam, haber verirsiniz."
+      },
+      {
+        "who": "nurse",
+        "text": "Olur."
+      }
+    ]
+  },
+  {
+    "id": "22_guvenlik_ziyaretci_kurali",
+    "roles": [
+      "security",
+      "patient"
+    ],
+    "lines": [
+      {
+        "who": "security",
+        "text": "Ziyaret saatleri dışında giriş yok."
+      },
+      {
+        "who": "patient",
+        "text": "Sadece bir dakikalığına görecektim."
+      },
+      {
+        "who": "security",
+        "text": "Kurallar herkes için aynı, kusura bakmayın."
+      },
+      {
+        "who": "patient",
+        "text": "Tamam, ziyaret saatinde gelirim."
+      },
+      {
+        "who": "security",
+        "text": "Teşekkür ederim anlayışınız için."
+      }
+    ]
+  },
+  {
+    "id": "23_hasta_nakil",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Hasta nakil hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "24_yogun_bakim_ziyaret",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Yoğun bakım ziyaret hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "25_kan_bagisi",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Kan bağışı hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "26_recete_yenileme",
+    "roles": [
+      "patient",
+      "cashier"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Reçetemi yenilemek istiyorum."
+      },
+      {
+        "who": "cashier",
+        "text": "TC kimlik numaranızı alayım."
+      },
+      {
+        "who": "patient",
+        "text": "Buyurun, numaram burada."
+      },
+      {
+        "who": "cashier",
+        "text": "Sistemde kaydınızı buldum."
+      },
+      {
+        "who": "patient",
+        "text": "İşlem uzun sürer mi?"
+      },
+      {
+        "who": "cashier",
+        "text": "Kısa sürede tamamlarız."
+      },
+      {
+        "who": "patient",
+        "text": "Teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "27_saglik_raporu",
+    "roles": [
+      "patient",
+      "cashier"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Sağlık raporu almak için geldim."
+      },
+      {
+        "who": "cashier",
+        "text": "Randevunuz var mıydı?"
+      },
+      {
+        "who": "patient",
+        "text": "Evet, bugün için."
+      },
+      {
+        "who": "cashier",
+        "text": "Belgelerinizi kontrol ediyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Rapor ne zaman hazır olur?"
+      },
+      {
+        "who": "cashier",
+        "text": "Bugün içinde teslim edebiliriz."
+      },
+      {
+        "who": "patient",
+        "text": "Çok iyi, bekliyorum."
+      }
+    ]
+  },
+  {
+    "id": "28_evde_bakim_talimat",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Evde bakım talimatı hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "29_tibbi_malzeme_talebi",
+    "roles": [
+      "staff",
+      "staff2"
+    ],
+    "lines": [
+      {
+        "who": "staff",
+        "text": "Tıbbi malzeme talebi hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff2",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "staff",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff2",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "staff",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff2",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "30_personel_vardiya_degisimi",
+    "roles": [
+      "nurse",
+      "nurse2"
+    ],
+    "lines": [
+      {
+        "who": "nurse",
+        "text": "Vardiya devri için geldim."
+      },
+      {
+        "who": "nurse2",
+        "text": "Hoş geldin, hastalarda yeni durum yok."
+      },
+      {
+        "who": "nurse",
+        "text": "İlaç saatleri güncel mi?"
+      },
+      {
+        "who": "nurse2",
+        "text": "Evet, hepsi işlendi."
+      },
+      {
+        "who": "nurse",
+        "text": "Tamam, iyi dinlenmeler."
+      },
+      {
+        "who": "nurse2",
+        "text": "Sağ ol, kolay gelsin."
+      }
+    ]
+  },
+  {
+    "id": "31_stajyer_hemsire_egitim",
+    "roles": [
+      "staff",
+      "staff2"
+    ],
+    "lines": [
+      {
+        "who": "staff",
+        "text": "Stajyer hemşire eğitim hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff2",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "staff",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff2",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "staff",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff2",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "32_doktor_konsultasyon",
+    "roles": [
+      "doctor",
+      "doctor2"
+    ],
+    "lines": [
+      {
+        "who": "doctor",
+        "text": "Hastayı birlikte değerlendirelim mi?"
+      },
+      {
+        "who": "doctor2",
+        "text": "Olur, bulgular ilginç."
+      },
+      {
+        "who": "doctor",
+        "text": "MR sonucunu gördün ı?"
+      },
+      {
+        "who": "doctor2",
+        "text": "Evet, konsültasyon notu yazalım."
+      },
+      {
+        "who": "doctor",
+        "text": "Tedaviyi ona göre güncelleriz."
+      },
+      {
+        "who": "doctor2",
+        "text": "Anlaştık."
+      }
+    ]
+  },
+  {
+    "id": "33_radyoloji_sonuc",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Radyoloji sonucu hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "34_hasta_sikayet_kaydi",
+    "roles": [
+      "patient",
+      "reception"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Bir şikayet kaydı oluşturmak istiyorum."
+      },
+      {
+        "who": "reception",
+        "text": "Tabii, dinliyorum sizi."
+      },
+      {
+        "who": "patient",
+        "text": "Bekleme süresi çok uzundu."
+      },
+      {
+        "who": "reception",
+        "text": "Not alıyorum, ilgili birime ileteceğim."
+      },
+      {
+        "who": "patient",
+        "text": "Teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "35_taburcu_planlama_toplanti",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Taburcu planlama toplantısı hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "patient",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      }
+    ]
+  },
+  {
+    "id": "36_sosyal_hizmet_destek",
+    "roles": [
+      "staff",
+      "staff2"
+    ],
+    "lines": [
+      {
+        "who": "staff",
+        "text": "Sosyal hizmet destek hakkında bilgi alabilir miyim?"
+      },
+      {
+        "who": "staff2",
+        "text": "Tabii, yardımcı olayım."
+      },
+      {
+        "who": "staff",
+        "text": "Ne yapmam gerekiyor?"
+      },
+      {
+        "who": "staff2",
+        "text": "Gerekli adımları anlatayım."
+      },
+      {
+        "who": "staff",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff2",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "37_tartisma_randevu_gecikme",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Bu konuda bir sorun var: tartisma randevu gecikme."
+      },
+      {
+        "who": "staff",
+        "text": "Haklı olabilirsiniz, hemen kontrol ediyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Lütfen bu durumu düzeltelim."
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli düzenlemeyi yapıyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "38_tartisma_ilac_hatasi",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Bu konuda bir sorun var: tartisma ilac hatasi."
+      },
+      {
+        "who": "staff",
+        "text": "Haklı olabilirsiniz, hemen kontrol ediyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Lütfen bu durumu düzeltelim."
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli düzenlemeyi yapıyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "39_tartisma_ziyaret_saati",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Bu konuda bir sorun var: tartisma ziyaret saati."
+      },
+      {
+        "who": "staff",
+        "text": "Haklı olabilirsiniz, hemen kontrol ediyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Lütfen bu durumu düzeltelim."
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli düzenlemeyi yapıyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "40_tartisma_fatura_itiraz",
+    "roles": [
+      "patient",
+      "cashier"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Bu faturada bir hata var sanırım."
+      },
+      {
+        "who": "cashier",
+        "text": "Birlikte kontrol edelim."
+      },
+      {
+        "who": "patient",
+        "text": "Bu işlem iki kez yazılmış."
+      },
+      {
+        "who": "cashier",
+        "text": "Haklısınız, hemen düzeltiyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Teşekkür ederim ilgilendiğiniz için."
+      },
+      {
+        "who": "cashier",
+        "text": "Rica ederim, kusura bakmayın."
+      }
+    ]
+  },
+  {
+    "id": "41_tartisma_oncelik_sirasi",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Bu konuda bir sorun var: tartisma oncelik sirasi."
+      },
+      {
+        "who": "staff",
+        "text": "Haklı olabilirsiniz, hemen kontrol ediyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Lütfen bu durumu düzeltelim."
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli düzenlemeyi yapıyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "42_tartisma_temizlik_gecikme",
+    "roles": [
+      "staff",
+      "staff2"
+    ],
+    "lines": [
+      {
+        "who": "staff",
+        "text": "Bu konuda bir sorun var: tartisma temizlik gecikme."
+      },
+      {
+        "who": "staff2",
+        "text": "Haklı olabilirsiniz, hemen kontrol ediyorum."
+      },
+      {
+        "who": "staff",
+        "text": "Lütfen bu durumu düzeltelim."
+      },
+      {
+        "who": "staff2",
+        "text": "Gerekli düzenlemeyi yapıyorum."
+      },
+      {
+        "who": "staff",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff2",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "43_tartisma_vardiya_sorumlulugu",
+    "roles": [
+      "staff",
+      "staff2"
+    ],
+    "lines": [
+      {
+        "who": "staff",
+        "text": "Bu konuda bir sorun var: tartisma vardiya sorumlulugu."
+      },
+      {
+        "who": "staff2",
+        "text": "Haklı olabilirsiniz, hemen kontrol ediyorum."
+      },
+      {
+        "who": "staff",
+        "text": "Lütfen bu durumu düzeltelim."
+      },
+      {
+        "who": "staff2",
+        "text": "Gerekli düzenlemeyi yapıyorum."
+      },
+      {
+        "who": "staff",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff2",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "44_tartisma_hasta_yakini_bilgi",
+    "roles": [
+      "patient",
+      "staff"
+    ],
+    "lines": [
+      {
+        "who": "patient",
+        "text": "Bu konuda bir sorun var: tartisma hasta yakini bilgi."
+      },
+      {
+        "who": "staff",
+        "text": "Haklı olabilirsiniz, hemen kontrol ediyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Lütfen bu durumu düzeltelim."
+      },
+      {
+        "who": "staff",
+        "text": "Gerekli düzenlemeyi yapıyorum."
+      },
+      {
+        "who": "patient",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "45_tartisma_malzeme_eksigi",
+    "roles": [
+      "staff",
+      "staff2"
+    ],
+    "lines": [
+      {
+        "who": "staff",
+        "text": "Bu konuda bir sorun var: tartisma malzeme eksigi."
+      },
+      {
+        "who": "staff2",
+        "text": "Haklı olabilirsiniz, hemen kontrol ediyorum."
+      },
+      {
+        "who": "staff",
+        "text": "Lütfen bu durumu düzeltelim."
+      },
+      {
+        "who": "staff2",
+        "text": "Gerekli düzenlemeyi yapıyorum."
+      },
+      {
+        "who": "staff",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff2",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  },
+  {
+    "id": "46_tartisma_izin_vardiya",
+    "roles": [
+      "staff",
+      "staff2"
+    ],
+    "lines": [
+      {
+        "who": "staff",
+        "text": "Bu konuda bir sorun var: tartisma izin vardiya."
+      },
+      {
+        "who": "staff2",
+        "text": "Haklı olabilirsiniz, hemen kontrol ediyorum."
+      },
+      {
+        "who": "staff",
+        "text": "Lütfen bu durumu düzeltelim."
+      },
+      {
+        "who": "staff2",
+        "text": "Gerekli düzenlemeyi yapıyorum."
+      },
+      {
+        "who": "staff",
+        "text": "Anladım, teşekkür ederim."
+      },
+      {
+        "who": "staff2",
+        "text": "Rica ederim, geçmiş olsun."
+      }
+    ]
+  }
+]
