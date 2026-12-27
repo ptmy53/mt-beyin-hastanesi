@@ -78,6 +78,27 @@
     { id: 'hasta2', name: 'Ayşe Hasta', role: 'Hasta', initials: 'AY', color: '#d8a6c8', room: 'waiting', shift: 17 * 60, gender:'f', age:46, image:'assets/characters/hasta_2.png' },
     { id: 'hasta3', name: 'Mehmet Hasta', role: 'Hasta', initials: 'MH', color: '#a6c9d8', room: 'waiting', shift: 17 * 60, gender:'m', age:61, image:'assets/characters/hasta_3.png' }
   ];
+  // ---- Ek kadro: +10 doktor, +10 hemşire, +30 hasta, +20 personel, +5 güvenlik, +5 yönetici ----
+  (function addCrowd(){
+    const firstM = ['Ali','Hüseyin','İbrahim','Osman','Yusuf','Ramazan','Halil','Süleyman','İsmail','Bekir','Kadir','Serkan','Barış','Cemal','Furkan','Onur','Tolga','Ufuk','Bülent','Levent'];
+    const firstF = ['Hatice','Elif','Meryem','Şerife','Zehra','Sultan','Hanife','Özlem','Yasemin','Esra','Derya','Pınar','Sevgi','Nurcan','Songül','Hülya','Filiz','Gül','Sibel','Tuğba'];
+    const last = ['Yılmaz','Kaya','Demir','Çelik','Şahin','Yıldız','Yıldırım','Öztürk','Aydın','Özdemir','Arslan','Doğan','Kılıç','Aslan','Çetin','Kara','Koç','Kurt','Özkan','Şimşek'];
+    const cols = ['#7d95d4','#4ca994','#e49a6d','#d67e8d','#4b9db1','#d05a5a','#d77b8c','#8a8f98','#d98ab0','#c98fb5','#e7a27a','#b98fd5','#7f8fa6','#8fc6a8','#d9a0b8'];
+    let nm = 0;
+    function mk(id, role, gender, room, image, age){
+      const f = firstM[(nm * 3) % firstM.length], g2 = firstF[(nm * 5 + 2) % firstF.length], l = last[(nm * 7 + 3) % last.length];
+      const name = (gender === 'f' ? g2 : f) + ' ' + l; nm++;
+      const initials = name.split(' ').map(w => w[0]).join('').toLocaleUpperCase('tr-TR');
+      staff.push({ id, name, role, initials, color: cols[staff.length % cols.length], room, shift: 99 * 60, gender, age, image });
+    }
+    for (let i = 1; i <= 10; i++) { const g = i % 2 ? 'm' : 'f'; mk('dok_' + i, 'Doktor', g, 'consult', g === 'f' ? 'assets/characters/hemsire.png' : 'assets/characters/erkek_doktor.png', 30 + (i * 3) % 20); }
+    for (let i = 1; i <= 10; i++) { const g = i % 4 === 0 ? 'm' : 'f'; mk('hems_' + i, 'Hemşire', g, 'neurology', g === 'f' ? 'assets/characters/hemsire.png' : 'assets/characters/erkek_doktor.png', 24 + (i * 2) % 14); }
+    const pImgs = ['assets/characters/hasta_1.png', 'assets/characters/hasta_2.png', 'assets/characters/hasta_3.png'];
+    for (let i = 1; i <= 30; i++) { const g = i % 2 ? 'm' : 'f'; mk('hasta' + (i + 5), 'Hasta', g, 'waiting', pImgs[i % 3], 20 + (i * 5) % 55); }
+    for (let i = 1; i <= 20; i++) { const g = i % 2 ? 'f' : 'm'; mk('pers_' + i, 'Personel', g, 'support', i % 2 ? 'assets/characters/danisma.png' : 'assets/characters/yonetici.png', 25 + (i * 3) % 20); }
+    for (let i = 1; i <= 5; i++) mk('guv_' + i, 'Güvenlik', 'm', 'hall', 'assets/characters/guvenlik.png', 28 + (i * 3) % 15);
+    for (let i = 1; i <= 5; i++) { const g = i % 2 ? 'f' : 'm'; mk('yon_' + i, 'Yönetici', g, 'admin', 'assets/characters/yonetici.png', 35 + i * 2); }
+  })();
   const BUILTIN_ROOMS = Object.fromEntries(Object.entries(rooms).map(([k, r]) => [k, { ...r }]));
   const BUILTIN_STAFF = staff.map(s => ({ ...s }));
   const staffGender = { aylin: 'f', murat: 'm', selin: 'f', emre: 'm', deniz: 'f', okan: 'm', elif: 'f', baris: 'm', kaan: 'm', ipek: 'f', zeynep: 'f', burak: 'm', melis: 'f', tolga: 'm', merve: 'f', ceren: 'f', gizem: 'f', dilara: 'f', buse: 'f', temizlik: 'f', cocuk: 'm' };
@@ -205,14 +226,14 @@
   for (const n of ['printer', 'coffee-maker', 'water-cooler', 'plant', 'planter', 'bookcase_low', 'books', 'cactus', 'Trash', 'sink', 'fan', 'desk_lamp', 'desk_phone', 'keyboard', 'mouse', 'mug_teal', 'PC1', 'PC2', 'stamping-table', 'writing-table', 'oak_desk', 'office-partitions-1', 'office-partitions-2']) load('sprite:' + n, `assets/office/sprites/${n}.png`);
 
   // Oyun alani: bina + on bahce + cadde (otobus ve otopark gorunur; cevrede yesillik yok)
-  const GX0 = 0, GY0 = 2 * TILE - 6, GX1 = W, GY1 = H;
+  const GX0 = 2, GY0 = 2 * TILE - 6, GX1 = 1022, GY1 = H;
   const VW = GX1 - GX0, VH = GY1 - GY0;
   let fit = { scale: 1 }, view = { scale: 1, ox: 0, oy: 0 }, cam = { zoom: 1, px: 0, py: 0 };
   function baseOffsets(s) {
     return [ (canvas.width - VW * s) / 2 - s * GX0, (canvas.height - VH * s) / 2 - s * GY0 ];
   }
   function setup() {
-    const r = canvas.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
     canvas.width = Math.max(1, Math.round(r.width * dpr));
     canvas.height = Math.max(1, Math.round(r.height * dpr));
     ctx.imageSmoothingEnabled = false;
@@ -391,11 +412,14 @@
   ];
   // Manifest'ten gelen senaryolar (hastane_diyaloglari)
   let manifestFiles = window.HOSPITAL_DIALOGUE_FILES || null;
+  let dialogueWavs = [];
+  function collectDialogueWavs(data){ const out = []; for (const sc of (data||[])) for (const f of (sc.files||[])) if (f && /\.wav$/i.test(f)) out.push(f); dialogueWavs = out; }
   function loadManifestFiles(){
     try {
-      fetch('hastane_diyaloglari/manifest_files.json').then(r=>r.ok?r.json():null).then(data=>{ if(Array.isArray(data)){ manifestFiles = data; window.HOSPITAL_DIALOGUE_FILES = data; refreshDialogues(); } }).catch(()=>{});
+      fetch('hastane_diyaloglari/manifest_files.json').then(r=>r.ok?r.json():null).then(data=>{ if(Array.isArray(data)){ manifestFiles = data; window.HOSPITAL_DIALOGUE_FILES = data; collectDialogueWavs(data); refreshDialogues(); } }).catch(()=>{});
     } catch {}
   }
+  if (manifestFiles) collectDialogueWavs(manifestFiles);
   function filesForScenario(id){
     const src = manifestFiles || window.HOSPITAL_DIALOGUE_FILES || [];
     const hit = src.find(x=>x && x.id===id);
@@ -612,17 +636,26 @@
     }
   }
   function startRoutine(s, now) {
-    if (s.pinned) { s.nextDecision = now + 60000; return; }
-    s.nextDecision = now + 10000 + Math.random() * 12000;
+    if (s.pinned || s.pooled || s.poolExit) { s.nextDecision = now + 60000; return; }
+    s.nextDecision = now + 3000 + Math.random() * 4000;
     if (s.leaving || s.boarded || s.pending || s.doing || s.returning) return;
-    const r = Math.random();
-    // kantine sadece planlı molada (scheduler). Normalde sadece wc/telefon/kısa iş.
-    let kind = r < 0.25 ? 'wc' : r < 0.45 ? 'phone' : null;
+    const isPatient = /^hasta/.test(s.id);
+    if (!isPatient) {
+      // Personel: SADECE kendi odasının içinde rastgele hareket eder (odadan çıkmaz; kahve/yemek ihtiyacı updateNeeds'te çıkarır)
+      const r = rooms[s.room]; if (!r) return;
+      const padX = Math.min(0.55, r.w * 0.22), padY = Math.min(0.5, r.h * 0.24);
+      const tx = rand(r.x + padX, r.x + r.w - padX), ty = rand(r.y + padY, r.y + r.h - padY);
+      s.path = [{ x: tx * TILE, y: ty * TILE }];
+      s.doing = null; s.pending = null;
+      s.nextDecision = now + 2600 + Math.random() * 4200;
+      return;
+    }
+    // Hasta: mevcut davranış (ara sıra wc/telefon)
+    const rnd = Math.random();
+    let kind = rnd < 0.2 ? 'wc' : rnd < 0.35 ? 'phone' : null;
     if(!kind) { s.nextDecision = now + 8000 + Math.random()*8000; return; }
-    let dest = kind === 'coffee' ? rooms.lounge : kind === 'wc' ? (rooms.toilet||rooms.lounge) : kind === 'break' ? rooms.lounge : (rooms.consult||rooms.lounge);
-    let spot = null;
-    if (kind === 'work') spot = [rooms[s.room].x + 1.4, rooms[s.room].y + rooms[s.room].h - 1.1];
-    else spot = takeSeat(kind === 'coffee' ? canteenSeats : kind === 'break' ? breakSeats : kind === 'phone' ? canteenSeats : wcSeats);
+    let dest = kind === 'wc' ? (rooms.toilet||rooms.lounge) : rooms.lounge;
+    let spot = takeSeat(kind === 'phone' ? canteenSeats : wcSeats);
     if (!spot) { s.nextDecision = now + 3000; return; }
     s.pending = kind; s.seat = spot; s.destRoom = dest;
     s.path = pathToRoom(s.atRoom, dest, spot);
@@ -703,7 +736,7 @@
     if(m.path.length || m.pending) return;
     m.atRoom='cashier'; m.doing='work';
     // hastalari vezneye yonlendir
-    const patients = staff.filter(p=>/^hasta/.test(p.id) && !p.boarded && !p.leaving);
+    const patients = staff.filter(p=>/^hasta/.test(p.id) && !p.boarded && !p.leaving && !p.pooled && !p.poolExit);
     for(const p of patients){
       if(p.path.length || p.pending) continue;
       const atCash = p.atRoom==='cashier';
@@ -757,7 +790,7 @@
     });
     // tek aktif sohbet
     if (conversations.length === 0 && now >= nextConvoAt) {
-      const free = staff.filter(s => !s.leaving && !s.boarded && !s.pinned && !/^hasta/.test(s.id) && !s.path.length && !s.pending && s.doing !== 'sleep' && (s.doing === 'break' || Math.random() < 0.35));
+      const free = staff.filter(s => !s.leaving && !s.boarded && !s.pooled && !s.pinned && !/^hasta/.test(s.id) && !s.path.length && !s.pending && s.doing !== 'sleep' && Math.random() < 0.12);
       if (free.length >= 2) {
         const a = free[Math.floor(Math.random()*free.length)];
         let b = free.find(x=>x!==a);
@@ -1107,8 +1140,11 @@
     box(11.3 * TILE, 38.9 * TILE, 4.4 * TILE, 1.5 * TILE, '#5f6467');
     txt('SERVİS', 13.5 * TILE, 40 * TILE, '#e8dfc0', 6, 'center');
     const wallY = 38 * TILE;
-    box(1 * TILE, wallY, W - 2 * TILE, 10, '#2b3342');
-    box(1 * TILE, wallY, W - 2 * TILE, 3, '#d8d3e6');
+    // bariyer kapılarının üstünde duvar YOK (kapı boşlukları açık)
+    for (const [wx0, wx1] of [[1 * TILE, 5 * TILE], [8 * TILE, 25 * TILE], [28 * TILE, 30 * TILE]]) {
+      box(wx0, wallY, wx1 - wx0, 10, '#2b3342');
+      box(wx0, wallY, wx1 - wx0, 3, '#d8d3e6');
+    }
     box(1 * TILE, 1 * TILE, 8, wallY, '#2b3342'); box(1 * TILE, 1 * TILE, 3, wallY, '#d8d3e6');
     box(30 * TILE, 1 * TILE, 8, wallY, '#2b3342'); box(30 * TILE, 1 * TILE, 3, wallY, '#d8d3e6');
     box(25 * TILE, wallY - 3, 3 * TILE, 16, '#4c4f53');
@@ -1537,7 +1573,7 @@
     return (s.gender==='f') ? 'kadin_doktor' : 'erkek_doktor';
   }
   function drawPerson(s) {
-    if (s.boarded) return;
+    if (s.boarded || s.pooled) return;
     const im = img.char, moving = !!s.moving;
     const row = (moving ? 4 : 0) + dirRow(s.dir || 'down'), fps = moving ? 8 : 4;
     const frame = Math.floor((s.animT || 0) * fps) % 4;
@@ -1667,6 +1703,70 @@
     s.needs = { coffee: 100, hunger: 100, energy: 100 }; s.needAction = null; s.sleepUntilMin = 0;
     s.nextDecision = performance.now() + rand(15000, 45000);
   });
+  // ---- İçerideki aktif kadro: HER ZAMAN 20 personel + 10 hasta = 30 kişi ----
+  // Her odada en az 4 personel sabit (odası içinde hareket eder; sadece kahve/yemek için çıkar).
+  const ACTIVE_ROOMS = {
+    psychiatry: ['aylin','kaan','dok_1','dok_2'],
+    neurology:  ['murat','emre','ipek','hems_1'],
+    muayene2:   ['elif','dok_3','hems_2','hems_3'],
+    reception:  ['selin','zeynep','gizem','pers_1'],
+    cashier:    ['merve','pers_2','pers_3','pers_4']
+  };
+  const activeWorkerIds = new Set();
+  staff.forEach(s => { s.pooled = true; s.shift = 99999; s.poolExit = false; });
+  for (const [rk, ids] of Object.entries(ACTIVE_ROOMS)) for (const id of ids) {
+    const p = staff.find(x => x.id === id);
+    if (p) { p.room = rk; p.homeRoom = rk; p.pooled = false; activeWorkerIds.add(id); }
+  }
+  const patientPool = staff.filter(s => /^hasta/.test(s.id));
+  const activePatients = new Set();
+  let patientCursor = 0;
+  function spawnPatient(p, fresh) {
+    p.pooled = false; p.poolExit = false; p.leaving = false; p.boarded = false; p.returning = false;
+    p.atRoom = 'waiting'; p.room = 'waiting'; p.doing = null; p.pending = null; p.seat = null; p.bubble = null; p.needAction = null; p.sleepUntilMin = 0;
+    p.needs = { coffee: 100, hunger: 100, energy: 100 }; p.nextNeedDropMin = gameMinutes + 30;
+    const r = rooms.waiting || rooms.hall;
+    const tx = r.x + rand(0.6, r.w - 0.6), ty = r.y + rand(0.5, r.h - 0.4);
+    p.dir = 'down'; p.moving = false;
+    if (fresh) {
+      p.x = 13.5 * TILE + rand(-18, 18); p.y = 35.2 * TILE + rand(0, 14);
+      p.path = [{ x: 13.5 * TILE, y: 33.2 * TILE }, { x: 13.5 * TILE, y: 31.4 * TILE }, { x: 14.6 * TILE, y: 30.4 * TILE }, { x: tx * TILE, y: ty * TILE }];
+    } else { p.x = tx * TILE; p.y = ty * TILE; p.path = []; }
+    p.nextDecision = performance.now() + rand(3000, 9000);
+    activePatients.add(p.id);
+  }
+  // başlangıç: ilk 10 hasta içeride
+  activePatients.clear();
+  patientPool.slice(0, 10).forEach(s => spawnPatient(s, false));
+  patientCursor = 10;
+  let nextPatientSwapMin = gameMinutes + 30;
+  function patientExitPath(s) {
+    const pts = [];
+    if (s.atRoom && s.atRoom !== 'waiting' && s.atRoom !== 'hall') {
+      const a = roomAccess(rooms[s.atRoom] || rooms.waiting, s.atRoom);
+      pts.push({ x: a.inside.x, y: a.inside.y }, { x: a.outside.x, y: a.outside.y }, { x: a.hallPt.x, y: a.hallPt.y });
+    } else {
+      const a = planAccess('waiting');
+      pts.push({ x: a.inside.x, y: a.inside.y }, { x: a.outside.x, y: a.outside.y });
+    }
+    pts.push({ x: 13.5 * TILE, y: 31.6 * TILE }, { x: 13.5 * TILE, y: 33.6 * TILE }, { x: 13.5 * TILE, y: 35.2 * TILE });
+    return pts;
+  }
+  function rotatePatients() {
+    // içerideki 10 hasta çıkar
+    for (const id of [...activePatients]) {
+      const p = staff.find(x => x.id === id); if (!p) continue;
+      p.poolExit = true; p.pending = null; p.doing = null; p.returning = false; p.needAction = null; p.seat = null; p.bubble = null; p.path = patientExitPath(p);
+      activePatients.delete(id);
+    }
+    // yerine 10 yeni hasta girer (havuzdan sırayla)
+    const n = patientPool.length;
+    for (let i = 0; i < 10 && n > 0; i++) {
+      const p = patientPool[patientCursor % n]; patientCursor++;
+      spawnPatient(p, true);
+    }
+    toast('10 hasta taburcu oldu, yeni 10 hasta içeri alındı.');
+  }
   function toast(text) { const t = el('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
   function beginLeaving(s) {
     if (s.leaving || s.boarded) return;
@@ -1690,7 +1790,7 @@
   }
   function clampNeed(v){ return Math.max(0, Math.min(100, v)); }
   function updateNeeds(s, dt){
-    if(s.boarded || s.leaving) return;
+    if(s.boarded || s.leaving || s.pooled || s.poolExit) return;
     if(s.doing==='sleep'){
       if(gameMinutes >= (s.sleepUntilMin||0)){
         s.needs.energy = 100;
@@ -1725,14 +1825,14 @@
       return;
     }
     // coffee/eat -> kantin (coffee machine / cashier)
-    const spot = need === 'coffee' ? ([rooms.lounge.x+2.0, rooms.lounge.y+3.5]) : ([rooms.cashier.x+1.0, rooms.cashier.y+1.5]);
-    s.pending = 'coffee'; s.destRoom = need === 'eat' ? rooms.cashier : rooms.lounge; s.path=pathToRoom(s.atRoom, s.destRoom, spot);
+    const spot = need === 'coffee' ? ([rooms.lounge.x+2.0, rooms.lounge.y+3.5]) : ([rooms.lounge.x+3.5, rooms.lounge.y+4.6]);
+    s.pending = 'coffee'; s.destRoom = rooms.lounge; s.path=pathToRoom(s.atRoom, rooms.lounge, spot);
   }
   function separatePeople(){
     for(let i=0;i<staff.length;i++){
-      const a=staff[i]; if(a.boarded) continue;
+      const a=staff[i]; if(a.boarded || a.pooled) continue;
       for(let j=i+1;j<staff.length;j++){
-        const b=staff[j]; if(b.boarded) continue;
+        const b=staff[j]; if(b.boarded || b.pooled) continue;
         // don't separate pinned merve from people just a bit; still keep spacing
         let dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
         const minD = 18;
@@ -1759,6 +1859,7 @@
   function onPathEnd(s) {
     const now = performance.now();
     s.moving = false;
+    if (s.poolExit) { s.poolExit = false; s.pooled = true; s.path = []; s.doing = null; s.pending = null; s.returning = false; return; }
     if (s.leaving) {
       s.boarded = true; s.state = 'Serviste';
       toast(`${s.name} servise bindi.`);
@@ -1834,13 +1935,14 @@
     else box(w.x - 5, w.y - 14, 10, 14, w.color);
   }
   function updateEntrance(dt) {
-    const near = staff.some(s => s.leaving && !s.boarded && Math.hypot(s.x - 13.5 * TILE, s.y - 32.6 * TILE) < 44);
+    const near = staff.some(s => ((s.leaving && !s.boarded) || s.poolExit || (!s.pooled && /^hasta/.test(s.id) && s.moving && s.y > 30.5 * TILE && s.y < 34.5 * TILE && Math.abs(s.x - 13.5 * TILE) < 60)) && !s.pooled && Math.hypot(s.x - 13.5 * TILE, s.y - 32.6 * TILE) < 60);
     entrance.open = clamp(entrance.open + (near ? 1 : -1) * dt * speed / 350, 0, 1);
   }
   function updateUI() {
     el('clock').textContent = clockText();
-    const staffTotal = el('staff-total'); if (staffTotal) staffTotal.textContent = staff.length;
-    const aboard = staff.filter(s => s.boarded).length, leaving = staff.filter(s => s.leaving && !s.boarded).length, working = staff.length - aboard - leaving;
+    const insideList = staff.filter(s => !s.pooled);
+    const staffTotal = el('staff-total'); if (staffTotal) staffTotal.textContent = insideList.length;
+    const aboard = insideList.filter(s => s.boarded).length, leaving = insideList.filter(s => s.leaving && !s.boarded).length, working = insideList.length - aboard - leaving;
     el('aboard-count').textContent = aboard; el('working-count').textContent = working; el('leaving-count').textContent = leaving;
     const next = bus.state === 'departed' ? bus.returnAt : bus.departAt, left = Math.max(0, next - gameMinutes);
     el('shift-label').textContent = bus.state === 'departed' ? `Servis ${left} dk. sonra döner` : left ? `Servis hareketine ${left} dk.` : 'Servis hareket etmeye hazır';
@@ -1850,10 +1952,11 @@
     el('bus-dot').classList.toggle('moving', bus.state === 'departed');
     const seats = el('seat-track'); seats.innerHTML = '';
     for (let i = 0; i < 8; i++) { const seat = document.createElement('i'); if (i < aboard) seat.className = 'filled'; seats.append(seat); }
-    staff.forEach(s => { if (s.boarded) s.state = 'Serviste'; else if (s.leaving) s.state = 'Servise yürüyor'; else if (gameMinutes >= s.shift) s.state = 'Çıkışta'; else s.state = rooms[s.room].name; });
+    insideList.forEach(s => { if (s.boarded) s.state = 'Serviste'; else if (s.leaving) s.state = 'Servise yürüyor'; else if (s.poolExit) s.state = 'Çıkışta'; else if (gameMinutes >= s.shift) s.state = 'Çıkışta'; else s.state = rooms[s.room].name; });
     const list = el('staff-list');
-    list.innerHTML = staff.map(s => `<div class="staff-row ${selected === s ? 'selected' : ''}" data-id="${s.id}"><span class="avatar" style="background:${s.color}20;color:${s.color}">${s.initials}</span><span class="staff-copy"><b>${s.name}</b><small>${s.role}</small></span><span class="staff-state ${s.leaving ? 'leaving' : ''} ${s.boarded ? 'boarded' : ''}">${s.state}</span></div>`).join('');
+    list.innerHTML = insideList.map(s => `<div class="staff-row ${selected === s ? 'selected' : ''}" data-id="${s.id}"><span class="avatar" style="background:${s.color}20;color:${s.color}">${s.initials}</span><span class="staff-copy"><b>${s.name}</b><small>${s.role}</small></span><span class="staff-state ${s.leaving ? 'leaving' : ''} ${s.boarded ? 'boarded' : ''}">${s.state}</span></div>`).join('');
     list.querySelectorAll('.staff-row').forEach(row => row.addEventListener('click', () => select(staff.find(s => s.id === row.dataset.id))));
+    const cnt = el('inside-count'); if (cnt) cnt.textContent = insideList.length;
   }
   function select(s) { selected = s; if (s) s.bubble = null; updateUI(); playEffect(pickSound(soundBank.mouse), 0.07); if (s) { const g=s.gender==='f'?'Kadın':'Erkek'; const age=s.age?(', '+s.age+' yaş'):''; const msg=s.name+' | '+s.role+' | '+g+age; toast(msg); } }
   function normalizeRoomRefs(){
@@ -1872,18 +1975,19 @@
         if (gameMinutes - lastNeedDecayAt >= 30) {
           lastNeedDecayAt = gameMinutes;
           staff.forEach(s => {
-            if (s.boarded) return;
+            if (s.boarded || s.pooled || s.poolExit) return;
             if (!s.needs) s.needs = { coffee:100, hunger:100, energy:100 };
             s.needs.coffee = clampNeed(s.needs.coffee - 10);
             s.needs.hunger = clampNeed(s.needs.hunger - 10);
             s.needs.energy = clampNeed(s.needs.energy - 10);
           });
         }
+        if (gameMinutes >= nextPatientSwapMin) { nextPatientSwapMin += 30; rotatePatients(); }
       }
-      staff.forEach(s => { updateNeeds(s, dt * speed); stepPerson(s, dt * speed); });
+      staff.forEach(s => { if (s.pooled) return; updateNeeds(s, dt * speed); stepPerson(s, dt * speed); });
       const nowMs = performance.now();
       staff.forEach(s => {
-        if (s.leaving || s.boarded) return;
+        if (s.leaving || s.boarded || s.pooled || s.poolExit) return;
         if (s.doing && nowMs >= s.actUntil) finishRoutine(s, nowMs);
         else if (s.doing === 'phone' && nowMs >= (s.nextTalk || 0)) {
           s.nextTalk = nowMs + 4600;
@@ -1892,13 +1996,10 @@
         }
         else if (!s.doing && !s.path.length && nowMs >= (s.nextDecision || 0)) startRoutine(s, nowMs);
       });
-      breakScheduler();
       updateChats(nowMs);
-      playRandomRecordedSound(nowMs);
-      playBackgroundAudioMix(nowMs);
-      playRandomVoiceWav(nowMs);
+      ensureAudioLoops(nowMs);
       updateCashier(nowMs);
-      updateBus(); updateCar(dt); updateWalkers(dt); updateEntrance(dt); actionSounds(now);
+      updateBus(); updateCar(dt); updateWalkers(dt); updateEntrance(dt);
     } else { staff.forEach(s => { s.animT += dt / 1000; }); }
     updateUI(); render(); requestAnimationFrame(tick);
   }
@@ -1983,9 +2084,57 @@
       a.play().catch(done);
     });
   }
-  function playFileQueued(path, volume){
-    voiceChain = voiceChain.then(() => playFile(path, volume)).catch(() => playFile(path, volume));
-    return voiceChain;
+  // ---- Ana ses kanali (anonslar + diyaloglar + sesler): tek sirada, ust uste binmez ----
+  const ANONS_WAVS = ['01_ziyaret_saatleri.wav','02_takilma_male_2.wav','03_sigara_yasagi.wav','04_mavi_kod.wav','05_randevu_hatirlatma.wav','06_sessizlik_uyarisi.wav','07_kayip_esya.wav','08_kan_bagisi_cagrisi.wav','09_acil_cikis.wav','10_eczane_calisma.wav','11_megafon_danisma_cagri.wav','12_megafon_arac_cagri.wav','01_duyuru_female_1.wav'];
+  const VOICE_WAVS = (() => { const out = []; for (const g of ['f', 'm']) { out.push(g + '_coffee.wav', g + '_hello.wav'); for (let i = 1; i <= 28; i++) out.push(g + '_l' + String(i).padStart(2, '0') + '.wav'); for (let i = 1; i <= 4; i++) out.push(g + '_p' + i + '.wav'); } return out; })();
+  let mainChain = Promise.resolve(), mainRunning = false, mainAudioEl = null, bgRunning = false, bgAudioEl = null;
+  function playMainFile(path, volume) {
+    const run = () => new Promise((resolve) => {
+      if (!audio.on) return resolve();
+      let done = false; const fin = () => { if (done) return; done = true; if (mainAudioEl === a) mainAudioEl = null; resolve(); };
+      const a = new Audio(path); a.volume = volume; mainAudioEl = a;
+      a.addEventListener('ended', fin, { once: true }); a.addEventListener('error', fin, { once: true });
+      a.play().catch(() => setTimeout(fin, 600));
+      setTimeout(fin, 22000);
+    });
+    mainChain = mainChain.then(run).catch(run);
+    return mainChain;
+  }
+  function playFileQueued(path, volume) { return playMainFile(path, volume); }
+  async function mainAudioLoop() {
+    if (mainRunning) return; mainRunning = true;
+    while (audio.started) {
+      if (!audio.on) { await new Promise(r => setTimeout(r, 900)); continue; }
+      if (window.__speechBusyUntil && performance.now() < window.__speechBusyUntil) { await new Promise(r => setTimeout(r, 400)); continue; }
+      const r = Math.random(); let path = null, vol = 0.6;
+      if (r < 0.30) { path = 'hastane_anonslari/' + ANONS_WAVS[Math.floor(Math.random() * ANONS_WAVS.length)]; vol = 0.62; }
+      else if (r < 0.76 && dialogueWavs.length) { path = dialogueWavs[Math.floor(Math.random() * dialogueWavs.length)]; vol = 0.58; }
+      else { path = 'hastane_anonslari/' + VOICE_WAVS[Math.floor(Math.random() * VOICE_WAVS.length)]; vol = 0.5; }
+      try { await playMainFile(path, vol); } catch (e) {}
+      await new Promise(r => setTimeout(r, 900 + Math.random() * 1600));
+    }
+    mainRunning = false;
+  }
+  async function bgAudioLoop() {
+    if (bgRunning) return; bgRunning = true;
+    while (audio.started) {
+      if (!audio.on) { await new Promise(r => setTimeout(r, 900)); continue; }
+      const name = allOfficeAudio[Math.floor(Math.random() * allOfficeAudio.length)];
+      await new Promise((resolve) => {
+        let done = false; const fin = () => { if (done) return; done = true; if (bgAudioEl === a) bgAudioEl = null; resolve(); };
+        const a = new Audio('assets/office/audio/' + name); a.volume = 0.05 + Math.random() * 0.045; bgAudioEl = a;
+        a.addEventListener('ended', fin, { once: true }); a.addEventListener('error', fin, { once: true });
+        a.play().catch(() => setTimeout(fin, 900));
+        setTimeout(fin, 22000);
+      });
+      await new Promise(r => setTimeout(r, 120 + Math.random() * 350));
+    }
+    bgRunning = false;
+  }
+  function ensureAudioLoops() {
+    if (!audio.started) { try { startAudio(); } catch (e) {} }
+    if (audio.started && !bgRunning) bgAudioLoop();
+    if (audio.started && !mainRunning) mainAudioLoop();
   }
   const pickSound = list => list[Math.floor(Math.random() * list.length)];
   function startAudio() {
@@ -1998,7 +2147,7 @@
     audio.clock.loop = true;
     audio.clock.volume = 0.035;
     if (audio.on) { audio.ambient.play().catch(() => {}); audio.clock.play().catch(() => {}); }
-    playEffect('pc_boot_chime', 0.15);
+    ensureAudioLoops();
   }
   document.addEventListener('pointerdown', startAudio, { once: true });
   // autoplay aciksa otomatik baslat
@@ -2158,25 +2307,45 @@
     if (hit && best < 40) { select(hit); }
     else { selected = null; updateUI(); }
   });
-  canvas.addEventListener('wheel', e => {
-    e.preventDefault();
-    const r = canvas.getBoundingClientRect();
-    const mx = (e.clientX - r.left) / r.width * canvas.width, my = (e.clientY - r.top) / r.height * canvas.height;
-    // world point under cursor (same convention as screenToWorld)
+  function applyZoomAt(mx, my, f) {
     const s0 = view.scale;
-    const wx = (mx - view.ox) / s0;
-    const wy = (my - view.oy) / s0;
-    cam.zoom = clamp(cam.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 1, 4);
+    const wx = (mx - view.ox) / s0, wy = (my - view.oy) / s0;
+    cam.zoom = clamp(cam.zoom * f, 1, 4);
     const s1 = fit.scale * cam.zoom;
-    // keep (wx,wy) under cursor after zoom
     const [b1x, b1y] = baseOffsets(s1);
     cam.px = mx - b1x - wx * s1;
     cam.py = my - b1y - wy * s1;
     clampCam();
+  }
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    const mx = (e.clientX - r.left) / r.width * canvas.width, my = (e.clientY - r.top) / r.height * canvas.height;
+    applyZoomAt(mx, my, e.deltaY < 0 ? 1.15 : 1 / 1.15);
   }, { passive: false });
   let drag = null;
+  // Coklu dokunma (pinch-zoom) destegi: fare tekerlegi gibi oyunu zoomlar, sayfayi degil
+  const activePointers = new Map();
+  let pinch = null, pinchUsed = false;
+  function pinchInfo() {
+    const pts = [...activePointers.values()];
+    if (pts.length < 2) return null;
+    const a = pts[0], b = pts[1];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    return { dist, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+  }
+  function startPinch() {
+    const info = pinchInfo(); if (!info) return;
+    const r = canvas.getBoundingClientRect();
+    const mx = (info.cx - r.left) / r.width * canvas.width, my = (info.cy - r.top) / r.height * canvas.height;
+    pinch = { dist: info.dist, zoom: cam.zoom, wx: (mx - view.ox) / view.scale, wy: (my - view.oy) / view.scale };
+    drag = null; pinchUsed = true;
+  }
   canvas.addEventListener('pointerdown', e => {
     startAudio();
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2) { startPinch(); try { canvas.setPointerCapture(e.pointerId); } catch {} return; }
+    if (activePointers.size > 2 || pinch) return;
     const rect = canvas.getBoundingClientRect();
     const devX = (e.clientX - rect.left) / rect.width * canvas.width;
     const devY = (e.clientY - rect.top) / rect.height * canvas.height;
@@ -2218,6 +2387,17 @@
     try { canvas.setPointerCapture(e.pointerId); } catch {}
   });
   canvas.addEventListener('pointermove', e => {
+    if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && activePointers.size >= 2) {
+      const info = pinchInfo(); if (!info) return;
+      const r = canvas.getBoundingClientRect();
+      const mx = (info.cx - r.left) / r.width * canvas.width, my = (info.cy - r.top) / r.height * canvas.height;
+      cam.zoom = clamp(pinch.zoom * (info.dist / pinch.dist), 1, 4);
+      const s1 = fit.scale * cam.zoom; const [b1x, b1y] = baseOffsets(s1);
+      cam.px = mx - b1x - pinch.wx * s1; cam.py = my - b1y - pinch.wy * s1;
+      clampCam();
+      return;
+    }
     if (edDragItem) {
       const rect = canvas.getBoundingClientRect();
       const devX = (e.clientX - rect.left) / rect.width * canvas.width;
@@ -2237,17 +2417,21 @@
     cam.px = drag.px + dx; cam.py = drag.py + dy;
     clampCam();
   });
-  canvas.addEventListener('pointerup', (e) => {
+  function endPointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) pinch = null;
     if (edDragItem) { edDragItem = null; edDragOff = null; saveLayout(); return; }
-    if(drag){
-      const moved = Math.hypot(e.clientX-drag.x, e.clientY-drag.y);
-      if(moved < 6 && !editMode){
+    if (drag && activePointers.size === 0 && !pinchUsed) {
+      const moved = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+      if (moved < 6 && !editMode) {
         const {hit,best}=pickAt(e.clientX,e.clientY);
         if(best<40 && hit) select(hit); else { selected=null; updateUI(); }
       }
     }
-    drag = null;
-  });
+    if (activePointers.size === 0) { drag = null; pinchUsed = false; }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
   el('pause').addEventListener('click', () => { paused = !paused; el('pause').textContent = paused ? '▶' : 'Ⅱ'; el('pause').title = paused ? 'Devam et' : 'Duraklat'; });
   const em = el('edit-mode'); if(em) em.addEventListener('click', toggleEditMode);
   document.querySelectorAll('[data-edtool]').forEach(b=> b.addEventListener('click', ()=>{ edAsset=null; buildEditPalette(); setEdTool(b.dataset.edtool); }));
@@ -2260,7 +2444,7 @@
   el('sound').addEventListener('click', () => {
     audio.on = !audio.on;
     el('sound').textContent = audio.on ? 'ğŸ”Š' : 'ğŸ”‡';
-    for (const a of [audio.ambient, audio.clock]) {
+    for (const a of [audio.ambient, audio.clock, bgAudioEl, mainAudioEl]) {
       if (!a) continue;
       if (audio.on) a.play().catch(() => {}); else a.pause();
     }
