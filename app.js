@@ -822,12 +822,13 @@
     // orada kalır; bu süre içinde yakındakilerle sohbet eder (proximityChats). Süre dolmadan yeni yürüyüş yok.
     if (gameMinutes < (s.stayUntilMin || 0)) { s.nextDecision = now + 350 + Math.random() * 400; return; }
     if (isPatient) {
-      // SOSYAL HASTALAR (waiting slotu, 5 kişi): ANA HOL / kapı önünde beklemezler; KANTİN OTURMA ALANI (lounge) ve
-      // MOLA ODASI arasında dönüşümlü takılır, koltukta 10-20 oyun dk kalıp sohbet eder, sonra diğerine geçerler.
-      if (s.social) { socialPatientStep(s, now); return; }
-      // Odalardaki diğer hastalar: sadece kendi odalarının içinde rastgele noktalara yavaşça dolaşır.
-      const homeRoom = s.room; const pr = rooms[homeRoom] || rooms.waiting; if (!pr) { s.nextDecision = now + 3000; return; }
-      if (s.atRoom !== homeRoom) { s.nextDecision = now + 400; return; }
+      // HASTA YOLCULUĞU: danışma -> doktor -> kantin/mola -> vezne -> çıkış (updatePatientJourney yönetir).
+      // Kantin/mola koltuğunda oturan veya danışma/vezne gibi bir yerde bekleyen hasta yerinden kalkmaz;
+      // yalnızca doktor odasındaki hasta odanın içinde yavaşça dolanır.
+      if (s.seat) { s.nextDecision = now + 900; return; }
+      if (s.pStage && s.pStage !== 'doctor') { s.nextDecision = now + 900 + Math.random() * 600; return; }
+      const homeRoom = (s.patientSlot != null && PATIENT_SLOTS[s.patientSlot] && PATIENT_SLOTS[s.patientSlot].kind === 'doctor') ? PATIENT_SLOTS[s.patientSlot].room : s.room;
+      const pr = rooms[homeRoom]; if (!pr || s.atRoom !== homeRoom) { s.nextDecision = now + 500; return; }
       s.walkMul = rand(0.46, 0.64);
       const pt = randomSpotInRoom(homeRoom, s.x, s.y, 42, 0.24, 0.26);
       if (!pt) { s.nextDecision = now + 800; return; }
@@ -841,7 +842,7 @@
     // MERVE (vezne / cashier): odasında dolaşır; ~60-90 oyun dk'da bir kantin oturma alanına kahveye gider,
     // ~8-12 sn kahve içer ve finishRoutine ile tekrar vezne odasına (cashier) döner. Rotasyona girmez.
     if (s.id === 'merve' && s.dutyRole === 'cashier' && gameMinutes >= (merveCoffeeAt || 0)) {
-      merveCoffeeAt = gameMinutes + 60 + Math.floor(Math.random() * 31);
+      merveCoffeeAt = gameMinutes + 180 + Math.floor(Math.random() * 40); // ~3-3.5 oyun saati (sık sık çıkmasın)
       s.pending = 'coffee'; s.destRoom = 'lounge'; s.seat = null; s.needAction = null;
       s.walkMul = rand(0.72, 0.86);
       s.bubble = { text: 'Kahve molası...', until: now + 3000 };
@@ -861,14 +862,18 @@
     if (s.pending === 'duty') {
       // Görevli olduğu odaya vardı (rotasyonla gelen personel veya lounge/mola'ya geçen sosyal hasta):
       // odada en az STAY_MIN oyun dakikası kalır, sonra dolanmaya/sohbete devam eder.
-      s.pending = null; s.doing = null; s.moving = false; s.walkMul = 0.42;
+      s.pending = null; s.doing = null; s.moving = false;
+      if (s.isPatientJourney) { s.walkMul = 0.55; s.state = rooms[s.room] ? rooms[s.room].name : s.state; onPatientStageArrive(s, now); return; }
+      s.walkMul = 0.42;
       s.state = rooms[s.room] ? rooms[s.room].name : s.state;
       s.stayUntilMin = gameMinutes + STAY_MIN;
       s.nextDecision = now + 150;
       return;
     }
     s.doing = s.pending; s.pending = null;
-    s.actUntil = now + (s.doing === 'work' ? rand(22000, 38000) : s.doing === 'coffee' ? rand(8000, 12000) : s.doing === 'phone' ? rand(14000, 22000) : s.doing==='sleep' ? 20000 : rand(16000, 28000));
+    // MERVE / herhangi bir karakter kahve içtiğinde Kahve barı %50 dolar (en fazla 100)
+    if (s.doing === 'coffee' && s.needs) s.needs.coffee = clampNeed((s.needs.coffee || 0) + 50);
+    s.actUntil = now + (s.doing === 'work' ? rand(22000, 38000) : s.doing === 'coffee' ? rand(4000, 6000) : s.doing === 'phone' ? rand(14000, 22000) : s.doing==='sleep' ? 20000 : rand(16000, 28000));
     if(s.doing==='sleep'){ s.sleepUntilMin = gameMinutes + 10; s.actUntil = now + 10*60*1000; s.bubble={text:'Uyuyor... (10 dk)', until: now+10000}; }
     if(s.doing==='coffee' && s.needAction==='hunger'){ s.bubble={text:'Yemek yiyor...', until: now+4000}; }
     s.nextTalk = now + 1200;
@@ -904,9 +909,9 @@
   }
   function finishRoutine(s, now) {
     if (s.seat && s.doing !== 'work') releaseSeat(s.seat);
-    if(s.needAction==='coffee') s.needs.coffee = 100;
-    if(s.needAction==='hunger' || s.needAction==='eat') s.needs.hunger = 100;
-    if(s.needAction==='energy' || s.doing==='sleep') s.needs.energy = 100;
+    if(s.needAction==='coffee') s.needs.coffee = clampNeed((s.needs.coffee||0) + 50);
+    if(s.needAction==='hunger' || s.needAction==='eat') s.needs.hunger = clampNeed((s.needs.hunger||0) + 50);
+    if(s.needAction==='energy' || s.doing==='sleep') s.needs.energy = clampNeed((s.needs.energy||0) + 50);
     s.needAction = null;
     s.doing = null; s.seat = null; s.bubble = null;
     routeNow(s, pathToRoom(s.atRoom, s.room, [rooms[s.room].x + 1.4, rooms[s.room].y + rooms[s.room].h - 1.1]));
@@ -1699,12 +1704,7 @@
     rf(rooms.cashier, [
       { s: 'sofa', dx: 1.9, dy: 2.35 }, { s: 'chairBlueFront', dx: 0.35, dy: 2.45 }
     ]);
-    // koridor süsleri
-    const cor = { x: PGX(247.62) / TILE, y: PGY(658.38) / TILE };
-    rf(cor, [
-      { s: 'plant_small', dx: 0.3, dy: 0.8 }, { s: 'water_dispenser', dx: 2.15, dy: 2.2 }, { s: 'plant_small', dx: 2.2, dy: 6.2 },
-      { s: 'clock', dx: 1.2, dy: 0.2 }, { s: 'plant_small', dx: 1.1, dy: 12.0 }
-    ]);
+    // (Sol taraftaki dikey yol/koridor üzerindeki eşyalar kaldırıldı; yerine aşağıda 5 sıra park halinde araç konuldu.)
   }
   function extraSprites() {}
   // Özel düzende kayıtlı eşyalar (editör sırası = çizim sırası). Desteklenen türler:
@@ -1777,8 +1777,18 @@
     return '#3f4348';
   }
   const parked = [['#5b7fa8', 16.6], ['#6fa06a', 18.7], ['#c9b06a', 20.8], ['#b9503f', 22.9]];
+  // Sol taraftaki dikey yol (koridor) üzerinde 5 sıra park halinde araç: aşağı doğru eşit aralıklarla.
+  const corridorCars = (() => {
+    const cx = (PGX(247.62) + PGX(292.26)) / 2;       // koridorun tam ortası
+    const y0 = PGY(658.38) + 86, y1 = PGY(381.18) - 74; // üstten alta eşit aralık
+    const cols = ['#5b7fa8', '#6fa06a', '#c9b06a', '#b9503f', '#5b7fa8'];
+    const out = [];
+    for (let i = 0; i < 5; i++) out.push([cols[i], cx, y0 + (y1 - y0) * i / 4]);
+    return out;
+  })();
   function vehicles() {
     for (const [color, tx] of parked) drawCar(tx * TILE, 33.25 * TILE, false, color);
+    for (const [color, cx, cy] of corridorCars) drawCar(cx - 24, cy - 12, false, color); // sol yolda 5 sıra araç
     if (car.active) {
       const w = car.vertical ? 25 : 48, h = car.vertical ? 48 : 25;
       drawCar(car.x - w / 2, car.y - h / 2, car.vertical, car.color);
@@ -1896,7 +1906,7 @@
       let hy = s.y - 40;
       if (selected === s) hy = s.y - 119; // seçim kartı s.y-110..s.y-38 arasında; kalp onun üstünde
       else if (showBubble) { const bl = Math.max(1, Math.min(2, wrapText(s.bubble.text, 120, 7).length)); hy = (s.y - 46) - (bl * 10 + 8) / 2 - 9; }
-      drawHeart(s.x, hy, 0.95, animTime()); // olcek: 0.95 -> ~13px genislik (r dogrudan canvas scale)
+      drawHeart(s.x, hy, 1.28, animTime()); // olcek: 1.28 -> ~17px genislik (biraz daha buyuk kalp)
     }
   }
   // Canvas path ile pembe kalp: iki üst lob + alt sivri uç, koyu dış hat, #e8436f dolgu, hafif nabız.
@@ -2170,33 +2180,37 @@
   // Danışman rol adı personel listesinde görünsün (aktif 2 danışman)
   for (const id of ['okan', 'pers_2']) { const p = staff.find(x => x.id === id); if (p) p.role = 'Danışman'; }
   nextStaffRotateMin = gameMinutes + STAFF_ROTATE_MIN;
-  // Merve'nin kahve molası zamanlayıcısı (oyun dakikası): ~60-90 oyun dk'da bir kantine kahveye gidip veznesine döner.
-  merveCoffeeAt = gameMinutes + 45 + Math.floor(Math.random() * 30);
+  // Merve'nin kahve molası zamanlayıcısı (oyun dakikası): sık sık çıkmasın; ilk kahve ~2-2.5 saat sonra, sonra ~3 saatte bir.
+  merveCoffeeAt = gameMinutes + 110 + Math.floor(Math.random() * 60);
 
   // ==========================================================================
-  //  HASTA YERLEŞİMİ (ÖNEMLİ — ASLA UNUTMA!)
+  //  HASTA YOLCULUĞU (ÖNEMLİ — ASLA UNUTMA!)
   //  --------------------------------------------------------------------------
-  //  HER ZAMAN SABİT SAYIDA HASTA (toplam 10):
-  //   • ANA HOL · BEKLEME (waiting) : 5 SOSYAL hasta — ANA HOL / kapı önünde beklemezler!
-  //       KANTİN OTURMA ALANI (lounge) ↔ MOLA ODASI (mola) arasında dönüşümlü takılırlar; koltuk/masa çevresinde
-  //       10-20 oyun dakikası kalıp sohbet eder, sonra diğerine geçerler. Aynı anda ~2-3'ü mola'da, 2-3'ü lounge'da;
-  //       mola'da her zaman 1-5 kişi bulunur, koltuklar çakışmaz.
-  //   • GÖRÜŞME ODASI     : 2 hasta  (kendi odasında)
-  //   • PSİKİYATRİ        : 1 hasta  (kendi odasında)
-  //   • NÖROLOJİ          : 1 hasta  (kendi odasında)
-  //   • MUAYENE ODASI 02  : 1 hasta  (kendi odasında)
-  //  Odalardaki hastalar kendi odalarının içinde rastgele noktalara yavaşça dolaşır (varışta STAY_MIN=10 dk sabit + sohbet).
-  //  HER 30 OYUN DAKİKASINDA: her hasta odasına dışarıdan YENİ bir hasta girer; yeni hasta varınca eski hasta çıkıp gider.
-  //  Hasta kadrosu (slot sayıları) hiçbir zaman eksilmez.
+  //  Hastaneye gelen hasta EN AZ 1 SAATTEN FAZLA (> 60 oyun dakikası) kalır ve şu sırayı izler:
+  //    1) DANIŞMA (reception)  : danışmaya uğrar, birkaç dakika bekler
+  //    2) DOKTOR               : psikiyatri / nöroloji / muayene2 / görüşme odası (2) — birinde muayene olur
+  //    3) KANTİN               : kantin oturma alanı veya mola odasında oturur, yemek yer + kahve içer
+  //                              (Tokluk +50, Kahve +50 — barlar %50 dolar)
+  //    4) VEZNE (cashier)      : ödeme için vezneye uğrar
+  //    5) ÇIKIŞ                : ana kapıdan çıkıp hastaneden ayrılır
+  //  HER ZAMAN 10 hasta içeridedir: 5'i doktor odalarında (psikiyatri 1, nöroloji 1, muayene 1, görüşme 2),
+  //  5'i de bu yolculuğun diğer aşamalarındadır (danışma / kantin-mola / vezne / giriş-çıkış).
+  //  Doktor odasındaki hastanın muayenesi bitince yerine danışmadan yeni bir hasta girer (eski hasta
+  //  kantine geçer); odalardaki hasta sayısı hiçbir zaman eksilmez. Vezne bitince hasta çıkar, yerine
+  //  dışarıdan yeni hasta girer. Böylece toplam hasta sayısı hep 10 (personel 15 + hasta 10 = 25 kişi).
   // ==========================================================================
   const patientPool = staff.filter(s => /^hasta/.test(s.id));
   const PATIENT_SLOTS = [];
-  for (const [roomKey, count] of [['waiting', 5], ['consult', 2], ['psychiatry', 1], ['neurology', 1], ['muayene2', 1]]) {
-    for (let i = 0; i < count; i++) PATIENT_SLOTS.push({ room: roomKey, i });
-  }
+  for (const roomKey of ['psychiatry', 'neurology', 'muayene2', 'consult', 'consult']) PATIENT_SLOTS.push({ kind: 'doctor', room: roomKey });
+  for (let i = 5; i < 10; i++) PATIENT_SLOTS.push({ kind: 'pipeline', room: null });
+  const P_RECEPTION_MIN = 4;     // danışmada ilk kayıt (oyun dk) — sonra doktor sırası bekler
+  const P_CANTEEN_MIN = 20;      // kantin/mola oturma, yemek + kahve, sohbet (oyun dk)
+  const P_CASHIER_MIN = 2;       // vezne işlemi (oyun dk) — toplam süre 1 saati geçene kadar bekler
+  const P_MIN_STAY = 62;         // hastanede en az 1 saatten fazla kalma (oyun dk > 60)
   const activePatients = new Set();
-  const slotPatient = new Array(PATIENT_SLOTS.length).fill(null);
-  const patientRotCursor = {};
+  const slotPatient = new Array(PATIENT_SLOTS.length).fill(null); // 0..4 doktor odaları, 5..9 yolculuk slotları
+  const slotNeedsReplacement = [false, false, false, false, false];
+  const slotIncoming = [null, null, null, null, null];
   let patientCursor = 0;
   function pickNextPatient() {
     const n = patientPool.length;
@@ -2204,147 +2218,194 @@
     return null;
   }
   function resetPatient(p) {
-    if (p.seat) { releaseSeat(p.seat); p.seat = null; }
     p.pooled = false; p.poolExit = false; p.leaving = false; p.boarded = false; p.returning = false;
-    p.duty = null; p.doing = null; p.pending = null; p.seat = null; p.bubble = null; p.needAction = null; p.sleepUntilMin = 0; p.relieves = null; p.patientIncoming = null;
-    p.chatBusy = false; p.dir = 'down'; p.moving = false; p.nextNeedDropMin = gameMinutes + 30; p.social = false; p.stayUntilMin = 0;
+    p.duty = null; p.dutyRole = null; p.doing = null; p.pending = null; p.seat = null; p.bubble = null; p.needAction = null; p.sleepUntilMin = 0;
+    p.holding = false; p.relieves = null; p.patientIncoming = null; p.social = false;
+    p.chatBusy = false; p.dir = 'down'; p.moving = false; p.molaHold = false;
+    if (!p.needs) p.needs = { coffee: 100, hunger: 100, energy: 100 };
+    p.walkMul = 0.55;
   }
-  // ---- SOSYAL HASTALAR (waiting 5): lounge ↔ mola; koltuklar tekil, mola 1-5 kuralı korunur ----
-  function socialCount(roomKey, exclude) {
-    return staff.filter(s => s.social && s !== exclude && !s.pooled && !s.boarded && !s.poolExit && s.room === roomKey).length;
+  // Dışarıdan ana kapıdan girip hedefe (danışma vb.) yürür
+  function walkInTo(p, destRoom, spot, stage) {
+    p.room = destRoom; p.destRoom = destRoom; p.dutyRoom = destRoom; p.pStage = stage; p.pending = 'duty'; p.atRoom = 'hall';
+    p.walkMul = rand(1.1, 1.3);
+    p.x = 13.5 * TILE + rand(-16, 16); p.y = 34.05 * TILE + rand(0, 8);
+    const toSpot = pathToRoom('waiting', destRoom, [spot[0] / TILE, spot[1] / TILE]);
+    routeNow(p, [{ x: 13.5 * TILE, y: 33.2 * TILE }, { x: 13.5 * TILE, y: 31.4 * TILE }, ...toSpot]);
+    activePatients.add(p.id);
   }
-  // Yeni gelen / başlangıç sosyal hastası için hedef: ~2-3 mola, ~2-3 lounge (mola 1..5 aralığında kalır).
-  function socialPickDestForNew() {
-    const molaN = socialCount('mola'), loungeN = socialCount('lounge');
-    if (molaN < 2 && molaN <= loungeN) return 'mola';
-    if (loungeN < 2) return 'lounge';
-    if (molaN < 1) return 'mola';
-    if (molaN >= 4) return 'lounge';
-    return Math.random() < 0.5 ? 'mola' : 'lounge';
+  // Yeni hasta: yolculuk slotuna (5..9) yerleşir, önce DANIŞMA'ya uğrar
+  function enterPatient(slotIdx) {
+    const p = pickNextPatient(); if (!p) return false;
+    resetPatient(p);
+    p.pipelineSlot = slotIdx; p.patientSlot = slotIdx; p.arrivedAtMin = gameMinutes; p.isPatientJourney = true;
+    p.pStage = 'enter'; p.stageUntil = gameMinutes;
+    const spot = freePosInRoom('reception');
+    walkInTo(p, 'reception', spot, 'enter');
+    slotPatient[slotIdx] = p;
+    return true;
   }
-  // Sosyal hastayı dışarıdan (ana giriş) doğrudan lounge veya mola'daki koltuğuna yürütür (ANA HOL'de beklemez).
-  function startSocialPatientWalkIn(p) {
-    let dest = socialPickDestForNew();
+  // Doktor odası slotuna doğrudan yerleşik hasta (başlangıç)
+  function placeDoctorPatient(slotIdx, p, waitMin) {
+    resetPatient(p);
+    const roomKey = PATIENT_SLOTS[slotIdx].room;
+    p.pipelineSlot = null; p.patientSlot = slotIdx; p.arrivedAtMin = gameMinutes - 30; p.isPatientJourney = true;
+    p.pStage = 'doctor'; p.stageUntil = gameMinutes + waitMin; p.room = roomKey; p.dutyRoom = roomKey; p.destRoom = roomKey;
+    const pos = freePosInRoom(roomKey); p.x = pos[0]; p.y = pos[1]; p.atRoom = roomKey; p.path = []; p.walkMul = rand(0.46, 0.6);
+    p.stayUntilMin = gameMinutes + STAY_MIN; p.nextDecision = performance.now() + rand(700, 2400);
+    activePatients.add(p.id); slotPatient[slotIdx] = p;
+  }
+  // Kantin/mola için koltuk seç: mola odasında HER ZAMAN en az 1 (en fazla 5) oturan hasta olsun
+  function pickCanteenSeat(oldP) {
+    const canteenFolks = staff.filter(x => x !== oldP && x.isPatientJourney && !x.pooled && !x.patientIncoming && (x.pStage === 'canteen' || x.pStage === 'toCanteen') && (x.room === 'mola' || x.atRoom === 'mola'));
+    const nearMola = canteenFolks.length;
+    const holdNeeded = staff.some(x => x.molaHold && x.pStage === 'canteen'); // mola'da tek kalan hasta çıkmak için yerine birini bekliyor
+    let dest;
+    if (nearMola < 1 || (holdNeeded && nearMola < 2)) dest = 'mola'; // mola odası HER ZAMAN dolu (en az 1, en fazla 5)
+    else if (nearMola >= 4) dest = 'lounge';
+    else dest = Math.random() < 0.5 ? 'mola' : 'lounge';
     let spot = pickSeatSpot(dest);
     if (!spot) { dest = dest === 'mola' ? 'lounge' : 'mola'; spot = pickSeatSpot(dest); }
-    if (!spot) spot = [rooms.mola.x + 2, rooms.mola.y + 2];
-    p.social = true; p.room = dest; p.destRoom = dest; p.dutyRoom = 'waiting'; p.seat = spot;
-    p.atRoom = 'hall'; p.walkMul = rand(1.15, 1.3);
-    p.x = 13.5 * TILE + rand(-16, 16); p.y = 34.05 * TILE + rand(0, 8);
-    routeNow(p, [{ x: 13.5 * TILE, y: 33.2 * TILE }, { x: 13.5 * TILE, y: 31.4 * TILE }, { x: spot[0] * TILE, y: spot[1] * TILE }]);
-    activePatients.add(p.id);
+    if (!spot) { dest = 'lounge'; spot = [rooms.lounge.x + rand(1.2, 5.5), rooms.lounge.y + rand(1.5, 3.6)]; }
+    return { dest, spot };
   }
-  // Sosyal hasta bir koltukta STAY_MIN (10 oyun dk) kalıp sohbet eder; süre dolunca lounge ↔ mola arasında geçer.
-  // Mola'da tek başına kalan hasta ayrılmaz (mola her zaman 1-5 kişi); lounge'da mola 3+ ise o da biraz daha kalır.
-  function socialPatientStep(s, now) {
-    const cur = s.atRoom;
-    if (cur !== 'lounge' && cur !== 'mola') { s.nextDecision = now + 800; return; }
-    // Mola'da fiziksel olarak oturan (yolda olmayan) başka sosyal hasta var mı? Mola asla boş kalmaz.
-    const othersAtMola = staff.filter(x => x !== s && x.social && !x.pooled && !x.boarded && !x.poolExit && x.atRoom === 'mola' && x.pending !== 'duty').length;
-    const assignedMola = socialCount('mola', s); // mola'da veya mola'ya gidiyor (room === 'mola')
-    let dest = null;
-    if (cur === 'mola') dest = othersAtMola >= 1 ? 'lounge' : null; // mola'da tek başınaysa ayrılma
-    else {
-      if (assignedMola < 2) dest = 'mola';
-      else if (assignedMola >= 3) dest = null;  // mola yeterince dolu; lounge'da biraz daha kal
-      else dest = Math.random() < 0.5 ? 'mola' : null;
+  // Doktor odasındaki hastanın muayenesi bitti -> kantin/mola'ya gönder (koltuk ayır)
+  function sendPatientToCanteen(old) {
+    clearPatientTravel(old);
+    const cs = pickCanteenSeat(old);
+    old.pStage = 'toCanteen'; old.room = cs.dest; old.destRoom = cs.dest; old.seat = cs.spot; old.pending = 'duty';
+    old.walkMul = rand(1.1, 1.3);
+    routeNow(old, pathToRoom(old.atRoom || old.room, cs.dest, cs.spot));
+  }
+  function clearPatientTravel(p) {
+    if (p.chatBusy) { try { stopChat(p); } catch (e) {} }
+    p.pending = null; p.doing = null; p.returning = false; p.path = []; p.moving = false; p.chatBusy = false; p.relieves = null; p.patientIncoming = null;
+  }
+  // Yolculuk aşaması varışları (pending 'duty' -> arriveRoutine duty dalından çağrılır)
+  function onPatientStageArrive(p, now) {
+    p.stayUntilMin = gameMinutes + STAY_MIN; p.nextDecision = now + 300;
+    if (p.pStage === 'enter') { p.pStage = 'reception'; p.stageUntil = gameMinutes + P_RECEPTION_MIN + Math.floor(Math.random() * 4); p.bubble = { text: 'Danışmaya uğradı...', until: now + 2500 }; }
+    else if (p.pStage === 'toCanteen') {
+      p.pStage = 'canteen'; p.stageUntil = gameMinutes + P_CANTEEN_MIN + Math.floor(Math.random() * 5);
+      // Yemek yedi + kahve içti -> Tokluk ve Kahve barları %50 dolar (en fazla 100)
+      p.needs.hunger = clampNeed((p.needs.hunger || 0) + 50);
+      p.needs.coffee = clampNeed((p.needs.coffee || 0) + 50);
+      p.needs.energy = clampNeed((p.needs.energy || 0) + 50);
+      p.bubble = { text: 'Yemek yiyor, kahve içiyor...', until: now + 4000 };
+      playEffect('kahve_makinesi', 0.045);
     }
-    if (!dest) { s.stayUntilMin = gameMinutes + 6 + Math.floor(Math.random() * 6); s.nextDecision = now + 600; return; }
-    const oldSeat = s.seat;
-    if (oldSeat) { releaseSeat(oldSeat); s.seat = null; }
-    const spot = pickSeatSpot(dest);
-    if (!spot) { s.seat = oldSeat; s.stayUntilMin = gameMinutes + 6; s.nextDecision = now + 600; return; } // hedefte boş koltuk yok: kal
-    s.seat = spot; s.room = dest; s.destRoom = dest; s.pending = 'duty'; s.walkMul = rand(1.2, 1.4);
-    routeNow(s, pathToRoom(cur, dest, spot));
-    s.nextDecision = now + 600;
+    else if (p.pStage === 'toCashier') {
+      p.pStage = 'cashier'; p.seat = null;
+      p.stageUntil = Math.max(gameMinutes + P_CASHIER_MIN + Math.floor(Math.random() * 3), (p.arrivedAtMin || gameMinutes) + P_MIN_STAY);
+      p.bubble = { text: 'Veznede ödeme yapıyor...', until: now + 2500 };
+    }
   }
-  // Dışarıdan ana girişten gelip odadaki yerine yürür (odalardaki hastalar: consult / psychiatry / neurology / muayene2).
-  // Rota navigasyonla doğrudan hedef koltuğa/noktaya çizilir (bekleme salonu kapısından gereksiz tur atılmaz).
-  function startPatientWalkIn(p, roomKey, pos) {
-    p.atRoom = 'hall'; p.dutyRoom = roomKey; p.room = roomKey;
-    p.x = 13.5 * TILE + rand(-16, 16); p.y = 34.05 * TILE + rand(0, 8);
-    routeNow(p, [{ x: 13.5 * TILE, y: 33.2 * TILE }, { x: 13.5 * TILE, y: 31.4 * TILE }, { x: pos[0], y: pos[1] }]);
-    activePatients.add(p.id);
-  }
-  function placePatient(slotIdx, fresh) {
-    const slot = PATIENT_SLOTS[slotIdx]; if (!slot) return;
-    const p = pickNextPatient(); if (!p) return;
-    resetPatient(p);
-    const roomKey = slot.room; p.dutyRoom = roomKey; p.room = roomKey; p.patientSlot = slotIdx;
-    if (roomKey === 'waiting') {
-      if (fresh) { startSocialPatientWalkIn(p); }
-      else {
-        // Başlangıç: sosyal hasta doğrudan lounge/mola koltuğunda (ANA HOL boş kalır)
-        let dest = socialPickDestForNew(); let spot = pickSeatSpot(dest);
-        if (!spot) { dest = dest === 'mola' ? 'lounge' : 'mola'; spot = pickSeatSpot(dest); }
-        if (!spot) spot = [rooms.mola.x + 2, rooms.mola.y + 2];
-        p.social = true; p.seat = spot; p.room = dest; p.destRoom = dest; p.dutyRoom = 'waiting';
-        p.x = spot[0] * TILE; p.y = spot[1] * TILE; p.atRoom = dest; p.path = []; p.walkMul = 0.55;
-        activePatients.add(p.id);
-      }
-    } else {
+  // Danışmada işi biten hastayı, muayenesi bitip yeni hasta bekleyen doktor odasına gönderir.
+  // Yeni hasta odaya varınca eski hasta kantine geçer (oda hastasız kalmaz).
+  function tryAssignDoctor(p, now) {
+    if (p.pStage !== 'waitDoctor' || p.pending || p.path.length) return;
+    for (let i = 0; i < 5; i++) {
+      if (!slotNeedsReplacement[i] || slotIncoming[i]) continue;
+      const old = slotPatient[i]; if (!old) continue;
+      const roomKey = PATIENT_SLOTS[i].room;
+      slotNeedsReplacement[i] = false; slotIncoming[i] = p;
+      p.pStage = 'toDoctor'; p.doctorSlot = i; p.relieves = old; p.patientIncoming = i;
+      p.room = roomKey; p.destRoom = roomKey; p.dutyRoom = roomKey; p.pending = null; p.walkMul = rand(1.12, 1.32);
       const pos = freePosInRoom(roomKey);
-      if (fresh) { p.walkMul = rand(1.15, 1.35); startPatientWalkIn(p, roomKey, pos); }
-      else { p.walkMul = rand(0.46, 0.6); p.x = pos[0]; p.y = pos[1]; p.atRoom = roomKey; p.path = []; activePatients.add(p.id); }
+      routeNow(p, pathToRoom(p.atRoom || 'reception', roomKey, [pos[0] / TILE, pos[1] / TILE]));
+      return;
     }
-    if (!fresh) p.stayUntilMin = gameMinutes + STAY_MIN; // başlangıçta yerleşik hastalar hemen yürümesin (sabit kalma + sohbet)
-    p.nextDecision = performance.now() + rand(700, 2400);
-    slotPatient[slotIdx] = p;
   }
-  // 30 dakikada bir: odaya yeni hasta yürüyerek girer; odaya varınca eski hasta taburcu olur.
-  function replacePatient(slotIdx) {
-    const slot = PATIENT_SLOTS[slotIdx]; if (!slot) return;
-    const old = slotPatient[slotIdx];
-    const p = pickNextPatient(); if (!p) return;
-    resetPatient(p);
-    const roomKey = slot.room; p.room = roomKey; p.patientSlot = null; p.patientIncoming = slotIdx;
-    p.relieves = old || null;
-    if (roomKey === 'waiting') { startSocialPatientWalkIn(p); }
-    else {
-      p.dutyRoom = roomKey; p.walkMul = rand(1.15, 1.35);
-      const pos = freePosInRoom(roomKey);
-      startPatientWalkIn(p, roomKey, pos);
-    }
-    p.nextDecision = performance.now() + rand(700, 2400);
-  }
+  // Yeni hasta doktor odasına vardı: slot takası (yeni hasta doktor slotu, eski hasta kantin yolculuğu)
   function finalizePatientArrival(p) {
     const idx = p.patientIncoming; if (idx == null) return;
-    // Slotun O ANKİ sahibi eski hastadır (yolculuk 30 dk'lık turu aşsa bile zincirleme gelişte doğru kişi taburcu edilir).
-    const old = slotPatient[idx];
-    p.patientIncoming = null; p.relieves = null; p.patientSlot = idx; p.walkMul = 0.55;
-    slotPatient[idx] = p;
+    const old = p.relieves; const pipeSlot = p.pipelineSlot;
+    p.patientIncoming = null; p.relieves = null; p.walkMul = rand(0.46, 0.6);
+    p.patientSlot = idx; p.pipelineSlot = null; p.pStage = 'doctor';
+    p.stageUntil = gameMinutes + 30 + Math.floor(Math.random() * 7);
+    slotIncoming[idx] = null; slotPatient[idx] = p;
     if (old && old !== p) {
-      if (old.patientSlot === idx) old.patientSlot = null;
-      removePatientObj(old);   // eski hasta artik kapidan cikabilir
-    }
+      if (pipeSlot != null) { old.patientSlot = pipeSlot; old.pipelineSlot = pipeSlot; slotPatient[pipeSlot] = old; }
+      activePatients.add(old.id);
+      sendPatientToCanteen(old);
+    } else if (pipeSlot != null) { slotPatient[pipeSlot] = null; enterPatient(pipeSlot); }
   }
-  function removePatientObj(p) {
-    if (!p) return;
-    const idx = p.patientSlot; if (idx != null && slotPatient[idx] === p) slotPatient[idx] = null;
-    p.patientSlot = null; p.patientIncoming = null; p.relieves = null;
+  // Vezne işlemi biten hasta hastaneden çıkar; boşalan yolculuk slotuna yeni hasta girer.
+  function exitPatient(p) {
+    const slotIdx = p.patientSlot;
+    clearPatientTravel(p);
     activePatients.delete(p.id);
-    stopChat(p);
-    if (p.seat) { releaseSeat(p.seat); p.seat = null; }
-    p.poolExit = true; p.pending = null; p.doing = null; p.returning = false; p.needAction = null; p.bubble = null; p.chatBusy = false; p.walkMul = 1.25;
-    // Odasından/hollükten doğrudan ana girişe (navigasyonla kapılardan) ve dışarı
-    routeNow(p, [{ x: 13.5 * TILE, y: 31.2 * TILE }, { x: 13.5 * TILE, y: 33.4 * TILE }, { x: 13.5 * TILE, y: 34.05 * TILE }]);
+    p.patientSlot = null; p.pipelineSlot = null; p.pStage = 'exit'; p.poolExit = true; p.walkMul = 1.1; p.state = 'Çıkışta';
+    if (slotIdx != null) slotPatient[slotIdx] = null;
+    const from = (p.atRoom && rooms[p.atRoom]) ? p.atRoom : 'cashier';
+    const toExit = pathToRoom(from, 'waiting', [13.5, 31.2]);
+    routeNow(p, [...toExit, { x: 13.5 * TILE, y: 33.4 * TILE }, { x: 13.5 * TILE, y: 34.05 * TILE }]);
+    if (slotIdx != null) enterPatient(slotIdx);
   }
-  // Başlangıç: 10 hasta (5 sosyal: ~2-3 mola + ~2-3 lounge; 2 görüşme + 1 psikiyatri + 1 nöroloji + 1 muayene 02)
-  for (let i = 0; i < PATIENT_SLOTS.length; i++) placePatient(i, false);
-  let nextPatientSwapMin = gameMinutes + 30;
-  // Hasta değişimleri kapı önünde yığılmasın diye odalar sırayla (4 oyun dk arayla) yenilenir.
-  const patientReplaceQueue = [];
-  function rotatePatients() {
-    const byRoom = {};
-    PATIENT_SLOTS.forEach((sl, i) => { (byRoom[sl.room] = byRoom[sl.room] || []).push(i); });
-    let k = 0;
-    for (const [roomKey, idxs] of Object.entries(byRoom)) {
-      const c = (patientRotCursor[roomKey] = ((patientRotCursor[roomKey] == null ? -1 : patientRotCursor[roomKey]) + 1) % idxs.length);
-      patientReplaceQueue.push({ slotIdx: idxs[c], at: gameMinutes + k * 3 });
-      k++;
+  // Her karede çağrılır: hasta yolculuğu zamanlayıcıları (danışma -> doktor -> kantin -> vezne -> çıkış)
+  function updatePatientJourney(now) {
+    for (let i = 5; i < 10; i++) {
+      const p = slotPatient[i]; if (!p || p.pooled || p.poolExit) continue;
+      if (p.pending || p.path.length) continue;
+      if (p.pStage === 'reception') {
+        if (gameMinutes >= p.stageUntil) { p.pStage = 'waitDoctor'; tryAssignDoctor(p, now); }
+      } else if (p.pStage === 'waitDoctor') {
+        tryAssignDoctor(p, now);
+      } else if (p.pStage === 'canteen') {
+        if (gameMinutes >= p.stageUntil) {
+          // MOLA ODASI asla boş kalmaz: mola'da tek kalan hasta, yerine yeni bir hasta gelene kadar bekler.
+          if (p.room === 'mola' && p.atRoom === 'mola') {
+            const otherMola = staff.some(x => x !== p && x.isPatientJourney && !x.pooled && !x.patientIncoming && (x.pStage === 'canteen' || x.pStage === 'toCanteen') && (x.room === 'mola' || x.atRoom === 'mola'));
+            if (!otherMola) { p.molaHold = true; p.stageUntil = gameMinutes + 2; p.bubble = { text: 'Molada sohbet ediyor...', until: now + 3000 }; continue; }
+          }
+          p.molaHold = false;
+          clearPatientTravel(p);
+          p.seat = null; // koltuk serbest (takeSeat seat alanına bakar)
+          p.pStage = 'toCashier'; p.room = 'cashier'; p.destRoom = 'cashier';
+          p.pending = 'duty'; p.walkMul = rand(1.1, 1.28);
+          const spot = freePosInRoom('cashier');
+          routeNow(p, pathToRoom(p.atRoom || 'lounge', 'cashier', [spot[0] / TILE, spot[1] / TILE]));
+          p.bubble = { text: 'Vezneye gidiyor...', until: now + 2500 };
+        }
+      } else if (p.pStage === 'cashier') {
+        if (gameMinutes >= p.stageUntil) exitPatient(p);
+      }
     }
-    toast('30 dakika doldu: her odaya yeni hasta girdi, eski hasta taburcu oldu.');
+    // Doktor odalarındaki hastaların muayene bitişi
+    for (let i = 0; i < 5; i++) {
+      const p = slotPatient[i]; const sl = PATIENT_SLOTS[i]; if (!sl || sl.kind !== 'doctor' || !p) continue;
+      if (p.pStage === 'doctor' && !p.pending && !p.path.length && gameMinutes >= p.stageUntil && !slotIncoming[i]) {
+        p.pStage = 'waitReplacement'; slotNeedsReplacement[i] = true;
+      }
+    }
+    // Bekleyen (danışmada işi bitmiş) hasta varsa boşalan doktor slotlarına yerleştir
+    for (let i = 5; i < 10; i++) { const p = slotPatient[i]; if (p && p.pStage === 'waitDoctor') tryAssignDoctor(p, now); }
   }
+  // Başlangıç: doktor odalarına 5 hasta (muayene bitişleri kademeli), yolculuk slotlarına 5 hasta
+  (function initPatientJourney() {
+    for (let i = 0; i < 5; i++) { const p = pickNextPatient(); if (p) placeDoctorPatient(i, p, [5, 11, 17, 23, 29][i] + Math.floor(Math.random() * 3)); }
+    const stages = ['reception', 'reception', 'canteen', 'canteen', 'cashier'];
+    for (let k = 0; k < 5; k++) {
+      const slotIdx = 5 + k; const p = pickNextPatient(); if (!p) continue;
+      resetPatient(p);
+      p.pipelineSlot = slotIdx; p.patientSlot = slotIdx; p.isPatientJourney = true; p.arrivedAtMin = gameMinutes - 20;
+      const st = stages[k];
+      if (st === 'reception') {
+        p.pStage = 'reception'; p.stageUntil = gameMinutes + 2 + k * 2; p.room = 'reception'; p.dutyRoom = 'reception';
+        const pos = freePosInRoom('reception'); p.x = pos[0]; p.y = pos[1]; p.atRoom = 'reception'; p.path = []; p.walkMul = 0.55;
+      } else if (st === 'canteen') {
+        const cs = pickCanteenSeat(p); p.pStage = 'canteen'; p.stageUntil = gameMinutes + 3 + k * 2;
+        p.room = cs.dest; p.destRoom = cs.dest; p.seat = cs.spot; p.x = cs.spot[0] * TILE; p.y = cs.spot[1] * TILE; p.atRoom = cs.dest; p.path = [];
+      } else {
+        p.pStage = 'cashier'; p.stageUntil = gameMinutes + 3 + k * 2; p.room = 'cashier'; p.dutyRoom = 'cashier';
+        const pos = freePosInRoom('cashier'); p.x = pos[0]; p.y = pos[1]; p.atRoom = 'cashier'; p.path = []; p.walkMul = 0.55;
+      }
+      p.stayUntilMin = gameMinutes + STAY_MIN; p.nextDecision = performance.now() + rand(700, 2400);
+      activePatients.add(p.id); slotPatient[slotIdx] = p;
+    }
+  })();
+  let nextPatientSwapMin = Infinity; // (eski 30 dk'lık zorunlu değişim kaldırıldı; hasta akışı artık yolculukla yürür)
+  function rotatePatients() { /* hasta değişimi yolculuk akışıyla (updatePatientJourney) yapılır */ }
   function toast(text) { const t = el('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
   function beginLeaving(s) {
     if (s.leaving || s.boarded) return;
@@ -2688,18 +2749,16 @@
       acc += dt * speed;
       while (acc >= 1000) {
         acc -= 1000; gameMinutes += GAME_MIN_PER_SEC; // 1x: 1 gercek sn = +2 oyun dk; 2x: +4; 4x: +8
-        while (gameMinutes - lastNeedDecayAt >= 30) {
-          lastNeedDecayAt += 30; // her 30 oyun dakikasinda bir %10 dusus (atlama olmaz)
+        while (gameMinutes - lastNeedDecayAt >= 180) {
+          lastNeedDecayAt += 180; // HER 3 OYUN SAATİNDE (180 dk) bir Kahve/Tokluk/Enerji barları %50 düşer
           staff.forEach(s => {
             if (s.boarded || s.pooled || s.poolExit || s.shuttleCommuter) return;
             if (!s.needs) s.needs = { coffee:100, hunger:100, energy:100 };
-            s.needs.coffee = clampNeed(s.needs.coffee - 10);
-            s.needs.hunger = clampNeed(s.needs.hunger - 10);
-            s.needs.energy = clampNeed(s.needs.energy - 10);
+            s.needs.coffee = clampNeed(s.needs.coffee - 50);
+            s.needs.hunger = clampNeed(s.needs.hunger - 50);
+            s.needs.energy = clampNeed(s.needs.energy - 50);
           });
         }
-        if (gameMinutes >= nextPatientSwapMin) { nextPatientSwapMin += 30; rotatePatients(); }
-        while (patientReplaceQueue.length && gameMinutes >= patientReplaceQueue[0].at) { const q = patientReplaceQueue.shift(); replacePatient(q.slotIdx); }
         if (gameMinutes >= nextStaffRotateMin) rotateStaffDuties();
       }
       // Ana personel + hasta döngüsü (servis yolcuları hariç; onlar updateCommuters ile yürür)
@@ -2715,6 +2774,7 @@
         }
         else if (!s.doing && !s.path.length && nowMs >= (s.nextDecision || 0)) startRoutine(s, nowMs);
       });
+      updatePatientJourney(nowMs); // hasta yolculuğu: danışma -> doktor -> kantin -> vezne -> çıkış
       updateCommuters(dt, nowMs); // servise yürüyen yedek personel + bariyer kapıları
       separatePeople();           // görünür karakterler üst üste binmesin (mola/sabit/hasta dahil)
       updateChats(nowMs);
