@@ -5,14 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#edf3f2" />
   <title>MT Beyin Hastanesi — Simülasyon</title>
-  <link rel="stylesheet" href="style.css?v=1798337231229" />
+  <link rel="stylesheet" href="style.css?v=1798337759281" />
 </head>
 <body>
   <main class="app-shell">
     <header class="topbar">
-      <a class="brand-logo-link" href="#" aria-label="Ana sayfa">
-        <img class="brand-logo" src="assets/mt-logo.jpg" alt="MT Beyin Hastanesi" />
-      </a>
+      <div class="topbar-left">
+        <a class="brand-logo-link" href="#" aria-label="Ana sayfa">
+          <img class="brand-logo" src="assets/mt-logo.png" alt="MT Beyin Hastanesi" />
+        </a>
+        <div class="clock-card"><span id="clock">--:--</span><small id="clock-day"></small></div>
+      </div>
       <div class="topbar-right">
         <span class="live"><i></i> SİMÜLASYON CANLI</span>
         <span class="date-pill" id="date-pill"></span>
@@ -21,20 +24,8 @@
 
     <section class="dashboard">
       <div class="scene-column">
-        <div class="scene-heading">
-          <div>
-            <p class="eyebrow">KAMPÜS GÖRÜNÜMÜ <span>·</span> TEK KAT</p>
-          </div>
-          <div class="clock-card"><span id="clock">--:--</span><small id="clock-day"></small></div>
-        </div>
-
         <div class="map-bar">
-          <div class="map-caption"><span class="pulse-dot"></span> KAMPÜS AÇIK <span class="caption-divider">|</span> TEK KATLI TEDAVİ MERKEZİ</div>
-          <div class="map-legend">
-            <span><i class="legend-person"></i> Personel</span>
-            <span><i class="legend-bus"></i> Personel servisi</span>
-            <span><i class="legend-exit"></i> Ana çıkış</span>
-          </div>
+          <div class="map-caption"><span class="pulse-dot"></span> KAMPÜS AÇIK</div>
         </div>
         <div class="canvas-frame" id="canvas-frame">
           <canvas id="world" aria-label="Tek katlı hastane, personel ve servis aracının simülasyon haritası"></canvas>
@@ -90,6 +81,6 @@
   <script src="layout.js"></script>
   <script src="hastane_diyaloglari/dialogue_manifest.js"></script>
   <script src="gemini-live.js"></script>
-  <script src="app.js?v=1798337284491"></script>
+  <script src="app.js?v=1798337759281"></script>
 </body>
 </html>
