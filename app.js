@@ -970,8 +970,30 @@
   //   • Diyalog: Hasta "Ne kadar ücret çıktı?" sorar → Merve her seferinde FARKLI bir fiyat söyler
   //     → hasta "Parayı ödedim." deyip (en az 1 saat kuralı da tamamsa) hastaneden çıkar.
   // ==========================================================================
+  // Vezne diyaloğu (tam metin): Merve (vezne görevlisi) <-> hasta, sırayla balonlarda gösterilir.
+  const CASHIER_SCRIPT = [
+    { who: 'merve',   text: 'Hoş geldiniz. Nasıl yardımcı olabilirim?', ms: 2600 },
+    { who: 'patient', text: 'Merhaba. Muayene ve kan tahlili ücretini ödemek için gelmiştim.', ms: 4200 },
+    { who: 'merve',   text: 'T.C. kimlik numaranız?', ms: 2200 },
+    { who: 'patient', dyn: 'tc', ms: 2200 },   // her seferinde farkli T.C. kimlik numarasi
+    { who: 'merve',   dyn: 'fee', ms: 2600 },  // her seferinde farkli ucret
+    { who: 'patient', text: 'Kart, temassız.', ms: 2200 },
+    { who: 'merve',   text: 'Tamam, makbuzunuz burada. Geçmiş olsun.', ms: 3400 }
+  ];
   const CASHIER_PRICES = [180, 225, 260, 310, 340, 395, 420, 460, 500, 540, 575, 610, 650, 700, 740, 790, 825, 870, 910, 950];
   let cashierLastPrice = 0, cashierService = null;
+  // Her vezne isleminde farkli 11 haneli T.C. kimlik numarasi (ilk hane 0 olmaz)
+  function cashierNewTC() {
+    let t = String(1 + Math.floor(Math.random() * 9));
+    for (let i = 0; i < 10; i++) t += String(Math.floor(Math.random() * 10));
+    return t;
+  }
+  // Ücret her seferinde farklı (bir önceki fiyatla aynı olmaz)
+  function cashierNewFee() {
+    let v = cashierLastPrice, tries = 0;
+    while (v === cashierLastPrice && tries++ < 60) v = CASHIER_PRICES[Math.floor(Math.random() * CASHIER_PRICES.length)];
+    cashierLastPrice = v; return v;
+  }
   function cashierSpotPatient() { return [rooms.cashier.x + 1.35, rooms.cashier.y + 2.62]; }
   function cashierSpotMerve() { return [rooms.cashier.x + 1.35, rooms.cashier.y + 1.78]; }
   function cashierNextPrice() {
@@ -1008,30 +1030,32 @@
       if (!cashierService) {
         const merveReady = merveHere && !merve.pending && !merve.path.length && Math.hypot(merve.x - mx, merve.y - my) < 14;
         const patReady = !waiting.path.length && !waiting.pending && Math.hypot(waiting.x - px, waiting.y - py) < 22;
-        if (merveReady && patReady) cashierService = { p: waiting, phase: 'ask', nextAt: now + 120 };
+        if (merveReady && patReady) cashierService = { p: waiting, phase: 'lines', idx: 0, nextAt: now + 140, tc: cashierNewTC(), fee: cashierNewFee() };
       }
       if (cashierService) {
         const p = cashierService.p;
-        if (now >= cashierService.nextAt) {
-          if (cashierService.phase === 'ask') {
-            // Hasta sorar; tam karsilikli dururlar
-            p.dir = 'up'; merve.dir = 'down';
-            p.bubble = { text: 'Ne kadar ücret çıktı?', until: now + 2500 };
-            cashierService.phase = 'answer'; cashierService.nextAt = now + 2600;
-          } else if (cashierService.phase === 'answer') {
-            const price = cashierNextPrice();
-            merve.dir = 'down';
-            merve.bubble = { text: price + ' lira ödeyeceksiniz.', until: now + 3200 };
-            cashierService.phase = 'paid'; cashierService.nextAt = now + 3300;
-          } else if (cashierService.phase === 'paid') {
-            p.dir = 'up';
-            p.bubble = { text: 'Parayı ödedim.', until: now + 2600 };
-            p.cashierPaid = true;
-            p.stageUntil = Math.max((p.arrivedAtMin || gameMinutes) + P_MIN_STAY, gameMinutes + 2); // en az 1 saat kurali korunur
-            cashierService.phase = 'done'; cashierService.nextAt = now + 2800;
-          } else if (cashierService.phase === 'done') {
-            if (now >= cashierService.nextAt || !p || p.pStage !== 'cashier' || p.pooled) cashierService = null;
+        if (cashierService.phase === 'lines') {
+          if (now >= cashierService.nextAt) {
+            const line = CASHIER_SCRIPT[cashierService.idx];
+            if (line) {
+              cashierService.idx++;
+              let text = line.text;
+              if (line.dyn === 'tc') text = cashierService.tc + '.';
+              else if (line.dyn === 'fee') text = cashierService.fee + ' TL, kart mı nakit mi?';
+              // Tam karsilikli bakis: hasta yukari (Merve'ye), Merve asagi (hastaya)
+              p.dir = 'up'; merve.dir = 'down';
+              if (line.who === 'merve') merve.bubble = { text, until: now + line.ms };
+              else p.bubble = { text, until: now + line.ms };
+              cashierService.nextAt = now + line.ms + 260;
+            } else {
+              // Son satir (Merve: "Tamam, makbuzunuz burada. Geçmiş olsun.") gosterildi: hasta odedi ve cikacak
+              p.cashierPaid = true;
+              p.stageUntil = Math.max((p.arrivedAtMin || gameMinutes) + P_MIN_STAY, gameMinutes + 2); // en az 1 saat kurali korunur
+              cashierService.phase = 'done'; cashierService.nextAt = now + 900;
+            }
           }
+        } else if (cashierService.phase === 'done') {
+          if (now >= cashierService.nextAt || !p || p.pStage !== 'cashier' || p.pooled) cashierService = null;
         }
       }
     }
@@ -1086,7 +1110,7 @@
       }).catch(() => { c.busy = false; c.next = performance.now() + 500; });
     }
   }
-  function wrapText(text, maxW, size) {
+  function wrapText(text, maxW, size, maxLines = 2) {
     ctx.font = 'bold ' + size + 'px monospace';
     const words = String(text).split(' '), lines = [];
     let line = '';
@@ -1095,10 +1119,10 @@
       if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
     }
     if (line) lines.push(line);
-    return lines.slice(0, 2);
+    return lines.slice(0, maxLines || 2);
   }
   function speechBubble(cx, cy, text) {
-    const size = 7, lines = wrapText(text, 120, size).slice(0,2);
+    const size = 7, lines = wrapText(text, 156, size, 4); // uzun vezne diyaloglari tam gorunsun (en fazla 4 satir)
     if (!lines.length) return;
     ctx.font = 'bold ' + size + 'px monospace';
     const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 12, h = lines.length * 10 + 8;
@@ -2042,7 +2066,7 @@
     if (s.id === 'merve') {
       let hy = s.y - 40;
       if (selected === s) hy = s.y - 119; // seçim kartı s.y-110..s.y-38 arasında; kalp onun üstünde
-      else if (showBubble) { const bl = Math.max(1, Math.min(2, wrapText(s.bubble.text, 120, 7).length)); hy = (s.y - 46) - (bl * 10 + 8) / 2 - 9; }
+      else if (showBubble) { const bl = Math.max(1, Math.min(4, wrapText(s.bubble.text, 156, 7, 4).length)); hy = (s.y - 46) - (bl * 10 + 8) / 2 - 9; }
       drawHeart(s.x, hy, 1.28, animTime()); // olcek: 1.28 -> ~17px genislik (biraz daha buyuk kalp)
     }
   }
