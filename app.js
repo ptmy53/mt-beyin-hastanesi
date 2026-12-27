@@ -16,7 +16,7 @@
     toilet:     Object.assign(PR(128.58, 539.58, 247.62, 579.18), { name: 'BAY-BAYAN TUVALET', floor: 'tile' }),
     lifts:      Object.assign(PR(128.58, 499.98, 247.62, 539.58), { name: 'ASANSÖRLER', sub: '3 adet asansör', floor: 'tile' }),
     admin:      Object.assign(PR(128.58, 420.78, 247.62, 499.98), { name: 'PERSONEL / İDARİ', sub: 'İdari işler ve arşiv · tek oda', floor: 'carpet' }),
-    support:    Object.assign(PR(128.58, 381.18, 247.62, 420.78), { name: 'DESTEK BİRİMİ', sub: 'Kayıt ve koordinasyon', floor: 'tile' }),
+    support:    Object.assign(PR(128.58, 381.18, 247.62, 420.78), { name: 'BAŞHEKİM ODASI', sub: 'Başhekim Kürşat Türkoğlu', floor: 'tile' }), // eski DESTEK BİRİMİ odası
     foyer:      Object.assign(PR(128.58, 262.38, 247.62, 381.18), { name: '', floor: 'tile' }),
     mola:       Object.assign(PR(345.06, 618.78, 463.86, 671.58), { name: 'MOLA ODASI', sub: 'Personel dinlenme alanı · kenarlarda koltuklar', floor: 'wood' }),
     bahce:      Object.assign(PR(292.26, 671.58, 463.86, 724.38), { name: 'BAHÇE', floor: 'tile' }),
@@ -66,17 +66,17 @@
     { id: 'ipek', name: 'İpek Sönmez', role: 'Hemşire', initials: 'İS', color: '#d77b8c', room: 'neurology', shift: 17 * 60, sheet: 'red', gender:'f', age:27, image:'assets/characters/hemsire.png' },
     { id: 'tolga', name: 'Tolga Erdem', role: 'Güvenlik', initials: 'TE', color: '#8a8f98', room: 'hall', shift: 17 * 60, gender:'m', age:34, image:'assets/characters/guvenlik.png' },
     { id: 'merve', name: 'Merve Yılmaz TÜRKOĞLU', role: 'Vezne Görevlisi', initials: 'MT', color: '#d98ab0', room: 'cashier', shift: 17 * 60, cashier: true, gender:'f', age:35, image:'assets/characters/danisma.png', pinned:true, spouse:'kursat', spouseName:'Kürşat Türkoğlu' },
-    // Kürşat Türkoğlu: 38 yaşında, hastanenin BAŞHEKİMİ; Merve Türkoğlu ile evli. Başhekim odası: PERSONEL / İDARİ (rotasyona girmez, odasında kalır).
-    { id: 'kursat', name: 'Kürşat Türkoğlu', role: 'Başhekim', initials: 'KT', color: '#3568a8', room: 'admin', shift: 17 * 60, gender:'m', age:38, image:'assets/characters/erkek_doktor.png', spouse:'merve', spouseName:'Merve Türkoğlu' },
+    // Kürşat Türkoğlu: 38 yaşında, hastanenin BAŞHEKİMİ; Merve Türkoğlu ile evli. Odası: BAŞHEKİM ODASI (eski destek birimi; rotasyona girmez, odasında kalır).
+    { id: 'kursat', name: 'Kürşat Türkoğlu', role: 'Başhekim', initials: 'KT', color: '#3568a8', room: 'support', shift: 17 * 60, gender:'m', age:38, image:'assets/characters/erkek_doktor.png', spouse:'merve', spouseName:'Merve Türkoğlu' },
     { id: 'zeynep', name: 'Zeynep Aksoy', role: 'Danışma Görevlisi', initials: 'ZA', color: '#c98fb5', room: 'reception', shift: 17 * 60, gender:'f', age:26, image:'assets/characters/gemini_danisma_walk.png' },
     { id: 'elif', name: 'Elif Kaya', role: 'Hemşire', initials: 'EK', color: '#e7a27a', room: 'muayene2', shift: 17 * 60, gender:'f', age:28, image:'assets/characters/hemsire_walk.png' },
     { id: 'gizem', name: 'Gizem Arslan', role: 'Danışma Görevlisi', initials: 'GA', color: '#b98fd5', room: 'reception', shift: 17 * 60, gender:'f', age:24, image:'assets/characters/danisma_walk.png' },
     { id: 'burak', name: 'Burak Çetin', role: 'Güvenlik', initials: 'BÇ', color: '#7f8fa6', room: 'hall', shift: 17 * 60, gender:'m', age:36, image:'assets/characters/guvenlik_walk.png' },
-    { id: 'hasta4', name: 'Hasan Yıldız', role: 'Hasta', initials: 'HY', color: '#8fc6a8', room: 'waiting', shift: 17 * 60, gender:'m', age:58, image:'assets/characters/hasta_1_walk.png' },
+    { id: 'hasta4', name: 'Hasan Yıldız', role: 'Hasta', initials: 'HY', color: '#8fc6a8', room: 'waiting', shift: 17 * 60, gender:'m', age:58, image:'assets/characters/erkekhasta1_walk.png' },
     { id: 'hasta5', name: 'Fatma Demir', role: 'Hasta', initials: 'FD', color: '#d9a0b8', room: 'waiting', shift: 17 * 60, gender:'f', age:49, image:'assets/characters/hasta_2_walk.png' },
-    { id: 'hasta1', name: 'Ahmet Hasta', role: 'Hasta', initials: 'AH', color: '#8fb6d8', room: 'waiting', shift: 17 * 60, gender:'m', age:52, image:'assets/characters/hasta_1.png' },
+    { id: 'hasta1', name: 'Ahmet Hasta', role: 'Hasta', initials: 'AH', color: '#8fb6d8', room: 'waiting', shift: 17 * 60, gender:'m', age:52, image:'assets/characters/erkekhasta2_walk.png' },
     { id: 'hasta2', name: 'Ayşe Hasta', role: 'Hasta', initials: 'AY', color: '#d8a6c8', room: 'waiting', shift: 17 * 60, gender:'f', age:46, image:'assets/characters/hasta_2.png' },
-    { id: 'hasta3', name: 'Mehmet Hasta', role: 'Hasta', initials: 'MH', color: '#a6c9d8', room: 'waiting', shift: 17 * 60, gender:'m', age:61, image:'assets/characters/hasta_3.png' },
+    { id: 'hasta3', name: 'Mehmet Hasta', role: 'Hasta', initials: 'MH', color: '#a6c9d8', room: 'waiting', shift: 17 * 60, gender:'m', age:61, image:'assets/characters/erkekhasta3_walk.png' },
     // Yeni erkek hasta karakterleri (erkekhasta1/2/3.gif -> 30 karelik yürüme sayfaları)
     { id: 'hasta36', name: 'Ege Yaman', role: 'Hasta', initials: 'EY', color: '#e08a5a', room: 'waiting', shift: 17 * 60, gender:'m', age:34, image:'assets/characters/erkekhasta1_walk.png' },
     { id: 'hasta37', name: 'Mert Tekin', role: 'Hasta', initials: 'MT', color: '#5f8fc4', room: 'waiting', shift: 17 * 60, gender:'m', age:41, image:'assets/characters/erkekhasta2_walk.png' },
@@ -97,11 +97,13 @@
     }
     for (let i = 1; i <= 10; i++) { const g = i % 2 ? 'm' : 'f'; mk('dok_' + i, 'Doktor', g, 'consult', g === 'f' ? 'assets/characters/hemsire.png' : 'assets/characters/erkek_doktor.png', 30 + (i * 3) % 20); }
     for (let i = 1; i <= 10; i++) { const g = i % 4 === 0 ? 'm' : 'f'; mk('hems_' + i, 'Hemşire', g, 'neurology', g === 'f' ? 'assets/characters/hemsire.png' : 'assets/characters/erkek_doktor.png', 24 + (i * 2) % 14); }
-    const pImgs = ['assets/characters/hasta_1.png', 'assets/characters/hasta_2.png', 'assets/characters/hasta_3.png'];
-    for (let i = 1; i <= 30; i++) { const g = i % 2 ? 'm' : 'f'; mk('hasta' + (i + 5), 'Hasta', g, 'waiting', pImgs[i % 3], 20 + (i * 5) % 55); }
+    // Cinsiyete uygun hasta sprite'lari: erkekler erkekhasta1/2/3_walk.png, kadinlar hasta_1_walk / hasta_2_walk / hasta_3.png
+    const pImgsM = ['assets/characters/erkekhasta1_walk.png', 'assets/characters/erkekhasta2_walk.png', 'assets/characters/erkekhasta3_walk.png'];
+    const pImgsF = ['assets/characters/hasta_1_walk.png', 'assets/characters/hasta_2_walk.png', 'assets/characters/hasta_3.png'];
+    for (let i = 1; i <= 30; i++) { const g = i % 2 ? 'm' : 'f'; mk('hasta' + (i + 5), 'Hasta', g, 'waiting', (g === 'f' ? pImgsF : pImgsM)[i % 3], 20 + (i * 5) % 55); }
     for (let i = 1; i <= 20; i++) { const g = i % 2 ? 'f' : 'm'; mk('pers_' + i, 'Personel', g, 'support', i % 2 ? 'assets/characters/danisma.png' : 'assets/characters/yonetici.png', 25 + (i * 3) % 20); }
     for (let i = 1; i <= 5; i++) mk('guv_' + i, 'Güvenlik', 'm', 'hall', 'assets/characters/guvenlik.png', 28 + (i * 3) % 15);
-    for (let i = 1; i <= 5; i++) { const g = i % 2 ? 'f' : 'm'; mk('yon_' + i, 'Yönetici', g, 'admin', 'assets/characters/yonetici.png', 35 + i * 2); }
+    for (let i = 1; i <= 5; i++) { const g = i % 2 ? 'f' : 'm'; mk('yon_' + i, 'Yönetici', g, 'admin', g === 'f' ? 'assets/characters/danisma.png' : 'assets/characters/yonetici.png', 35 + i * 2); }
   })();
   const BUILTIN_ROOMS = Object.fromEntries(Object.entries(rooms).map(([k, r]) => [k, { ...r }]));
   const BUILTIN_STAFF = staff.map(s => ({ ...s }));
@@ -860,6 +862,20 @@
     if (s.atRoom !== home) { sendStaffToRoom(s, home, s.dutyRole || 'staff', 1.1, now); return; }
     // MERVE (vezne / cashier): hasta vezneye geldiyse tezgahın arkasında hastanın tam karşısında durur (cashierBusy);
     // boş zamanında odasında dolaşır, ~3 saatte bir kantine kahveye gider ve vezneye döner. Rotasyona girmez.
+    // MERVE ara sıra kocası Kürşat'a (Başhekim, admin odası) gider: karşı karşıya gelip birbirlerine "Seni seviyorum" derler.
+    // Hasta vezne diyaloğunun ortasında değilse (cashierService yoksa) gider; hasta gelirse Merve dönene kadar bekler.
+    if (s.id === 'merve' && s.dutyRole === 'cashier' && (!cashierService || cashierService.phase === 'done') && gameMinutes >= (merveLoveAt || 0)) {
+      merveLoveAt = gameMinutes + 70 + Math.floor(Math.random() * 45); // ~70-115 oyun dk'da bir
+      const lp0 = loveMeetingSpots();
+      if (lp0) {
+        s.pending = 'love'; s.destRoom = (rooms.support ? 'support' : 'admin'); s.seat = null; s.needAction = null; s.cashierBusy = false;
+        s.walkMul = rand(0.78, 0.92);
+        s.bubble = { text: "Kürşat'a gidiyorum... ❤", until: now + 3000 };
+        s.nextDecision = now + 60000;
+        routeNow(s, pathToRoom(s.atRoom, s.destRoom, [lp0.mx / TILE, lp0.my / TILE]));
+        return;
+      }
+    }
     if (s.id === 'merve' && s.cashierBusy) { s.nextDecision = now + 350; return; }
     if (s.id === 'merve' && s.dutyRole === 'cashier' && gameMinutes >= (merveCoffeeAt || 0)) {
       merveCoffeeAt = gameMinutes + 180 + Math.floor(Math.random() * 40); // ~3-3.5 oyun saati (sık sık çıkmasın)
@@ -898,6 +914,7 @@
     if(s.doing==='coffee' && s.needAction==='hunger'){ s.bubble={text:'Yemek yiyor...', until: now+4000}; }
     s.nextTalk = now + 1200;
     if (s.doing === 'coffee') { playEffect('kahve_makinesi', 0.055); speakLine(s, { id: 'coffee', text: voiceLines.single?.coffee || 'Bir kahve lütfen.' }, now); }
+    if (s.doing === 'love') { startLoveEncounter(s, now); s.actUntil = now + 14500; return; }
     // Dinlenmede sohbeti updateChats sırayla yönetir (tek konuşmacı)
     if (s.doing === 'phone') playEffect('telefon_zili', 0.045);
   }
@@ -975,14 +992,24 @@
   //     → hasta "Parayı ödedim." deyip (en az 1 saat kuralı da tamamsa) hastaneden çıkar.
   // ==========================================================================
   // Vezne diyaloğu (tam metin): Merve (vezne görevlisi) <-> hasta, sırayla balonlarda gösterilir.
+  // Veznede söylenecek muayene / tetkik çeşitleri (her işlemde bir öncekinden farklı seçilir)
+  const CASHIER_EXAMS = [
+    "Tam Kan Sayımı (Hemogram)", "Biyokimya Testleri", "Hormon Testleri", "İdrar Tahlili", "Gaita (Dışkı) Tahlili", "Kan Gazı Analizi", "Koagülasyon (Pıhtılaşma) Testleri", "Sedimantasyon ve CRP", "Alerji Testleri", "Genetik ve DNA Testleri", "Kültür ve Antibiyogram Testleri", "Seroloji ve ELISA Testleri", "Biyopsi ve Patoloji İncelemeleri", "Röntgen (Direkt Grafi)", "Ultrasonografi (USG)", "Renkli Doppler Ultrasonografi", "Bilgisayarlı Tomografi (BT)", "Manyetik Rezonans Görüntüleme (MR / Emar)", "Mamografi", "Kemik Dansitometrisi (Kemik Yoğunluğu Ölçümü)", "Sintigrafi", "PET-CT", "Anjiyografi", "Elektrokardiyografi (EKG)", "Ekokardiyografi (EKO)", "Efor Testi (Treadmill)", "Tansiyon Holter", "Ritim Holter", "Elektroensefalografi (EEG)", "Elektromiyografi (EMG)", "Uyku Testi (Polisomnografi)", "Solunum Fonksiyon Testi (SFT)", "Endoskopi (Gastroskopi)", "Kolonoskopi", "Bronkoskopi", "Sistoskopi", "Odyometri (İşitme Testi)", "Timpanometri", "Görme Alanı Testi", "Göz Anjiyosu (FFA)", "OCT (Göz Tomografisi)", "Ürodinami", "Smear Testi", "NST (Non-Stres Test)", "HSG (İlaçlı Rahim Filmi)"
+  ];
+  let cashierLastExam = '';
+  function cashierNewExam() {
+    let v = cashierLastExam, tries = 0;
+    while (v === cashierLastExam && tries++ < 80) v = CASHIER_EXAMS[Math.floor(Math.random() * CASHIER_EXAMS.length)];
+    cashierLastExam = v; return v;
+  }
   const CASHIER_SCRIPT = [
     { who: 'merve',   text: 'Hoş geldiniz. Nasıl yardımcı olabilirim?', ms: 2600 },
-    { who: 'patient', text: 'Merhaba. Muayene ve kan tahlili ücretini ödemek için gelmiştim.', ms: 4200 },
+    { who: 'patient', dyn: 'exam2', ms: 4200 }, // "Merhaba. <Muayene/Tetkik> ücretini ödemek için gelmiştim." (her seferinde farkli)
     { who: 'merve',   text: 'T.C. kimlik numaranız?', ms: 2200 },
     { who: 'patient', dyn: 'tc', ms: 2200 },   // her seferinde farkli T.C. kimlik numarasi
     { who: 'merve',   dyn: 'fee', ms: 2600 },  // her seferinde farkli ucret
     { who: 'patient', text: 'Kart, temassız.', ms: 2200 },
-    { who: 'merve',   text: 'Tamam, makbuzunuz burada. Geçmiş olsun.', ms: 3400 }
+    { who: 'merve',   dyn: 'exam7', ms: 3400 } // "Tamam, <Muayene/Tetkik> makbuzunuz burada. Geçmiş olsun."
   ];
   const CASHIER_PRICES = [180, 225, 260, 310, 340, 395, 420, 460, 500, 540, 575, 610, 650, 700, 740, 790, 825, 870, 910, 950];
   let cashierLastPrice = 0, cashierService = null;
@@ -1034,7 +1061,7 @@
       if (!cashierService) {
         const merveReady = merveHere && !merve.pending && !merve.path.length && Math.hypot(merve.x - mx, merve.y - my) < 14;
         const patReady = !waiting.path.length && !waiting.pending && Math.hypot(waiting.x - px, waiting.y - py) < 22;
-        if (merveReady && patReady) cashierService = { p: waiting, phase: 'lines', idx: 0, nextAt: now + 140, tc: cashierNewTC(), fee: cashierNewFee() };
+        if (merveReady && patReady) cashierService = { p: waiting, phase: 'lines', idx: 0, nextAt: now + 140, tc: cashierNewTC(), fee: cashierNewFee(), exam: cashierNewExam() };
       }
       if (cashierService) {
         const p = cashierService.p;
@@ -1046,6 +1073,8 @@
               let text = line.text;
               if (line.dyn === 'tc') text = cashierService.tc + '.';
               else if (line.dyn === 'fee') text = cashierService.fee + ' TL, kart mı nakit mi?';
+              else if (line.dyn === 'exam2') text = 'Merhaba. ' + cashierService.exam + ' ücretini ödemek için gelmiştim.';
+              else if (line.dyn === 'exam7') text = 'Tamam, ' + cashierService.exam + ' makbuzunuz burada. Geçmiş olsun.';
               // Tam karsilikli bakis: hasta yukari (Merve'ye), Merve asagi (hastaya)
               p.dir = 'up'; merve.dir = 'down';
               if (line.who === 'merve') merve.bubble = { text, until: now + line.ms };
@@ -1064,8 +1093,80 @@
       }
     }
   }
+  // ==========================================================================
+  //  KÜRŞAT & MERVE AŞK BULUŞMASI:
+  //   • Merve ara sıra kahve molası dışında kocası Başhekim Kürşat'a (admin odası) gider.
+  //   • Kürşat odada onun tam karşısına geçer: Merve altta yukarı bakar, Kürşat üstte aşağı bakar.
+  //   • Merve: "Seni seviyorum. ❤" → Kürşat: "Ben de seni seviyorum. ❤" (balonlarda sırayla).
+  //   • Sonra Merve veznesine (cashier) döner; hasta bekliyorsa gelince ilgilenir.
+  // ==========================================================================
+  let loveEnc = null;
+  function loveMeetingSpots() {
+    const r = rooms.support || rooms.admin; if (!r) return null; // BAŞHEKİM ODASI
+    const cands = [[0.5,0.56],[0.46,0.52],[0.54,0.6],[0.4,0.58],[0.6,0.54],[0.35,0.52],[0.65,0.58],[0.5,0.66],[0.5,0.46]];
+    const ok = (p) => p[0] > r.x + 0.35 && p[0] < r.x + r.w - 0.35 && p[1] > r.y + 0.35 && p[1] < r.y + r.h - 0.35 && (!buildNavMask() || navFree(p[0] * TILE, p[1] * TILE));
+    for (const c of cands) {
+      const bx = r.x + r.w * c[0], by = r.y + r.h * c[1];
+      const m = [bx, by + 0.66], k = [bx, by - 0.66];
+      if (ok(m) && ok(k)) return { mx: m[0] * TILE, my: m[1] * TILE, kx: k[0] * TILE, ky: k[1] * TILE };
+    }
+    const fp = freePosInRoom(rooms.support ? 'support' : 'admin');
+    return { mx: fp[0], my: fp[1], kx: fp[0], ky: fp[1] - 21 };
+  }
+  function startLoveEncounter(merve, now) {
+    const ks = staff.find(x => x.id === 'kursat');
+    const lp = loveMeetingSpots();
+    merve.bubble = null;
+    if (!ks || !lp || ks.pooled) { merve.doing = null; finishRoutine(merve, now); return; }
+    merve.x = lp.mx; merve.y = lp.my; merve.path = []; merve.moving = false; merve.dir = 'up'; merve.pinned = true; merve.chatBusy = true;
+    stopChat(ks); clearStaffAction(ks);
+    ks.pinned = true; ks.chatBusy = true; ks.dir = 'down';
+    routeNow(ks, [{ x: lp.kx, y: lp.ky }]);
+    ks.nextDecision = now + 60000;
+    loveEnc = { merve, kursat: ks, phase: 'walk', nextAt: now + 2800, mx: lp.mx, my: lp.my, kx: lp.kx, ky: lp.ky };
+  }
+  function endLoveEncounter(now) {
+    if (!loveEnc) return;
+    const { merve, kursat } = loveEnc;
+    loveEnc = null;
+    merve.bubble = null; kursat.bubble = null;
+    merve.pinned = false; merve.chatBusy = false; kursat.pinned = false; kursat.chatBusy = false;
+    if (!merve.pooled && merve.doing === 'love') finishRoutine(merve, now);
+    kursat.dir = 'down'; kursat.nextDecision = now + 900 + Math.random() * 1600;
+  }
+  function updateLoveEncounter(now) {
+    if (!loveEnc) return;
+    const { merve, kursat } = loveEnc;
+    if (!merve || !kursat || merve.pooled || kursat.pooled || !merve.pinned) { endLoveEncounter(now); return; }
+    if (loveEnc.phase === 'walk') {
+      if (Math.hypot(kursat.x - loveEnc.kx, kursat.y - loveEnc.ky) < 6 || !kursat.path.length || now >= loveEnc.nextAt) {
+        kursat.x = loveEnc.kx; kursat.y = loveEnc.ky; kursat.path = []; kursat.moving = false; kursat.dir = 'down';
+        merve.dir = 'up'; merve.path = []; merve.moving = false;
+        loveEnc.phase = 'say1'; loveEnc.nextAt = now + 250; loveEnc.sayUntil = now + 3000;
+      }
+      return;
+    }
+    if (loveEnc.phase === 'say1') {
+      if (now >= loveEnc.nextAt) {
+        merve.dir = 'up'; kursat.dir = 'down';
+        merve.bubble = { text: 'Seni seviyorum. ❤', until: loveEnc.sayUntil };
+        loveEnc.nextAt = now + 3050; loveEnc.phase = 'say2';
+      }
+      return;
+    }
+    if (loveEnc.phase === 'say2') {
+      if (now >= loveEnc.nextAt) {
+        merve.bubble = null;
+        kursat.bubble = { text: 'Ben de seni seviyorum. ❤', until: now + 3000 };
+        loveEnc.nextAt = now + 3100; loveEnc.phase = 'done';
+      }
+      return;
+    }
+    if (loveEnc.phase === 'done' && now >= loveEnc.nextAt) endLoveEncounter(now);
+  }
   function updateCashier(now){
     updateCashierService(now);
+    updateLoveEncounter(now);
   }
   const MAX_CONVERSATIONS = 3; // aynı anda en fazla 3 sohbet çifti (ses tek sırada akar)
   function proximityChats(now) {
@@ -1988,7 +2089,7 @@
     if(role.includes('temizlik')) return 'temizlik';
     if(role.includes('danışman') || role.includes('danisman')) return 'danisman';
     if(role.includes('sekreter') || role.includes('yönet') || role.includes('teknik')) return 'yonetici';
-    if(role.includes('hemşire') || role.includes('hemsire') || role.includes('fizyoterap')) return 'hemsire';
+    if(role.includes('hemşire') || role.includes('hemsire') || role.includes('fizyoterap')) return s.gender === 'f' ? 'hemsire' : 'erkek_doktor';
     if(role.includes('psikolog')) return 'kadin_doktor';
     if(role.includes('doktor') || role.includes('nörolog') || role.includes('norolog') || role.includes('psikiyat') || role.includes('dahiliye') || role.includes('acil')) {
       return (s.gender==='f' || ['aylin','deniz','melis','dilara','ceren','gizem','buse','selin','elif','ipek','zeynep','merve'].includes(id)) ? 'kadin_doktor' : 'erkek_doktor';
@@ -2023,7 +2124,9 @@
           } else {
             fr = cols > 1 ? (Math.floor((s.animT || 0) * (moving ? 8 : 3)) % cols) : 0;
           }
-          ctx.drawImage(cim, fr * cell, rrow * cell, cell, cell, dx, dy, 32, 32);
+          // TÜM karakterler aynı büyüklükte ve daha büyük: 32px hücre 38px'e çizilir (ayaklar aynı yerde kalır).
+          const CH_SZ = 38, cdx2 = -CH_SZ / 2, cdy2 = 16 - CH_SZ;
+          ctx.drawImage(cim, fr * cell, rrow * cell, cell, cell, cdx2, cdy2, CH_SZ, CH_SZ);
         } else {
           ctx.drawImage(cim, dx, dy, 32, 32);
         }
@@ -2081,14 +2184,21 @@
     }
     if (s.leaving) txt(s.name.split(' ')[0], s.x, s.y - 36, '#fff0c7', 6, 'center');
     const showBubble = selected !== s && s.bubble && s.bubble.until > performance.now();
-    if (showBubble) speechBubble(s.x, s.y - 46, s.bubble.text);
+    if (showBubble) speechBubble(s.x, s.y - 52, s.bubble.text);
     // MERVE'nin kalbi: her zaman görünür (yürürken/dururken/kahveye giderken, seçili olsa da olmasa da).
     // Konuşma balonunun veya seçim kartının ÜSTÜNDE durur; diğer karakterlerde kalp yoktur.
     if (s.id === 'merve') {
-      let hy = s.y - 40;
+      let hy = s.y - 47;
       if (selected === s) hy = s.y - 119; // seçim kartı s.y-110..s.y-38 arasında; kalp onun üstünde
-      else if (showBubble) { const bl = Math.max(1, Math.min(4, wrapText(s.bubble.text, 156, 7, 4).length)); hy = (s.y - 46) - (bl * 10 + 8) / 2 - 9; }
+      else if (showBubble) { const bl = Math.max(1, Math.min(4, wrapText(s.bubble.text, 156, 7, 4).length)); hy = (s.y - 52) - (bl * 10 + 8) / 2 - 9; }
       drawHeart(s.x, hy, 1.28, animTime()); // olcek: 1.28 -> ~17px genislik (biraz daha buyuk kalp)
+    }
+    // Kürşat'a buluşma sırasında kalp (Merve ile karşı karşıya "Seni seviyorum" derken)
+    if (s.id === 'kursat' && loveEnc && loveEnc.phase !== 'walk') {
+      let hy = s.y - 47;
+      if (selected === s) hy = s.y - 119;
+      else if (showBubble) { const bl = Math.max(1, Math.min(4, wrapText(s.bubble.text, 156, 7, 4).length)); hy = (s.y - 52) - (bl * 10 + 8) / 2 - 9; }
+      drawHeart(s.x, hy, 1.15, animTime());
     }
   }
   // Canvas path ile pembe kalp: iki üst lob + alt sivri uç, koyu dış hat, #e8436f dolgu, hafif nabız.
@@ -2252,8 +2362,8 @@
   const DUTY_ROLE = {
     aylin:'doctor', murat:'doctor', dok_1:'doctor', dok_2:'doctor',
     okan:'consultant', pers_2:'consultant',
-    pers_1:'support', pers_4:'support', pers_5:'support',
-    yon_1:'admin', yon_2:'admin', yon_3:'admin', yon_4:'admin', kursat:'admin', // yon_5 yedek havuza alindi; admin odasinda 5. kisi Bashekim Kursat
+    pers_1:'support', pers_4:'support', pers_5:'support', kursat:'support', // Kursat Bashekim Odasi'nda (eski destek birimi)
+    yon_1:'admin', yon_2:'admin', yon_3:'admin', yon_4:'admin', // admin odasinda 4 idari personel (yon_5 yedek havuzda)
     merve:'cashier'
   };
   // Rol -> oda slotları (hangi odada kaç kişi) — toplam 15 oda slotu (flex/mola/gezici yok)
@@ -2267,7 +2377,7 @@
     { room:'support',    role:'support' },
     { room:'support',    role:'support' },
     { room:'support',    role:'support' },
-    { room:'admin',      role:'admin' },
+    { room:'support',    role:'support' }, // 4. kişi: Başhekim Kürşat Türkoğlu
     { room:'admin',      role:'admin' },
     { room:'admin',      role:'admin' },
     { room:'admin',      role:'admin' },
@@ -2304,7 +2414,7 @@
     p.state = rooms[roomKey] ? rooms[roomKey].name : p.state;
   }
   // ---- ROTASYON (30 oyun dakikasında bir; yedek personel YOK, sadece karşılıklı yer değiştirme) ----
-  let nextStaffRotateMin = 0, staffRotateCount = 0, doctorRotCount = 0, merveCoffeeAt = 0;
+  let nextStaffRotateMin = 0, staffRotateCount = 0, doctorRotCount = 0, merveCoffeeAt = 0, merveLoveAt = 0;
   const rotBags = {};
   // Karıştırılmış torbadan sıradaki kişiyi seçer (aynı kişiler sürekli aynı yere gitmesin: rastgele + karıştırılmış sıra).
   function rotNext(bagKey, items) {
@@ -2326,7 +2436,7 @@
     const workers = staff.filter(p => !p.pooled && !p.shuttleCommuter && !/^hasta/.test(p.id));
     // 1) ADMIN ↔ SUPPORT: 1 admin personeli ile 1 support personeli odalarını karşılıklı değiştirir (admin 5, support 3 korunur).
     const admins = workers.filter(p => rotReady(p) && p.dutyRoom === 'admin' && p.dutyRole === 'admin' && p.id !== 'kursat'); // Başhekim Kürşat odasında kalır
-    const supports = workers.filter(p => rotReady(p) && p.dutyRoom === 'support' && p.dutyRole === 'support');
+    const supports = workers.filter(p => rotReady(p) && p.dutyRoom === 'support' && p.dutyRole === 'support' && p.id !== 'kursat'); // Başhekim rotasyona girmez
     let swapped = false;
     if (admins.length && supports.length) {
       const a = rotNext('admin', admins), b = rotNext('support', supports);
@@ -2371,6 +2481,7 @@
   nextStaffRotateMin = gameMinutes + STAFF_ROTATE_MIN;
   // Merve'nin kahve molası zamanlayıcısı (oyun dakikası): sık sık çıkmasın; ilk kahve ~2-2.5 saat sonra, sonra ~3 saatte bir.
   merveCoffeeAt = gameMinutes + 110 + Math.floor(Math.random() * 60);
+  merveLoveAt = gameMinutes + 35 + Math.floor(Math.random() * 25); // ilk aşk buluşması ~35-60 oyun dk sonra
 
   // ==========================================================================
   //  HASTA YOLCULUĞU (ÖNEMLİ — ASLA UNUTMA!)
@@ -2389,6 +2500,11 @@
   //  dışarıdan yeni hasta girer. Böylece toplam hasta sayısı hep 10 (personel 15 + hasta 10 = 25 kişi).
   // ==========================================================================
   const patientPool = staff.filter(s => /^hasta/.test(s.id));
+  // Cinsiyet dengeli hasta havuzu: aktif 10 hastada her zaman 5 erkek + 5 kadın olur.
+  // Çıkan hastanın yerine aynı cinsiyetten yeni hasta girer (enterPatient(slotIdx, gender)).
+  const patientPoolM = patientPool.filter(s => s.gender === 'm');
+  const patientPoolF = patientPool.filter(s => s.gender === 'f');
+  const patientCursorByG = { m: 0, f: 0 };
   const PATIENT_SLOTS = [];
   for (const roomKey of ['psychiatry', 'neurology', 'muayene2', 'consult', 'consult']) PATIENT_SLOTS.push({ kind: 'doctor', room: roomKey });
   for (let i = 5; i < 10; i++) PATIENT_SLOTS.push({ kind: 'pipeline', room: null });
@@ -2401,7 +2517,13 @@
   const slotNeedsReplacement = [false, false, false, false, false];
   const slotIncoming = [null, null, null, null, null];
   let patientCursor = 0;
-  function pickNextPatient() {
+  function pickNextPatient(gender) {
+    if (gender === 'm' || gender === 'f') {
+      const list = gender === 'm' ? patientPoolM : patientPoolF;
+      const n = list.length;
+      for (let k = 0; k < n; k++) { const p = list[patientCursorByG[gender] % n]; patientCursorByG[gender]++; if (!activePatients.has(p.id) && p.pooled) return p; }
+      return null;
+    }
     const n = patientPool.length;
     for (let k = 0; k < n; k++) { const p = patientPool[patientCursor % n]; patientCursor++; if (!activePatients.has(p.id) && p.pooled) return p; }
     return null;
@@ -2424,8 +2546,8 @@
     activePatients.add(p.id);
   }
   // Yeni hasta: yolculuk slotuna (5..9) yerleşir, önce DANIŞMA'ya uğrar
-  function enterPatient(slotIdx) {
-    const p = pickNextPatient(); if (!p) return false;
+  function enterPatient(slotIdx, gender) {
+    const p = pickNextPatient(gender); if (!p) return false;
     resetPatient(p);
     p.pipelineSlot = slotIdx; p.patientSlot = slotIdx; p.arrivedAtMin = gameMinutes; p.isPatientJourney = true;
     p.pStage = 'enter'; p.stageUntil = gameMinutes;
@@ -2529,7 +2651,7 @@
     const from = (p.atRoom && rooms[p.atRoom]) ? p.atRoom : 'cashier';
     const toExit = pathToRoom(from, 'waiting', [13.5, 31.2]);
     routeNow(p, [...toExit, { x: 13.5 * TILE, y: 33.4 * TILE }, { x: 13.5 * TILE, y: 34.05 * TILE }]);
-    if (slotIdx != null) enterPatient(slotIdx);
+    if (slotIdx != null) enterPatient(slotIdx, p.gender); // aynı cinsiyetten yeni hasta girer (5 erkek + 5 kadın dengesi korunur)
   }
   // Her karede çağrılır: hasta yolculuğu zamanlayıcıları (danışma -> doktor -> kantin -> vezne -> çıkış)
   function updatePatientJourney(now) {
@@ -2572,10 +2694,14 @@
   }
   // Başlangıç: doktor odalarına 5 hasta (muayene bitişleri kademeli), yolculuk slotlarına 5 hasta
   (function initPatientJourney() {
-    for (let i = 0; i < 5; i++) { const p = pickNextPatient(); if (p) placeDoctorPatient(i, p, [5, 11, 17, 23, 29][i] + Math.floor(Math.random() * 3)); }
+    // Başlangıç 10 hasta = 5 erkek + 5 kadın. Yeni erkek hastalar (hasta36 Ege Yaman, hasta37 Mert Tekin, hasta38 Kerem Aslan)
+    // ilk anda doktor odalarında görünür: psikiyatri, nöroloji, muayene 02.
+    const initDocIds = ['hasta36', 'hasta37', 'hasta38', 'hasta5', 'hasta2']; // 3 erkek + 2 kadın
+    const initPipeIds = ['hasta4', 'hasta1', 'hasta7', 'hasta9', 'hasta11']; // 2 erkek + 3 kadın
+    for (let i = 0; i < 5; i++) { const p = staff.find(x => x.id === initDocIds[i]) || pickNextPatient(i < 3 ? 'm' : 'f'); if (p) placeDoctorPatient(i, p, [5, 11, 17, 23, 29][i] + Math.floor(Math.random() * 3)); }
     const stages = ['reception', 'reception', 'canteen', 'canteen', 'cashier'];
     for (let k = 0; k < 5; k++) {
-      const slotIdx = 5 + k; const p = pickNextPatient(); if (!p) continue;
+      const slotIdx = 5 + k; const p = staff.find(x => x.id === initPipeIds[k]) || pickNextPatient(k < 2 ? 'm' : 'f'); if (!p) continue;
       resetPatient(p);
       p.pipelineSlot = slotIdx; p.patientSlot = slotIdx; p.isPatientJourney = true; p.arrivedAtMin = gameMinutes - 20;
       const st = stages[k];
@@ -3717,7 +3843,7 @@
   window.addEventListener('resize', setup);
   setup();
   if (CUSTOM) { try { buildDoors(); } catch (err) { console.warn('Kapılar kurulamadı:', err); } }
-  window.__kng = { staff, rooms, gates, car, walkers, bus, cam, fit, layout: { custom: CUSTOM, source: LAYOUT_SRC, data: LAYOUT }, nav: { free: (x, y) => navFree(x, y), ready: () => !!buildNavMask(), NAV, findPath: (sx, sy, tx, ty) => navFindPath(sx, sy, tx, ty), route: (sx, sy, wps) => routeWaypoints(sx, sy, wps) }, clockText: () => clockText(), gameMinutes: () => gameMinutes, mainAudioEl, bgAudioEl, scenarioFilesList, audioDbg: () => ({ bg: bgAudioEl && bgAudioEl.src, main: mainAudioEl && mainAudioEl.src, bgRunning, mainRunning, mainChainBusy: !!(mainCurrent || mainBusy), mainBusy, mainCurrent: mainCurrent && mainCurrent.path, pendingMain: pendingMainJobs(), mainPaused: mainAudioEl.paused, bgPaused: bgAudioEl.paused, ambientPaused: ambientEl.paused, clockPaused: null, started: audio.started, unlocked: audio.unlocked, on: audio.on, scenarios: scenarioFilesList().length }) };
+  window.__kng = { staff, rooms, gates, car, walkers, bus, cam, fit, layout: { custom: CUSTOM, source: LAYOUT_SRC, data: LAYOUT }, nav: { free: (x, y) => navFree(x, y), ready: () => !!buildNavMask(), NAV, findPath: (sx, sy, tx, ty) => navFindPath(sx, sy, tx, ty), route: (sx, sy, wps) => routeWaypoints(sx, sy, wps) }, clockText: () => clockText(), gameMinutes: () => gameMinutes, dbgLove: () => ({ gameMinutes, merveLoveAt, merveCoffeeAt, lovePhase: loveEnc && loveEnc.phase, cashierPhase: cashierService && cashierService.phase, cashierIdx: cashierService && cashierService.idx, merve: (()=>{ const m=staff.find(x=>x.id==='merve'); return m ? { atRoom:m.atRoom, dutyRole:m.dutyRole, cashierBusy:!!m.cashierBusy, pending:m.pending, doing:m.doing, path:m.path.length, nextIn:Math.round((m.nextDecision||0)-performance.now()) } : null; })() }), mainAudioEl, bgAudioEl, scenarioFilesList, audioDbg: () => ({ bg: bgAudioEl && bgAudioEl.src, main: mainAudioEl && mainAudioEl.src, bgRunning, mainRunning, mainChainBusy: !!(mainCurrent || mainBusy), mainBusy, mainCurrent: mainCurrent && mainCurrent.path, pendingMain: pendingMainJobs(), mainPaused: mainAudioEl.paused, bgPaused: bgAudioEl.paused, ambientPaused: ambientEl.paused, clockPaused: null, started: audio.started, unlocked: audio.unlocked, on: audio.on, scenarios: scenarioFilesList().length }) };
   updateUI();
   if (CUSTOM) setTimeout(() => { try { toast(LAYOUT_SRC === 'preview' ? 'Editör önizlemesi uygulandı (tarayıcı kaydı).' : 'layout.js düzeni uygulandı.'); } catch (e) {} }, 900);
   requestAnimationFrame(tick);
