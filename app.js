@@ -1594,21 +1594,26 @@
       const line2 = (g + (age ? ' \u2022 ' + age : '')).trim();
       const line3 = s.role || '';
       ctx.save(); ctx.translate(Math.round(s.x), Math.round(s.y - 14));
-      ctx.font='bold 11px monospace'; ctx.textAlign='left';
-      const lw = Math.max(210, Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width, ctx.measureText(line3).width) + 18);
-      const cy0 = -118;
-      ctx.fillStyle='rgba(24,30,40,0.96)'; ctx.fillRect(-lw/2, cy0, lw, 96);
-      ctx.strokeStyle='#6bbfae'; ctx.lineWidth=1; ctx.strokeRect(-lw/2, cy0, lw, 96);
-      ctx.fillStyle='#f4e7b2'; ctx.font='bold 11px monospace'; ctx.fillText(line1, -lw/2+8, cy0+16);
-      ctx.fillStyle='#9fd8ff'; ctx.font='bold 9px monospace'; ctx.fillText(line2, -lw/2+8, cy0+30);
-      ctx.fillStyle='#b9f0c2'; ctx.font='9px monospace'; ctx.fillText(line3, -lw/2+8, cy0+42);
+      ctx.textAlign='left';
+      ctx.font='bold 9px monospace'; const f1='bold 9px monospace', f2='bold 7px monospace', f3='7px monospace'; const w1=ctx.measureText(line1).width;
+      ctx.font=f2; const w2=ctx.measureText(line2).width;
+      ctx.font=f3; const w3=ctx.measureText(line3).width;
+      const lw = Math.min(240, Math.max(150, Math.max(w1, w2, w3) + 14));
+      const fitTxt = (t, f) => { ctx.font = f; if (ctx.measureText(t).width <= lw - 14) return t; let x = String(t); while (x.length > 1 && ctx.measureText(x + '\u2026').width > lw - 14) x = x.slice(0, -1); return x + '\u2026'; };
+      const ch = 72, cy0 = -24 - ch;
+      ctx.fillStyle='rgba(24,30,40,0.96)'; ctx.fillRect(-lw/2, cy0, lw, ch);
+      ctx.strokeStyle='#6bbfae'; ctx.lineWidth=1; ctx.strokeRect(-lw/2, cy0, lw, ch);
+      ctx.fillStyle='#f4e7b2'; ctx.font=f1; ctx.fillText(fitTxt(line1, f1), -lw/2+7, cy0+12);
+      ctx.fillStyle='#9fd8ff'; ctx.font=f2; ctx.fillText(fitTxt(line2, f2), -lw/2+7, cy0+23);
+      ctx.fillStyle='#b9f0c2'; ctx.font=f3; ctx.fillText(fitTxt(line3, f3), -lw/2+7, cy0+33);
+      const barX = -lw/2 + 42, barW = 68, barH = 4;
       const bars=[['Kahve', s.needs?.coffee??100,'#e3b46a'],['Tokluk', s.needs?.hunger??100,'#7fd08a'],['Enerji', s.needs?.energy??100,'#7fc4ff']];
       bars.forEach((b,i)=>{
-        const y=cy0+60 + i*14; const pct=Math.round(b[1]);
-        ctx.fillStyle='#d7dbe7'; ctx.font='8px monospace'; ctx.textAlign='left'; ctx.fillText(b[0], -lw/2+8, y);
-        ctx.fillStyle='#4d5968'; ctx.fillRect(-lw/2+52, y-6, 100, 6);
-        ctx.fillStyle=b[2]; ctx.fillRect(-lw/2+52, y-6, Math.max(0,Math.min(100,pct)), 6);
-        ctx.fillStyle='#ffffff'; ctx.textAlign='right'; ctx.fillText(pct+'%', lw/2-8, y);
+        const y=cy0+45 + i*9; const pct=Math.round(b[1]);
+        ctx.fillStyle='#d7dbe7'; ctx.font='6px monospace'; ctx.textAlign='left'; ctx.fillText(b[0], -lw/2+7, y);
+        ctx.fillStyle='#4d5968'; ctx.fillRect(barX, y-4, barW, barH);
+        ctx.fillStyle=b[2]; ctx.fillRect(barX, y-4, Math.max(0,Math.min(100,pct))*barW/100, barH);
+        ctx.fillStyle='#ffffff'; ctx.textAlign='right'; ctx.fillText(pct+'%', lw/2-7, y);
       });
       ctx.restore();
     }
@@ -1847,7 +1852,7 @@
     list.innerHTML = staff.map(s => `<div class="staff-row ${selected === s ? 'selected' : ''}" data-id="${s.id}"><span class="avatar" style="background:${s.color}20;color:${s.color}">${s.initials}</span><span class="staff-copy"><b>${s.name}</b><small>${s.role}</small></span><span class="staff-state ${s.leaving ? 'leaving' : ''} ${s.boarded ? 'boarded' : ''}">${s.state}</span></div>`).join('');
     list.querySelectorAll('.staff-row').forEach(row => row.addEventListener('click', () => select(staff.find(s => s.id === row.dataset.id))));
   }
-  function select(s) { selected = s; updateUI(); playEffect(pickSound(soundBank.mouse), 0.07); if (s) { const g=s.gender==='f'?'Kadın':'Erkek'; const age=s.age?(', '+s.age+' yaş'):''; const msg=s.name+' | '+s.role+' | '+g+age; s.bubble = { text: msg, until: performance.now() + 5000 }; toast(msg); } }
+  function select(s) { selected = s; if (s) s.bubble = null; updateUI(); playEffect(pickSound(soundBank.mouse), 0.07); if (s) { const g=s.gender==='f'?'Kadın':'Erkek'; const age=s.age?(', '+s.age+' yaş'):''; const msg=s.name+' | '+s.role+' | '+g+age; toast(msg); } }
   function normalizeRoomRefs(){
     for(const s of staff){
       if(s.atRoom && typeof s.atRoom!=='string'){ const k=Object.keys(rooms).find(x=>rooms[x]===s.atRoom); if(k) s.atRoom=k; }
