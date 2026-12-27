@@ -1081,10 +1081,10 @@
               else p.bubble = { text, until: now + line.ms };
               cashierService.nextAt = now + line.ms + 260;
             } else {
-              // Son satir (Merve: "Tamam, makbuzunuz burada. Geçmiş olsun.") gosterildi: hasta odedi ve cikacak
+              // Son satir (Merve: "Tamam, makbuzunuz burada. Geçmiş olsun.") gosterildi: hasta odedi ve HEMEN cikar (beklemez)
               p.cashierPaid = true;
-              p.stageUntil = Math.max((p.arrivedAtMin || gameMinutes) + P_MIN_STAY, gameMinutes + 2); // en az 1 saat kurali korunur
-              cashierService.phase = 'done'; cashierService.nextAt = now + 900;
+              p.stageUntil = gameMinutes; // bekleme yok: odeme biter bitmez cikisa yonelir
+              cashierService.phase = 'done'; cashierService.nextAt = now + 300;
             }
           }
         } else if (cashierService.phase === 'done') {
@@ -2679,7 +2679,7 @@
           p.bubble = { text: 'Vezneye gidiyor...', until: now + 2500 };
         }
       } else if (p.pStage === 'cashier') {
-        if (p.cashierPaid && gameMinutes >= p.stageUntil) exitPatient(p); // odeme (Parayı ödedim) sonrasi cikar
+        if (p.cashierPaid) exitPatient(p); // odeme tamamlanir tamamlanmaz hemen cikar (vezne yakininda beklemez)
       }
     }
     // Doktor odalarındaki hastaların muayene bitişi
