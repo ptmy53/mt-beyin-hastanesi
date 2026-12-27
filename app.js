@@ -226,7 +226,7 @@
   for (const n of ['printer', 'coffee-maker', 'water-cooler', 'plant', 'planter', 'bookcase_low', 'books', 'cactus', 'Trash', 'sink', 'fan', 'desk_lamp', 'desk_phone', 'keyboard', 'mouse', 'mug_teal', 'PC1', 'PC2', 'stamping-table', 'writing-table', 'oak_desk', 'office-partitions-1', 'office-partitions-2']) load('sprite:' + n, `assets/office/sprites/${n}.png`);
 
   // Oyun alani: bina + on bahce + cadde (otobus ve otopark gorunur; cevrede yesillik yok)
-  const GX0 = 2, GY0 = 2 * TILE - 6, GX1 = 1022, GY1 = H;
+  const GX0 = 4 * TILE - 6, GY0 = 2 * TILE - 6, GX1 = 28 * TILE + 6, GY1 = 37.9 * TILE;
   const VW = GX1 - GX0, VH = GY1 - GY0;
   let fit = { scale: 1 }, view = { scale: 1, ox: 0, oy: 0 }, cam = { zoom: 1, px: 0, py: 0 };
   function baseOffsets(s) {
@@ -602,6 +602,137 @@
     path.push({x: spotPx.x, y: spotPx.y});
     return path;
   }
+  // ---------- duvar/kapi navigasyonu: izgara + A* (karakterler sadece kapilardan gecer) ----------
+  const NAV = { cell: 8, pad: 6, blocked: null, cw: Math.ceil(W / 8), ch: Math.ceil(H / 8) };
+  function cutParts(parts, g0, g1) {
+    const next = [];
+    for (const [a, b] of parts) { if (g1 <= a || g0 >= b) { next.push([a, b]); continue; } if (g0 > a) next.push([a, g0]); if (g1 < b) next.push([g1, b]); }
+    return next;
+  }
+  function buildNavMask() {
+    if (NAV.blocked !== null) return NAV.blocked || null;
+    if (CUSTOM) { NAV.blocked = 0; return null; }
+    if (!doorList.length) { try { buildDoors(); } catch (e) {} }
+    const C = NAV.cell, cw = NAV.cw, ch = NAV.ch, pad = NAV.pad;
+    const blk = new Uint8Array(cw * ch);
+    const markV = (x, y0, y1) => {
+      if (y1 < y0) { const t = y0; y0 = y1; y1 = t; }
+      const ca = Math.max(0, Math.floor((y0 - pad) / C)), cb = Math.min(ch - 1, Math.floor((y1 + pad) / C));
+      const cc = Math.max(0, Math.floor((x - pad) / C)), cd = Math.min(cw - 1, Math.floor((x + pad) / C));
+      for (let cy = ca; cy <= cb; cy++) for (let cx = cc; cx <= cd; cx++) blk[cy * cw + cx] = 1;
+    };
+    const markH = (y, x0, x1) => {
+      if (x1 < x0) { const t = x0; x0 = x1; x1 = t; }
+      const ca = Math.max(0, Math.floor((x0 - pad) / C)), cb = Math.min(cw - 1, Math.floor((x1 + pad) / C));
+      const cc = Math.max(0, Math.floor((y - pad) / C)), cd = Math.min(ch - 1, Math.floor((y + pad) / C));
+      for (let cy = cc; cy <= cd; cy++) for (let cx = ca; cx <= cb; cx++) blk[cy * cw + cx] = 1;
+    };
+    const entA = 12.15 * TILE, entB = 14.45 * TILE, entY = PGY(262.38);
+    for (const [x, y, w, h] of PLAN_WALLS) {
+      const gx0 = PGX(x), gx1 = PGX(x + w), gy0 = PGY(y + h), gy1 = PGY(y);
+      if (w < h) {
+        const sx = (gx0 + gx1) / 2; let parts = [[Math.min(gy0, gy1), Math.max(gy0, gy1)]];
+        for (const d of doorList) if (!d.horiz && Math.abs(d.cx - sx) <= 6) parts = cutParts(parts, d.cy - 16, d.cy + 16);
+        for (const [a, b] of parts) markV(sx, a, b);
+      } else {
+        const sy = (gy0 + gy1) / 2; let parts = [[Math.min(gx0, gx1), Math.max(gx0, gx1)]];
+        for (const d of doorList) if (d.horiz && Math.abs(d.cy - sy) <= 6) parts = cutParts(parts, d.cx - 16, d.cx + 16);
+        if (Math.abs(sy - entY) < 8) parts = cutParts(parts, entA, entB);
+        for (const [a, b] of parts) markH(sy, a, b);
+      }
+    }
+    // Bina giris kapisi (entranceDoors) on duvardaki bosluk zaten entA..entB ile acik.
+    NAV.blocked = blk;
+    return blk;
+  }
+  function navCellOf(x, y) { return [clamp(Math.floor(x / NAV.cell), 0, NAV.cw - 1), clamp(Math.floor(y / NAV.cell), 0, NAV.ch - 1)]; }
+  function navFree(x, y) { const b = NAV.blocked; if (!b) return true; const [cx, cy] = navCellOf(x, y); return !b[cy * NAV.cw + cx]; }
+  function navNearest(cx, cy) {
+    const b = NAV.blocked, cw = NAV.cw, ch = NAV.ch;
+    if (!b[cy * cw + cx]) return cy * cw + cx;
+    for (let r = 1; r < 16; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+      if (!b[ny * cw + nx]) return ny * cw + nx;
+    }
+    return -1;
+  }
+  function navLineClear(x0, y0, x1, y1) {
+    if (!NAV.blocked) return true;
+    const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 3));
+    for (let i = 0; i <= n; i++) { const t = i / n; if (!navFree(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)) return false; }
+    return true;
+  }
+  function navFindPath(sx, sy, tx, ty) {
+    const blk = NAV.blocked; if (!blk) return [{ x: tx, y: ty }];
+    const cw = NAV.cw, ch = NAV.ch, C = NAV.cell;
+    const [scx, scy] = navCellOf(sx, sy), [gcx, gcy] = navCellOf(tx, ty);
+    const sFree = !blk[scy * cw + scx], gFree = !blk[gcy * cw + gcx];
+    const start = navNearest(scx, scy), goal = navNearest(gcx, gcy);
+    if (start < 0 || goal < 0) return [{ x: tx, y: ty }];
+    if (start === goal) {
+      const out = [];
+      if (sFree) out.push({ x: sx, y: sy });
+      if (gFree && (sx !== tx || sy !== ty)) out.push({ x: tx, y: ty });
+      if (!out.length) out.push({ x: (goal % cw + 0.5) * C, y: (Math.floor(goal / cw) + 0.5) * C });
+      return out;
+    }
+    const N = cw * ch;
+    const g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+    const heap = [];
+    const push = (f, i) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; const t = heap[p]; heap[p] = heap[k]; heap[k] = t; k = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = k * 2 + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; const t = heap[m]; heap[m] = heap[k]; heap[k] = t; k = m; } } return top; };
+    const gx = goal % cw, gy = Math.floor(goal / cw);
+    const hfun = (i) => { const dx = Math.abs(i % cw - gx), dy = Math.abs(Math.floor(i / cw) - gy); return Math.max(dx, dy) + 0.4142 * Math.min(dx, dy); };
+    g[start] = 0; push(hfun(start), start);
+    const DIRS = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.4142],[1,-1,1.4142],[-1,1,1.4142],[-1,-1,1.4142]];
+    while (heap.length) {
+      const cur = pop()[1]; if (closed[cur]) continue; closed[cur] = 1;
+      if (cur === goal) break;
+      const cx = cur % cw, cy = Math.floor(cur / cw);
+      for (const [dx, dy, cost] of DIRS) {
+        const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+        const ni = ny * cw + nx; if (blk[ni] || closed[ni]) continue;
+        if (dx && dy && (blk[cy * cw + nx] || blk[ny * cw + cx])) continue;
+        const ng = g[cur] + cost;
+        if (ng < g[ni]) { g[ni] = ng; came[ni] = cur; push(ng + hfun(ni), ni); }
+      }
+    }
+    const cells = []; for (let i = goal; i !== -1; i = came[i]) { cells.push(i); if (i === start) break; }
+    if (cells[cells.length - 1] !== start) return [{ x: tx, y: ty }];
+    cells.reverse();
+    const pts = cells.map(i => ({ x: (i % cw + 0.5) * C, y: (Math.floor(i / cw) + 0.5) * C }));
+    if (sFree) pts.unshift({ x: sx, y: sy });
+    if (gFree) pts.push({ x: tx, y: ty });
+    const sm = [pts[0]];
+    let i = 0;
+    while (i < pts.length - 1) {
+      let j = pts.length - 1;
+      while (j > i + 1 && !navLineClear(pts[i].x, pts[i].y, pts[j].x, pts[j].y)) j--;
+      sm.push(pts[j]); i = j;
+    }
+    return sm;
+  }
+  function routeWaypoints(sx, sy, wps) {
+    const list = (wps || []).filter(Boolean).map(p => Array.isArray(p) ? { x: p[0] * TILE, y: p[1] * TILE } : { x: p.x, y: p.y });
+    if (CUSTOM || !buildNavMask()) return list;
+    const out = [];
+    let cx = sx, cy = sy;
+    for (const w of list) {
+      if (Math.hypot(w.x - cx, w.y - cy) < 1) continue;
+      if (navLineClear(cx, cy, w.x, w.y)) { out.push({ x: w.x, y: w.y }); cx = w.x; cy = w.y; continue; }
+      const seg = navFindPath(cx, cy, w.x, w.y);
+      for (const p of seg) {
+        const last = out.length ? out[out.length - 1] : { x: sx, y: sy };
+        if (Math.hypot(p.x - last.x, p.y - last.y) > 0.5) out.push(p);
+      }
+      const lastP = out.length ? out[out.length - 1] : { x: sx, y: sy };
+      cx = lastP.x; cy = lastP.y;
+      if (navFree(w.x, w.y) && Math.hypot(lastP.x - w.x, lastP.y - w.y) > 0.5 && navLineClear(cx, cy, w.x, w.y)) { out.push({ x: w.x, y: w.y }); cx = w.x; cy = w.y; }
+    }
+    return out;
+  }
+  function routeNow(s, wps) { s.path = routeWaypoints(s.x, s.y, wps); }
   const breakPlan = { nextWave: 8*60 + 30, wave: 0, groups: [], activeUntil: 0 };
   function breakScheduler(){
     const nowMin = gameMinutes;
@@ -626,7 +757,7 @@
           if(p.pending || p.path.length) continue;
           if(p.atRoom==='lounge') continue;
           const spot = takeSeat(breakSeats) || takeSeat(canteenSeats) || [(rooms.lounge.x+2),(rooms.lounge.y+3)];
-          p.pending='break'; p.seat=spot; p.destRoom=rooms.lounge; p.path=pathToRoom(p.atRoom, rooms.lounge, spot);
+          p.pending='break'; p.seat=spot; p.destRoom=rooms.lounge; routeNow(p, pathToRoom(p.atRoom, rooms.lounge, spot));
         } else {
           // mola bitti, odasına dönsün
           if(p.doing==='break'){ p.actUntil = performance.now() - 1; }
@@ -636,29 +767,39 @@
     }
   }
   function startRoutine(s, now) {
-    if (s.pinned || s.pooled || s.poolExit) { s.nextDecision = now + 60000; return; }
+    if (s.pinned || s.pooled || s.poolExit || s.chatBusy) { s.nextDecision = now + (s.chatBusy ? 500 : 60000); return; }
     s.nextDecision = now + 3000 + Math.random() * 4000;
     if (s.leaving || s.boarded || s.pending || s.doing || s.returning) return;
     const isPatient = /^hasta/.test(s.id);
     if (!isPatient) {
-      // Personel: SADECE kendi odasının içinde rastgele hareket eder (odadan çıkmaz; kahve/yemek ihtiyacı updateNeeds'te çıkarır)
+      if (s.chatBusy) { s.nextDecision = now + 500; return; }
+      // Personel: SADECE kendi odasının içinde, yavaşça sürekli hareket eder (odadan çıkmaz)
       const r = rooms[s.room]; if (!r) return;
       const padX = Math.min(0.55, r.w * 0.22), padY = Math.min(0.5, r.h * 0.24);
       const tx = rand(r.x + padX, r.x + r.w - padX), ty = rand(r.y + padY, r.y + r.h - padY);
-      s.path = [{ x: tx * TILE, y: ty * TILE }];
+      routeNow(s, [{ x: tx * TILE, y: ty * TILE }]);
       s.doing = null; s.pending = null;
-      s.nextDecision = now + 2600 + Math.random() * 4200;
+      s.nextDecision = now + 250 + Math.random() * 700;
       return;
     }
-    // Hasta: mevcut davranış (ara sıra wc/telefon)
+    // Hasta: ara sıra wc/telefon; yoksa bulunduğu odada (bekleme salonu vb.) yavaşça dolanır
     const rnd = Math.random();
-    let kind = rnd < 0.2 ? 'wc' : rnd < 0.35 ? 'phone' : null;
-    if(!kind) { s.nextDecision = now + 8000 + Math.random()*8000; return; }
+    let kind = rnd < 0.12 ? 'wc' : rnd < 0.22 ? 'phone' : null;
+    if(!kind) {
+      const r = rooms[s.atRoom] || rooms.waiting || rooms.hall; if (!r) { s.nextDecision = now + 4000; return; }
+      if (Math.random() < 0.55) {
+        const padX = Math.min(0.6, r.w * 0.24), padY = Math.min(0.55, r.h * 0.26);
+        const tx = rand(r.x + padX, r.x + r.w - padX), ty = rand(r.y + padY, r.y + r.h - padY);
+        routeNow(s, [{ x: tx * TILE, y: ty * TILE }]);
+        s.nextDecision = now + 1200 + Math.random() * 2600;
+      } else s.nextDecision = now + 2500 + Math.random() * 4500;
+      return;
+    }
     let dest = kind === 'wc' ? (rooms.toilet||rooms.lounge) : rooms.lounge;
     let spot = takeSeat(kind === 'phone' ? canteenSeats : wcSeats);
     if (!spot) { s.nextDecision = now + 3000; return; }
     s.pending = kind; s.seat = spot; s.destRoom = dest;
-    s.path = pathToRoom(s.atRoom, dest, spot);
+    routeNow(s, pathToRoom(s.atRoom, dest, spot));
   }
   function arriveRoutine(s, now) {
     s.atRoom = s.destRoom;
@@ -704,7 +845,7 @@
     if(s.needAction==='energy' || s.doing==='sleep') s.needs.energy = 100;
     s.needAction = null;
     s.doing = null; s.seat = null; s.bubble = null;
-    s.path = pathToRoom(s.atRoom, s.room, [rooms[s.room].x + 1.4, rooms[s.room].y + rooms[s.room].h - 1.1]);
+    routeNow(s, pathToRoom(s.atRoom, s.room, [rooms[s.room].x + 1.4, rooms[s.room].y + rooms[s.room].h - 1.1]));
     s.destRoom = s.room; s.returning = true;
     s.nextDecision = now + 12000 + Math.random() * 12000;
   }
@@ -730,7 +871,7 @@
     // veznede kalsin
     if(m.atRoom!=='cashier' && rooms.cashier && !m.path.length && !m.pending){
       m.destRoom = rooms.cashier; m.pending='work'; m.seat=[rooms.cashier.x+1.4, rooms.cashier.y+rooms.cashier.h-1.1];
-      m.path = pathToRoom(m.atRoom, rooms.cashier, m.seat);
+      routeNow(m, pathToRoom(m.atRoom, rooms.cashier, m.seat));
       return;
     }
     if(m.path.length || m.pending) return;
@@ -743,7 +884,7 @@
       if(!atCash && Math.random()<0.08){
         p.pending='work'; p.doing=null; p.destRoom=rooms.cashier; p.atRoom=p.atRoom||'waiting';
         p.seat=[rooms.cashier.x+3.2, rooms.cashier.y+1.8];
-        p.path = pathToRoom(p.atRoom, rooms.cashier, p.seat);
+        routeNow(p, pathToRoom(p.atRoom, rooms.cashier, p.seat));
       }
     }
     if(now < (m.nextTalk||0)) return;
@@ -782,33 +923,38 @@
     m.nextTalk = now + (angry ? 9000 : 7000) + Math.random()*5000;
     if(angry) playEffect(pickSound(soundBank.error), 0.06);
   }
-  function updateChats(now) {
-    conversations = conversations.filter(c => {
-      const ok = c.a && c.b && !c.a.leaving && !c.b.leaving && !c.a.boarded && !c.b.boarded;
-      if (!ok) { if(c.a && c.a.bubble && activeSpeech.who!==c.a) c.a.bubble=null; if(c.b && c.b.bubble && activeSpeech.who!==c.b) c.b.bubble=null; return false; }
-      return true;
-    });
-    // tek aktif sohbet
-    if (conversations.length === 0 && now >= nextConvoAt) {
-      const free = staff.filter(s => !s.leaving && !s.boarded && !s.pooled && !s.pinned && !/^hasta/.test(s.id) && !s.path.length && !s.pending && s.doing !== 'sleep' && Math.random() < 0.12);
-      if (free.length >= 2) {
-        const a = free[Math.floor(Math.random()*free.length)];
-        let b = free.find(x=>x!==a);
-        if (b) {
-          const script = newsDialogues[Math.floor(Math.random()*newsDialogues.length)];
-          conversations.push({ a, b, script, idx:0, next: now + 800 });
-          nextConvoAt = now + 5000;
-        }
-      } else {
-        nextConvoAt = now + 3000;
+  function proximityChats(now) {
+    if (conversations.length || now < nextConvoAt) return;
+    for (const [key, r] of Object.entries(rooms)) {
+      if (key === 'hall') continue;
+      const list = staff.filter(s => !s.pooled && !s.leaving && !s.boarded && !s.pinned && !s.poolExit && s.room === key && s.atRoom === key && !s.pending && !s.doing && !s.returning && !s.chatBusy);
+      if (list.length < 2) continue;
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const a = list[i], b = list[j];
+        if (Math.hypot(a.x - b.x, a.y - b.y) > 36) continue;
+        const script = newsDialogues[Math.floor(Math.random() * newsDialogues.length)];
+        if (!script || script.length < 2) continue;
+        a.chatBusy = true; b.chatBusy = true; a.path = []; b.path = [];
+        a.dir = b.x >= a.x ? 'right' : 'left'; b.dir = a.x >= b.x ? 'right' : 'left';
+        conversations.push({ a, b, script, idx: 0, next: now + 350 });
+        nextConvoAt = now + 4000;
+        return;
       }
     }
+  }
+  function updateChats(now) {
+    conversations = conversations.filter(c => {
+      const ok = c.a && c.b && !c.a.leaving && !c.b.leaving && !c.a.boarded && !c.b.boarded && !c.a.pooled && !c.b.pooled && !c.a.poolExit && !c.b.poolExit;
+      if (!ok) { if(c.a && c.a.bubble && activeSpeech.who!==c.a) c.a.bubble=null; if(c.b && c.b.bubble && activeSpeech.who!==c.b) c.b.bubble=null; if (c.a) c.a.chatBusy = false; if (c.b) c.b.chatBusy = false; return false; }
+      return true;
+    });
+    proximityChats(now);
     for (const c of conversations.slice()) {
       if (c.busy) continue;
       if (now < c.next) continue;
       if (!speechFree(now)) { c.next = now + 300; continue; }
       const line = c.script[c.idx];
-      if (!line) { conversations = conversations.filter(x=>x!==c); nextConvoAt = now + 6000 + Math.random()*5000; continue; }
+      if (!line) { conversations = conversations.filter(x=>x!==c); c.a.chatBusy=false; c.b.chatBusy=false; nextConvoAt = now + 4000 + Math.random()*4000; continue; }
       const speaker = line.who === 'a' ? c.a : c.b;
       c.busy = true;
       Promise.resolve(speakLine(speaker, line, now, 6000, true)).then((ok) => {
@@ -816,7 +962,7 @@
         if (ok) {
           c.idx++;
           c.next = performance.now() + 350; // bir sonraki satıra kısa ara
-          if (c.idx >= c.script.length) { conversations = conversations.filter(x=>x!==c); nextConvoAt = performance.now() + 8000 + Math.random()*7000; }
+          if (c.idx >= c.script.length) { conversations = conversations.filter(x=>x!==c); c.a.chatBusy=false; c.b.chatBusy=false; nextConvoAt = performance.now() + 4000 + Math.random()*4000; }
         } else {
           c.next = performance.now() + 400;
         }
@@ -1075,10 +1221,16 @@
     box(cx - 1, by + 1, 2, 4, '#3c4a63');
     ctx.restore();
   }
+  let lastDoorSfx = 0;
   function drawDoors() {
     if (!doorList.length) buildDoors();
+    const tnow = performance.now();
     for (const d of doorList) {
-      const near = staff.some(s => !s.boarded && Math.hypot(s.x - d.cx, s.y - d.cy) < 46);
+      const near = staff.some(s => !s.pooled && !s.boarded && Math.hypot(s.x - d.cx, s.y - d.cy) < 34);
+      if (near && !d.wasNear && d.open < 0.15 && tnow > lastDoorSfx + 1100) {
+        lastDoorSfx = tnow; try { playEffect('kapi_zili', 0.12); } catch (e) {}
+      }
+      d.wasNear = near;
       d.open += ((near ? 1 : 0) - d.open) * 0.22;
       if (d.open < 0.01) d.open = 0; else if (d.open > 0.99) d.open = 1;
       drawDoor(d);
@@ -1713,10 +1865,13 @@
     cashier:    ['merve','pers_2','pers_3','pers_4']
   };
   const activeWorkerIds = new Set();
-  staff.forEach(s => { s.pooled = true; s.shift = 99999; s.poolExit = false; });
+  staff.forEach(s => { s.pooled = true; s.shift = 99999; s.poolExit = false; s.chatBusy = false; s.walkMul = /^hasta/.test(s.id) ? 1 : 0.42; });
   for (const [rk, ids] of Object.entries(ACTIVE_ROOMS)) for (const id of ids) {
     const p = staff.find(x => x.id === id);
-    if (p) { p.room = rk; p.homeRoom = rk; p.pooled = false; activeWorkerIds.add(id); }
+    if (p) { p.room = rk; p.homeRoom = rk; p.pooled = false; activeWorkerIds.add(id);
+      // ilk konum eski odaya göre atanmıştı: yeni odasına taşı
+      p.atRoom = rk; [p.x, p.y] = roomPos(rk); p.dir = 'down'; p.path = []; p.state = rooms[rk].name;
+      p.nextDecision = performance.now() + rand(600, 3200); }
   }
   const patientPool = staff.filter(s => /^hasta/.test(s.id));
   const activePatients = new Set();
@@ -1730,9 +1885,9 @@
     p.dir = 'down'; p.moving = false;
     if (fresh) {
       p.x = 13.5 * TILE + rand(-18, 18); p.y = 35.2 * TILE + rand(0, 14);
-      p.path = [{ x: 13.5 * TILE, y: 33.2 * TILE }, { x: 13.5 * TILE, y: 31.4 * TILE }, { x: 14.6 * TILE, y: 30.4 * TILE }, { x: tx * TILE, y: ty * TILE }];
+      routeNow(p, [{ x: 13.5 * TILE, y: 33.2 * TILE }, { x: 13.5 * TILE, y: 31.4 * TILE }, { x: 14.6 * TILE, y: 30.4 * TILE }, { x: tx * TILE, y: ty * TILE }]);
     } else { p.x = tx * TILE; p.y = ty * TILE; p.path = []; }
-    p.nextDecision = performance.now() + rand(3000, 9000);
+    p.nextDecision = performance.now() + rand(3000, 9000); p.chatBusy = false; p.walkMul = 1;
     activePatients.add(p.id);
   }
   // başlangıç: ilk 10 hasta içeride
@@ -1756,7 +1911,7 @@
     // içerideki 10 hasta çıkar
     for (const id of [...activePatients]) {
       const p = staff.find(x => x.id === id); if (!p) continue;
-      p.poolExit = true; p.pending = null; p.doing = null; p.returning = false; p.needAction = null; p.seat = null; p.bubble = null; p.path = patientExitPath(p);
+      p.poolExit = true; p.pending = null; p.doing = null; p.returning = false; p.needAction = null; p.seat = null; p.bubble = null; routeNow(p, patientExitPath(p));
       activePatients.delete(id);
     }
     // yerine 10 yeni hasta girer (havuzdan sırayla)
@@ -1774,7 +1929,7 @@
     const from = rooms[s.atRoom] || rooms[s.room];
     const fromKey = Object.keys(rooms).find(k => rooms[k] === from) || s.atRoom || s.room;
     const d = roomAccess(from, fromKey);
-    s.path = [
+    routeNow(s, [
       { x: d.inside.x, y: d.inside.y },
       { x: d.outside.x, y: d.outside.y },
       { x: d.hallPt.x, y: d.outside.y },
@@ -1784,7 +1939,7 @@
       { x: 6.5 * TILE, y: 38.4 * TILE },
       { x: 6.5 * TILE, y: 39.5 * TILE },
       { x: 12.7 * TILE, y: 39.45 * TILE }
-    ];
+    ]);
     toast(`${s.name} vardiyasını bitirdi, servise yöneldi.`);
     playEffect(pickSound(soundBank.door), 0.09);
   }
@@ -1821,12 +1976,12 @@
     s.needAction = need;
     if (need === 'sleep') {
       const spot = [(rooms.lounge.x+6.0), (rooms.lounge.y+3.4)];
-      s.pending='sleep'; s.destRoom=rooms.lounge; s.path=pathToRoom(s.atRoom, rooms.lounge, spot);
+      s.pending='sleep'; s.destRoom=rooms.lounge; routeNow(s, pathToRoom(s.atRoom, rooms.lounge, spot));
       return;
     }
     // coffee/eat -> kantin (coffee machine / cashier)
     const spot = need === 'coffee' ? ([rooms.lounge.x+2.0, rooms.lounge.y+3.5]) : ([rooms.lounge.x+3.5, rooms.lounge.y+4.6]);
-    s.pending = 'coffee'; s.destRoom = rooms.lounge; s.path=pathToRoom(s.atRoom, rooms.lounge, spot);
+    s.pending = 'coffee'; s.destRoom = rooms.lounge; routeNow(s, pathToRoom(s.atRoom, rooms.lounge, spot));
   }
   function separatePeople(){
     for(let i=0;i<staff.length;i++){
@@ -1848,7 +2003,7 @@
   function stepPerson(s, dt) {
     s.animT += dt / 1000;
     if (!s.path.length) { s.moving = false; return; }
-    const target = s.path[0], dx = target.x - s.x, dy = target.y - s.y, d = Math.hypot(dx, dy), step = dt * 0.05;
+    const target = s.path[0], dx = target.x - s.x, dy = target.y - s.y, d = Math.hypot(dx, dy), step = dt * 0.05 * (s.walkMul || 1);
     s.moving = true;
     if (Math.abs(dx) > Math.abs(dy)) s.dir = dx > 0 ? 'right' : 'left'; else s.dir = dy > 0 ? 'down' : 'up';
     if (d <= step + 1) {
@@ -1868,6 +2023,9 @@
       s.returning = false; s.atRoom = s.room;
     } else if (s.pending) {
       arriveRoutine(s, now);
+    } else if (!s.pooled) {
+      s.atRoom = s.room;
+      s.state = rooms[s.room] ? rooms[s.room].name : s.state;
     }
   }
   function updateBus() {
@@ -2127,7 +2285,7 @@
         a.play().catch(() => setTimeout(fin, 900));
         setTimeout(fin, 22000);
       });
-      await new Promise(r => setTimeout(r, 120 + Math.random() * 350));
+      await new Promise(r => setTimeout(r, 25 + Math.random() * 85));
     }
     bgRunning = false;
   }
@@ -2455,7 +2613,7 @@
   window.addEventListener('resize', setup);
   setup();
   if (CUSTOM) { try { buildDoors(); } catch (err) { console.warn('Kapılar kurulamadı:', err); } }
-  window.__kng = { staff, rooms, gates, car, walkers, cam, fit, layout: { custom: CUSTOM, source: LAYOUT_SRC, data: LAYOUT } };
+  window.__kng = { staff, rooms, gates, car, walkers, cam, fit, layout: { custom: CUSTOM, source: LAYOUT_SRC, data: LAYOUT }, nav: { free: (x, y) => navFree(x, y), ready: () => !!buildNavMask(), NAV }, audioDbg: () => ({ bg: bgAudioEl && bgAudioEl.src, main: mainAudioEl && mainAudioEl.src, bgRunning, mainRunning, mainChainBusy: !!(mainAudioEl) }) };
   updateUI();
   if (CUSTOM) setTimeout(() => { try { toast(LAYOUT_SRC === 'preview' ? 'Editör önizlemesi uygulandı (tarayıcı kaydı).' : 'layout.js düzeni uygulandı.'); } catch (e) {} }, 900);
   requestAnimationFrame(tick);
