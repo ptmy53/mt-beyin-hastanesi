@@ -1688,19 +1688,19 @@
       { s: 'chairRedBack', dx: 1.45, dy: 1.6 }, { s: 'filing_cabinet', dx: 6.35, dy: 1.35 }
     ]);
     rf(rooms.neurology, [
-      { s: 'sofa', dx: 0.45, dy: 2.45 }, { s: 'coffee_table', dx: 2.55, dy: 2.68 }, { s: 'chairOrangeFront', dx: 3.45, dy: 2.58 },
+      { s: 'coffee_table', dx: 2.55, dy: 2.68 }, { s: 'chairOrangeFront', dx: 3.45, dy: 2.58 },
       { s: 'chairPinkBack', dx: 4.35, dy: 2.55 }, { s: 'filing_cabinet', dx: 8.45, dy: 2.4 }
     ]);
     rf(rooms.muayene2, [
-      { s: 'sofa', dx: 0.4, dy: 2.3 }, { s: 'chairBlueFront', dx: 2.5, dy: 2.48 }, { s: 'chairOrangeFront', dx: 4.2, dy: 2.5 },
-      { s: 'sofa', dx: 6.3, dy: 2.35 }, { s: 'chairPinkBack', dx: 8.35, dy: 2.5 }, { s: 'filing_cabinet', dx: 8.55, dy: 0.3 }
+      { s: 'chairOrangeFront', dx: 4.2, dy: 2.5 },
+      { s: 'chairPinkBack', dx: 8.35, dy: 2.5 }, { s: 'filing_cabinet', dx: 8.55, dy: 0.3 }
     ]);
     rf(rooms.consult, [
       { s: 'sofa', dx: 1.95, dy: 1.8 }, { s: 'coffee_table', dx: 4.05, dy: 1.95 }, { s: 'chairOrangeBack', dx: 5.05, dy: 1.85 },
       { s: 'filing_cabinet', dx: 7.45, dy: 1.45 }, { s: 'chairBlueFront', dx: 8.55, dy: 1.9 }, { s: 'chairRedBack', dx: 9.6, dy: 1.95 }
     ]);
     rf(rooms.support, [
-      { s: 'sofa', dx: 2.8, dy: 1.45 }, { s: 'coffee_table', dx: 4.85, dy: 1.68 }, { s: 'chairOrangeFront', dx: 5.8, dy: 1.55 },
+      { s: 'coffee_table', dx: 4.85, dy: 1.68 }, { s: 'chairOrangeFront', dx: 5.8, dy: 1.55 },
       { s: 'filing_cabinet', dx: 6.3, dy: 1.35 }
     ]);
     rf(rooms.account, [
@@ -1708,8 +1708,8 @@
       { s: 'filing_cabinet', dx: 4.0, dy: 1.55 }
     ]);
     rf(rooms.admin, [
-      { s: 'sofa', dx: 1.95, dy: 1.5 }, { s: 'coffee_table', dx: 4.0, dy: 1.72 }, { s: 'chairBlueFront', dx: 4.9, dy: 1.5 }, { s: 'chairRedBack', dx: 5.8, dy: 1.55 },
-      { s: 'sofa', dx: 4.3, dy: 4.2 }, { s: 'coffee_table', dx: 6.45, dy: 4.35 }, { s: 'chairOrangeBack', dx: 2.55, dy: 4.45 }, { s: 'chairPinkBack', dx: 1.85, dy: 4.45 },
+      { s: 'coffee_table', dx: 4.0, dy: 1.72 }, { s: 'chairRedBack', dx: 5.8, dy: 1.55 },
+      { s: 'coffee_table', dx: 6.45, dy: 4.35 }, { s: 'chairOrangeBack', dx: 2.55, dy: 4.45 }, { s: 'chairPinkBack', dx: 1.85, dy: 4.45 },
       { s: 'filing_cabinet', dx: 6.9, dy: 3.5 }
     ]);
     rf(rooms.waiting, [
@@ -1720,7 +1720,7 @@
       { s: 'chairRedBack', dx: 3.2, dy: 1.6 }, { s: 'filing_cabinet', dx: 3.85, dy: 1.35 }, { s: 'coffee_table', dx: 4.05, dy: 1.78 }
     ]);
     rf(rooms.cashier, [
-      { s: 'sofa', dx: 1.9, dy: 2.35 }, { s: 'chairBlueFront', dx: 0.35, dy: 2.45 }
+      // (mavi koltuklar kaldırıldı)
     ]);
     // (Sol taraftaki dikey yol/koridor üzerindeki eşyalar kaldırıldı; yerine aşağıda 5 sıra park halinde araç konuldu.)
   }
